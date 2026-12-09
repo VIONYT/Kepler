@@ -158,3 +158,18 @@ INSERT IGNORE INTO `wordfilter` (`word`) VALUES ('fuck'), ('shit'), ('bitch'), (
 
 -- Per receiver: 0 = this user sees chat and console messages unfiltered (v14 has no in-game toggle, set it from the website)
 ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `wordfilter_enabled` tinyint(1) NOT NULL DEFAULT 1 AFTER `sound_enabled`;
+
+-- ==== update.1.7: Room ads ====
+-- Billboard ads in public rooms (v14 GETROOMAD/ROOM_AD "CP"): one random enabled row per room_id is sent as
+-- "<image url><TAB><click url>"; rooms without a row get "no ad" as before. Reload with ":reload ads" or RCON "refreshads".
+-- is_loading_ad = 1 rows (room loading interstitials) are kept for upstream compatibility; v14 does not show them.
+CREATE TABLE IF NOT EXISTS `rooms_ads` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `is_loading_ad` tinyint(1) NOT NULL DEFAULT 0,
+  `room_id` int(11) NOT NULL,
+  `url` varchar(255) DEFAULT NULL,
+  `image` mediumtext NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `room_id` (`room_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

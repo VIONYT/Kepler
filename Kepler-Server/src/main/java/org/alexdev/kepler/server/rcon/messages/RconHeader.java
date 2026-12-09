@@ -9,7 +9,8 @@ public enum RconHeader {
     REFRESH_ROOM_BADGES("refreshroombadges"),
     REFRESH_GROUP_PERMS("refreshgroupperms"),
     REFRESH_GROUP("refreshgroup"),
-    GROUP_DELETED("groupdeleted");
+    GROUP_DELETED("groupdeleted"),
+    REFRESH_ADS("refreshads");
 
     private final String rawHeader;
 

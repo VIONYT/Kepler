@@ -5,6 +5,7 @@ import org.alexdev.kepler.dao.Storage;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.game.achievements.AchievementManager;
 import org.alexdev.kepler.game.wordfilter.WordfilterManager;
+import org.alexdev.kepler.game.ads.AdManager;
 import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.bot.BotManager;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
@@ -114,6 +115,7 @@ public class Kepler {
             InfobusManager.getInstance();
             AchievementManager.getInstance();
             WordfilterManager.getInstance();
+            AdManager.getInstance();
 
             // Update players online back to 0
             SettingsDao.updateSetting("players.online", "0");

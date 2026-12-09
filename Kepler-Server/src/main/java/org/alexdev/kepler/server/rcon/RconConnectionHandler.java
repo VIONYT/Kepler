@@ -4,6 +4,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import org.alexdev.kepler.Kepler;
 import org.alexdev.kepler.dao.mysql.CurrencyDao;
+import org.alexdev.kepler.game.ads.AdManager;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.player.PlayerDetails;
@@ -113,6 +114,9 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                         online.send(new CREDIT_BALANCE(online.getDetails()));
                     }
 
+                    break;
+                case REFRESH_ADS:
+                    AdManager.reset();
                     break;
                 case REFRESH_ROOM_BADGES:
                     RoomManager.getInstance().reloadBadges();

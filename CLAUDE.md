@@ -91,7 +91,8 @@ Server (`game/…`, DAO, Pakete):
 - [x] **Wortfilter**: WordfilterManager, Tabelle `wordfilter`, pro User abschaltbar.
   - v14: Raum-Chat/Shout/Whisper und Konsolen-Nachrichten (live und offline) werden beim Empfänger gefiltert, wenn `users.wordfilter_enabled` = 1 (Standard; v14 hat keinen Schalter, nur per DB/CMS). Wörter aus Tabelle `wordfilter` (Groß/Klein egal, auch in Wörtern) werden durch `wordfilter.word.replacement` (Standard `bobba`) ersetzt; global per `wordfilter.enabled` (Standard `true`), neu laden mit `:reload wordfilter`. Gespeichert/geloggt wird der Originaltext. Auto-Bann (`is_bannable`) und Filter für Motto/Gruppennamen nicht portiert (upstream ungenutzt bzw. würde Daten verändern).
 - [ ] **Wardrobe** (gespeicherte Outfits, WardrobeDao).
-- [ ] **Raum-Werbung**: AdManager, Tabelle `rooms_ads`.
+- [x] **Raum-Werbung**: AdManager, Tabelle `rooms_ads`.
+  - v14: `GETROOMAD` (126) antwortet mit `ROOM_AD` (208) `<Bild-URL>TAB<Klick-URL>` aus einer zufälligen Zeile von `rooms_ads` mit `room_id` = Raum, `enabled = 1`, `is_loading_ad = 0`; ohne Zeile wie bisher „keine Werbung“. Neu laden mit `:reload ads` oder RCON `refreshads`. Ladebildschirm-Werbung (`is_loading_ad = 1`) kennt v14 nicht, Tabelle wird leer angelegt (upstream-Beispiel-URLs zeigen auf fremde Server).
 - [ ] **Guides-Programm**: GuideManager, Einladungen für Neulinge.
 - [ ] **Sammelobjekte (Collectables)** im Katalog, Tabelle `catalogue_collectables`.
 - [ ] **Spieler-Statistiken**: `users_statistics`, `games_played_history`.
