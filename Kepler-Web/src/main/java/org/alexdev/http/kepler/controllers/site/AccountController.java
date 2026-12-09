@@ -22,12 +22,12 @@ public class AccountController {
     private static final int MAX_FAILED_LOGINS = 5;
     private static final long FAILED_LOGIN_WINDOW = TimeUnit.MINUTES.toSeconds(15);
 
-    // lower case username -> {failed attempts, start of the window}
-    private static final Map<String, long[]> failedLogins = new ConcurrentHashMap<>();
+    // user id -> {attempts, start of the window}; only existing accounts, so it cannot grow past the user count
+    private static final Map<Integer, long[]> failedLogins = new ConcurrentHashMap<>();
 
     /**
      * Login form (POST username, password). Same message for unknown user and wrong password; at most
-     * 5 failed attempts per username in 15 minutes.
+     * 5 attempts per account in 15 minutes.
      */
     public static void submit(WebConnection webConnection) {
         if (!SessionUtil.isPost(webConnection)) {
@@ -56,33 +56,38 @@ public class AccountController {
     }
 
     /**
-     * Check a username and password (also used by the housekeeping login). At most 5 failed attempts per username
+     * Check a username and password (also used by the housekeeping login). At most 5 attempts per account
      * in 15 minutes; one message for unknown user and wrong password.
      *
      * @param details filled with the user on success
      * @return null on success, else the error message
      */
     public static String authenticate(PlayerDetails details, String username, String password) {
-        String throttleKey = username.toLowerCase();
-        long now = DateUtil.getCurrentTimeSeconds();
-
-        long[] failed = failedLogins.get(throttleKey);
-
-        if (failed != null && failed[0] >= MAX_FAILED_LOGINS && now - failed[1] < FAILED_LOGIN_WINDOW) {
-            return "Too many failed attempts, please try again later";
-        }
-
-        if (username.isEmpty() || username.length() > 255 || password.isEmpty() || password.length() > 256 ||
-                !PlayerDao.login(details, username, password)) {
-            if (failedLogins.size() > 10000) {
-                failedLogins.values().removeIf(f -> now - f[1] >= FAILED_LOGIN_WINDOW);
-            }
-
-            failedLogins.compute(throttleKey, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] });
+        if (username.isEmpty() || username.length() > 255 || password.isEmpty() || password.length() > 256) {
             return "Incorrect username or password";
         }
 
-        failedLogins.remove(throttleKey);
+        // keyed by account id: collation variants of a name ("alice", "Àlice") share one counter
+        int userId = PlayerDao.getId(username);
+
+        if (userId <= 0) {
+            return "Incorrect username or password";
+        }
+
+        long now = DateUtil.getCurrentTimeSeconds();
+
+        // reserve the attempt before the (slow) password check, so parallel requests cannot all pass
+        long[] attempts = failedLogins.compute(userId, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] });
+
+        if (attempts[0] > MAX_FAILED_LOGINS) {
+            return "Too many failed attempts, please try again later";
+        }
+
+        if (!PlayerDao.login(details, username, password)) {
+            return "Incorrect username or password";
+        }
+
+        failedLogins.remove(userId);
         return null;
     }
 

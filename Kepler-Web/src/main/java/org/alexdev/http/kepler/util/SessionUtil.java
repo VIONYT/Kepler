@@ -12,10 +12,17 @@ import org.alexdev.kepler.game.player.PlayerDetails;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 public class SessionUtil {
     public static final String USER_ID = "user.id";
     public static final String LOGGED_IN = "authenticated";
+
+    // session ids dropped by login/logout -> time dropped (ms); kept longer than duckHTTPD keeps session files
+    private static final long REVOKED_LIFETIME = TimeUnit.HOURS.toMillis(48);
+    private static final Map<String, Long> revoked = new ConcurrentHashMap<>();
 
     /**
      * Log the user in: new session id first (no session fixation), then store the user id.
@@ -41,15 +48,41 @@ public class SessionUtil {
     /**
      * Switch to a new, empty session and delete the old session file. Clearing the old file is not enough:
      * duckHTTPD does not rewrite a session file once its data is empty, so the old login would come back.
+     * The old id is also remembered as revoked: a request still running on it can write its file again.
      *
      * @param webConnection the connection
      */
     private static void newSession(WebConnection webConnection) {
         File oldSession = webConnection.getSessionId().getSessionFile();
+        long now = System.currentTimeMillis();
+
+        revoked.values().removeIf(time -> now - time > REVOKED_LIFETIME);
+        revoked.put(webConnection.getSessionId().getFingerprint(), now);
 
         webConnection.getSessionId().generateFingerprint();
         webConnection.session().getAttributes().clear();
         setSessionCookie(webConnection);
+
+        if (oldSession != null) {
+            oldSession.delete();
+        }
+    }
+
+    /**
+     * Drop the session if login/logout revoked its id: new empty session, and the old file is deleted again
+     * in case a request that was running during the logout wrote it back.
+     *
+     * @param webConnection the connection
+     */
+    public static void dropIfRevoked(WebConnection webConnection) {
+        if (!revoked.containsKey(webConnection.getSessionId().getFingerprint())) {
+            return;
+        }
+
+        File oldSession = webConnection.getSessionId().getSessionFile();
+
+        webConnection.getSessionId().generateFingerprint();
+        webConnection.session().getAttributes().clear();
 
         if (oldSession != null) {
             oldSession.delete();

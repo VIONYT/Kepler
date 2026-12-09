@@ -130,7 +130,7 @@ public class HousekeepingController {
     public static void render(WebConnection webConnection, Template template, String pageName) {
         template.set("pageName", pageName);
         template.render();
-        webConnection.session().delete("alertMessage");
+        webConnection.session().set("alertMessage", ""); // not delete: duckHTTPD does not save an emptied session
     }
 
     /**

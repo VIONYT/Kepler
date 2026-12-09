@@ -26,6 +26,7 @@ public class BaseController implements Route {
             webConnection.session().getAttributes().clear();
         }
 
+        SessionUtil.dropIfRevoked(webConnection);
         SessionUtil.setSessionCookie(webConnection);
 
         // duckHTTPD serves static files from site.directory without checking for "..": refuse it here

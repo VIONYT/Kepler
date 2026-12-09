@@ -19,9 +19,9 @@ public class HomepageController {
         template.set("articles", NewsDao.getArticles(false, 0, 3));
         template.render();
 
-        // Delete alert after it's been rendered
+        // Clear the alert after it's been rendered (set, not delete: duckHTTPD does not save an emptied session)
         if (webConnection.session().contains("alertMessage")) {
-            webConnection.session().delete("alertMessage");
+            webConnection.session().set("alertMessage", "");
         }
     }
 

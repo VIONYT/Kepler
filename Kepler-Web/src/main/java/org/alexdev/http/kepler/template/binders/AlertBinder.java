@@ -20,7 +20,7 @@ public class AlertBinder implements TemplateBinder {
     }
 
     public boolean isHasAlert() {
-        return message != null;
+        return message != null && !message.isEmpty();
     }
 
     public String getMessage() {

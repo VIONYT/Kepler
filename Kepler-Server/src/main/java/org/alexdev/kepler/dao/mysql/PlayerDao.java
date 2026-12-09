@@ -350,7 +350,7 @@ public class PlayerDao {
 
         try {
             conn = Storage.getStorage().getConnection();
-            stmt = Storage.getStorage().prepare("INSERT INTO users (username, password, figure, sex, pool_figure, sso_ticket, email, birthday) VALUES (?, ?, ?, ?, '', '', ?, ?)", conn);
+            stmt = Storage.getStorage().prepare("INSERT INTO users (username, password, figure, sex, pool_figure, sso_ticket, email, birthday) VALUES (?, ?, ?, ?, '', NULL, ?, ?)", conn);
             stmt.setString(1, username);
             stmt.setString(2, password);
             stmt.setString(3, figure);
