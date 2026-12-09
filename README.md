@@ -62,6 +62,23 @@ As for the client, you can find version 14 DCRs: https://github.com/Quackster/Ke
 
 Setup the loader files on a web server, and once Kepler is started, ensure the loader is connecting to the correct IP and ports for both the standard connection and MUS connection. The MUS connection is used for the camera.
 
+# Kepler-Web (CMS)
+
+Kepler-Web is a Havana-style website for the hotel (news, registration, homes and guestbooks, minimail, groups and
+forums, sticker store, credits/club, housekeeping under `/allseeingeye/hk`). It uses the same database as the server.
+
+Run `./gradlew :Kepler-Web:distZip` (or download `Kepler-Web-<version>.zip` from the releases page), unzip it and start
+`run-web.sh` (Linux) or `run-web.bat` (Windows) from that folder. With the Gradle zip, use `bin/Kepler-Web` instead. The
+first start writes `webserver-config.ini` (bind address/port, default `127.0.0.1:8080`, RCON address of the game server,
+MySQL, template folder `tools/www-tpl`, site folder `tools/www`).
+
+Site settings live in the `settings` table (`site.path`, `static.content.path`, `loader.game.ip`, `loader.dcr`, ...).
+Set `site.path` to the public URL of the site and the `loader.*` values to the host, ports and v14 DCR/gamedata URLs
+players should connect to.
+
+The Habbo `web-gallery` (CSS, JavaScript, images) is **not** included. Put it into the site folder (`tools/www`). The
+pages work without it, but they are unstyled.
+
 # Docker installation
 
 Install [Docker](https://docs.docker.com/engine/install/) and [git](https://git-scm.com/downloads) (optional) on your device.
@@ -95,6 +112,11 @@ You just need to run Docker compose inside of Kepler directory :
 ```shell
 docker compose up -d
 ```
+
+This starts MariaDB, the game server (`kepler`) and the website (`kepler-web`, port `BIND_PORT`, default 8080). The
+`SITE_PATH`, `STATIC_CONTENT_PATH`, `LOADER_*` values in `.env` are written into the `settings` table every time
+`kepler-web` starts, so changes to them in the housekeeping are replaced on the next restart. `tools/www` is mounted
+read-only as the site folder: put the web-gallery and, if you serve them from here, the v14 DCRs and gamedata there.
 
 To stop Kepler :
 

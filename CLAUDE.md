@@ -8,33 +8,33 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 |---|---|
 | Sprache | Java **25** (`options.release = 25`, Build braucht JDK ≥ 25; Laufzeit/CI/Docker: JDK 25) |
 | Build | Gradle 9.9.3 (Wrapper), Module `Kepler-Server` und `Kepler-Web` (nutzt `Kepler-Server` als Library), Plugins `java` + `application` |
-| Netzwerk | Netty 4.2.22 (`netty-all`, Event-Loops via `MultiThreadIoEventLoopGroup` + Epoll/NIO-`IoHandler`) – drei Server: Game, MUS (Kamera), RCON |
+| Netzwerk | Netty 4.2.22 (`netty-all`, Event-Loops via `MultiThreadIoEventLoopGroup` + Epoll/NIO-`IoHandler`) – drei Server: Game, MUS (Kamera), RCON; dazu der HTTP-Server von `Kepler-Web` |
 | Datenbank | MariaDB 11.4 über JDBC (`mariadb-java-client` 4.0) + HikariCP 7, rohes SQL, kein ORM |
 | Logging | SLF4J → reload4j (log4j-1-Fork), `log4j.properties` wird beim Start erzeugt |
 | Konfiguration | Apache commons-configuration2, `server.ini` (auto-generiert), Env-Variablen überschreiben |
 | Passwörter | Spring Security Crypto 7.2 (`Argon2PasswordEncoder`) + BouncyCastle 1.87 |
 | Web (CMS) | `Kepler-Web`: duckHTTPD (`com.github.Quackster:duckHTTPD:master-47407f7f8a-1` via jitpack, ohne Metadaten → keine transitiven Abhängigkeiten) + Pebble 3.2.4 (Auto-Escaping an), Sessions als Dateien in `tmp/`, Port `8080` |
 | Sonstiges | commons-lang3, `chesslib` 1.3.7 (via **jitpack.io**, für Schach); Gson und commons-validator sind deklariert, aber ungenutzt |
-| Deployment | Docker (Alpine, Multi-Stage, nur Game-Server), `compose.yml` (Kepler + MariaDB), `dev.compose.yml` (+ phpMyAdmin, `compose watch`) |
-| CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release-ZIP |
+| Deployment | Docker (Alpine, Multi-Stage, ein Image mit Game-Server in `/kepler` und Kepler-Web in `/kepler/web`, Schriftarten für das Captcha), `compose.yml` (Kepler + Kepler-Web + MariaDB), `dev.compose.yml` (+ phpMyAdmin auf 8081, `compose watch`) |
+| CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release mit `Kepler-<tag>.zip` und `Kepler-Web-<tag>.zip` |
 | Tests | **Keine** – es gibt kein `src/test` |
 
 ## Befehle
 
 ```bash
 ./gradlew build            # kompilieren
-./gradlew distZip          # Distribution (Kepler-Server/build/distributions/Kepler-Server.zip)
+./gradlew distZip          # Distributionen beider Module (Kepler-Server/… bzw. Kepler-Web/build/distributions/*.zip)
 ./gradlew fatJar           # Fat-JAR mit allen Libs (Kepler-Server-all.jar)
 ./gradlew run              # lokal starten (braucht laufende MariaDB)
 ./gradlew :Kepler-Web:run      # Web/CMS lokal starten (Arbeitsverzeichnis = Repo-Root, http://localhost:8080)
-./gradlew :Kepler-Web:distZip  # Kepler-Web/build/distributions/Kepler-Web.zip (inkl. tools/www-tpl)
-docker compose up -d --build                     # Prod-ähnlich
+./gradlew :Kepler-Web:distZip  # Kepler-Web/build/distributions/Kepler-Web.zip (inkl. tools/www-tpl und tools/www)
+docker compose up -d --build                     # Prod-ähnlich (kepler, kepler-web auf BIND_PORT/8080, mariadb)
 docker compose -f dev.compose.yml watch          # Dev mit Auto-Rebuild
 ```
 
-Start im Release: `tools/scripts/run.sh` (`java --enable-native-access=ALL-UNNAMED -classpath "kepler.jar:lib/*" org.alexdev.kepler.Kepler`). `gradlew run` und das Fat-JAR setzen das Flag selbst.
+Start im Release: `tools/scripts/run.sh` (`java --enable-native-access=ALL-UNNAMED -classpath "kepler.jar:lib/*" org.alexdev.kepler.Kepler`). `gradlew run` und das Fat-JAR setzen das Flag selbst. Web im Release: `tools/scripts/run-web.sh`/`.bat` im entpackten Kepler-Web-Ordner (`-classpath "lib/*" org.alexdev.http.kepler.KeplerWeb`), im Gradle-Zip `bin/Kepler-Web`.
 
-Web: beim ersten Start entstehen `webserver-config.ini` (Bind-IP/Port, RCON, MySQL – Standard wie der Server, Templates `tools/www-tpl/default-en`, statische Dateien aus `site.directory` = `tools/www`) und `log4j.web.properties`; Env-Override wie beim Server (`bind.port` → `BIND_PORT`). Seiten-Einstellungen (`site.path`, `loader.*` für den v14-Loader, `maintenance`) stehen in der DB-Tabelle `settings`. Die Habbo-web-gallery ist nicht im Repo, der Betreiber legt sie in `site.directory` (ohne sie sind die Seiten nur ungestylt).
+Web: beim ersten Start entstehen `webserver-config.ini` (Bind-IP/Port, RCON, MySQL – Standard wie der Server, Templates `tools/www-tpl/default-en`, statische Dateien aus `site.directory` = `tools/www`) und `log4j.web.properties`; Env-Override wie beim Server (`bind.port` → `BIND_PORT`). Seiten-Einstellungen (`site.path`, `loader.*` für den v14-Loader, `maintenance`) stehen in der DB-Tabelle `settings`; gesetzte Env-Variablen (`site.path` → `SITE_PATH`, nur die Web-Keys aus `WebSettingsConfigWriter`) schreibt Kepler-Web bei jedem Start dorthin (Docker: `SITE_PATH`, `STATIC_CONTENT_PATH`, `LOADER_*` in `.env`, HK-Änderungen daran gelten nur bis zum Neustart). Die Habbo-web-gallery ist nicht im Repo, der Betreiber legt sie in `site.directory` (ohne sie sind die Seiten nur ungestylt).
 
 ## Projektstruktur
 
@@ -55,16 +55,19 @@ Kepler-Server/src/main/java/org/alexdev/kepler/
 Kepler-Web/src/main/java/org/alexdev/http/kepler/
   KeplerWeb.java       Einstiegspunkt: Config, DB, GameConfiguration, Watchdog (30 s), Routen, HTTP-Server
   Routes.java          URL → Controller (duckHTTPD RouteManager); "" = BaseController vor jedem Request
-  controllers/         BaseController (Session-Cookie, Pfad-Check, Wartung), site/* (Login, /me, /client)
+  controllers/         BaseController (Session-Cookie, Pfad-Check, Wartung), site/* (Login, /me, /client, News, Minimail,
+                       Registrierung, Community, Credits, Profil), homes/* (Homes, Gästebuch, Store), groups/* (Gruppen, Foren),
+                       housekeeping/* (Staff-Seiten unter /allseeingeye/hk)
   template/            TwigTemplate (Pebble), binders/ (site, session, alert)
   util/                SessionUtil (Login/Logout/getUser), HtmlUtil + BBCode (Ausgabe escapen), RconUtil
-  dao/SiteDao          Web-eigene SQL-Abfragen
+  dao/*Dao             Web-eigene SQL-Abfragen (SiteDao, NewsDao, MinimailDao, HomesDao, GroupsDao, ForumDao, ...)
 tools/
   kepler.sql           komplettes DB-Schema + Daten (Docker importiert es beim ersten Start)
   migrations/          update.<version>.sql für bestehende DBs
   gamedata/, snowstorm_maps/   Client-/Spieldaten
   www/                 statische Web-Dateien (site.directory; web-gallery liefert der Betreiber)
   www-tpl/default-en/  Pebble-Templates des CMS (*.tpl, Upstream-Kopie)
+  scripts/             run.sh/.bat (Server), run-web.sh/.bat (Web) für die Release-Zips
 ```
 
 ## Konventionen
@@ -77,7 +80,7 @@ tools/
 - **Manager**: Singletons mit `getInstance()`, werden in `Kepler.main` in fester Reihenfolge initialisiert.
 - **Chat-Befehle**: `extends Command` (`addPermissions`, `handleCommand`, `getDescription`), registriert in `CommandManager` (`commands.put(new String[]{"alias"}, ...)`). Rechte über Fuserights.
 - **Konfiguration**: `server.ini` (Netzwerk, MySQL, Logging) via `ServerConfiguration`; Spieleinstellungen in der DB-Tabelle `settings` via `GameConfiguration`. Env-Override: Key mit `.`→`_` und Großbuchstaben (`mysql.hostname` → `MYSQL_HOSTNAME`), siehe `.env.example`.
-- Standard-Ports: Game `12321`, MUS `12322`, RCON `12309`.
+- Standard-Ports: Game `12321`, MUS `12322`, RCON `12309`, Web `8080`.
 - DB-Schemaänderungen: neue Datei in `tools/migrations/` **und** `tools/kepler.sql` anpassen.
 - Javadoc-Kommentare auf öffentlichen Methoden sind üblich; 4 Spaces Einrückung.
 
@@ -128,7 +131,7 @@ Server (`game/…`, DAO, Pakete):
   - v14 (Werte setzt nur das CMS/die DB): `users.is_online` = 1 beim Login, 0 beim Logout und beim Serverstart. `online_status_visible` = 0 zeigt den User in der Freundesliste als offline (Login nötig), Folgen meldet „offline“; sein `last_online` wird erst beim Logout geschrieben (Freunde sehen die letzte Abmeldung, nicht den Login). `trade_enabled` = 0 oder `trade_ban_expiration` (Unix-Zeit) in der Zukunft blockiert `TRADE_OPEN` mit ALERT (live aus der DB gelesen). `users_transactions` (nur fürs CMS, v14 hat kein Transaktions-Log) loggt Katalogkäufe/Geschenke, Gutschein-Credits und Credit-Möbel-Tausch, erst nach dem Abbuchen und ohne Exception. `profile_visible`, `machine_id`, `selected_room_id` nur als Spalten fürs CMS (kein v14-Paket); Transaction-Klasse/Lesezugriffe und Logs für Trades/Möbel in fremden Räumen nicht portiert.
 
 Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Server` als Library):
-- [ ] **Havana-ähnliches CMS**:
+- [x] **Havana-ähnliches CMS**:
   - Basis fertig: Modul, Config, Sessions (rotierende IDs, HttpOnly + SameSite=Lax), Login (Argon2 über `PlayerDao.login`, gleiche Fehlermeldung, max. 5 Fehlversuche pro Name in 15 Min.), Logout (nur POST), `/me`, `/client` (neues SSO-Ticket in `users.sso_ticket`, v14-Shockwave-Loader aus `settings`), Wartungsmodus, 404. Templates escapen automatisch, Benutzertext mit Markup nur über `BBCode.format(HtmlUtil.escape(...))`. Nicht portiert: Remember-me, Passwort vergessen, Flash-/Beta-Client, Havana-Login-Popups.
   - [x] News/Artikel
     - v14: `/articles` (neuester Artikel + Liste nach Heute/Gestern/Letzte Woche/Letzter Monat, „Dieses Jahr“ nur ohne neuere), `/articles/<id>-<slug>` (nur die ID zählt), `/articles/archive` und `/articles/category/<category_index>` (Liste nach Monaten, Links behalten `/in/archive` bzw. `/in/category/…`), 404 für fehlende/unveröffentlichte Artikel und unbekannte Kategorien. News-Box auf `/me` (3 Topstories + 2 Links) und „Latest news“ auf der Startseite, Header-Tab „News“. Tabellen `site_articles`, `article_categories` (11 Kategorien als Seed), `site_articles_categories` (Migration `update.1.8.sql`). Nur `is_published` = 1 ist öffentlich, ab Rang 2 (Community Manager) sieht man Entwürfe (`DRAFT:`/`*`); `is_future_published` = 1 veröffentlicht der Web-Watchdog, sobald `created_at` erreicht ist. Titel/Kurztext werden escaped, `full_story` ist BBCode (HTML escaped, Bilder erlaubt). Topstory-Bild aus `<static.content.path>/c_images/Top_Story_Images/<topstory>` oder `topstory_override` (Bilder liefert der Betreiber mit der web-gallery). Artikel schreibt Staff im Housekeeping (siehe Staff-Seiten). Nicht portiert: eigene Seiten `/community/events` und `/community/fansites` (dafür Kategorie-Links), Community-/Tags-Tabs, RSS (`/articles/rss.xml`), Aufrufzähler `views` (upstream ungenutzt), Archiv nach Kategorie (jetzt nach Monat).
@@ -148,6 +151,8 @@ Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Ser
     - v14: Housekeeping unter `/allseeingeye/hk` (Header-Tab „Housekeeping“ ab `housekeeping.min.rank`, Standard 6 = Moderator). Zugang nur mit Site-Login plus erneuter Passwort-Eingabe im HK-Login (gleiche Fehlversuch-Sperre wie der Site-Login, neue Session-ID); Rang, Bann und Seitenrecht werden bei jeder Anfrage neu geprüft (herabgestufter Staff fliegt sofort raus), ohne Recht GET → Weiterleitung zum HK-Login, POST → 403. Jeder ändernde Endpunkt nur per POST mit CSRF-Token der Sitzung (`csrf`, 32 Byte zufällig, nach HK-Logout ungültig). Seiten (Mindestrang wie upstream): Dashboard (Zahlen, neueste/zuletzt online Spieler, Filter ohne Credits), News schreiben/bearbeiten/löschen mit BBCode-Vorschau (ab 6 eigene Artikel, ab 7 alle; Kategorien, Entwurf/geplant, Bild-URLs nur http(s) oder `/`), Banns (ab 6: User sperren 1–100000 Std. mit Grund, optional letzte IP, nie gleich-/höherrangige, Liste aktiver Banns, Entbannen; Tabelle `users_bans` mit Unix-Zeit wie im Spiel, eine Zeile pro Wert, abgelaufene werden ersetzt; gesperrte User kommen weder auf die Website noch ins Spiel, ein eingeloggter wird per neuem RCON `disconnect_user` mit `USER_BANNED` rausgeworfen), Transaktionen (ab 6, nur lesen: `users_transactions` eines Users im letzten Monat oder nach Item-ID), User suchen/bearbeiten (ab 7: Motto, E-Mail, Rang unter dem eigenen, Credits geben/abziehen atomar ohne negativen Kontostand + `users_transactions` „Housekeeping credits“ + RCON `refresh_credits`; Rangänderung wirft den User per `disconnect_user` aus dem Hotel, weil der Server Rang/Fuserights beim Login lädt), Raum-Werbung (ab 7, `rooms_ads` anlegen/ändern/löschen, Bild/Link nur http(s), RCON `refreshads`; Ladebildschirm-Werbung gibt es in v14 nicht), Raum-Badges (ab 2, `rooms_entry_badges`, RCON `refreshroombadges`), Einstellungen (ab 7, nur vorhandene Keys der Tabelle `settings`; Website sofort, Spielserver nach `:reload settings`). Alle Aktionen landen in `housekeeping_audit_log` (Banns als `ban_user`, Rest als neuer Enum-Wert `housekeeping`, Migration `update.1.8.sql`). Templates ohne externe Skripte, CSS (`public/hk/css/…`) liefert der Betreiber. Nicht portiert: Infobus-Umfragen (Havana-Protokoll, v14-Infobus läuft im Spiel), Katalog-Startseite (Havana), User anlegen (upstream Stub, dafür Registrierung), „Als User einloggen“ (imitate, Missbrauchsrisiko), Figur bearbeiten, Pixel, Marketplace-Logs, GET-Bann-API `/api/ban`, `/habblet/ajax/preview_news_article` (jetzt `/allseeingeye/hk/articles/preview`), öffentliche Staff-Liste (gibt es upstream nicht).
   - [x] Restliche Seiten (Account, Profil, Credits, Club, Collectables, Spiele, FAQ, Freunde, Tags)
     - v14: Kontoeinstellungen `/profile?tab=2..6` (Unternavigation My Page/Settings/Club auf `/me`): Einstellungen (Motto max. 32 Zeichen ohne Protokollzeichen, `profile_visible`, `online_status_visible`, `wordfilter_enabled`, `allow_friend_requests`, `allow_stalking`; der Spielserver liest sie beim Login, das Motto sofort per RCON `refresh_looks`), E-Mail und Passwort (nur mit aktuellem Passwort, gleiche Fehlversuch-Sperre wie der Login; E-Mail eindeutig, max. 48; Passwort nach den Registrierungsregeln, Argon2, neue Session-ID), Trade an/aus (`trade_enabled`, mit Passwort; aktiver `trade_ban_expiration` wird angezeigt), Freunde verwalten (Liste/Suche/Seiten aus `messenger_friends` beider Richtungen, Entfernen löscht beide Zeilen, nur eigene Freundschaften, neuer RCON `remove_friend` aktualisiert die Konsole online). Motto-Box auf `/me` (`/habblet/ajax/updatemotto`), Habblet „Search Habbos“ mit Freundschaftsanfrage nach den Regeln von `MESSENGER_REQUESTBUDDY` (Liste voll, schon Freund/angefragt, `allow_friend_requests`), neuer RCON `friend_request` zeigt sie online sofort an. Header-Quickmenü (Freunde/Gruppen/Räume), Header-Tabs „Coins“ und „Games“, Links Help/Settings, FAQ-Link im Footer. `/credits`: Gutschein einlösen auf der Website (auch ohne JS) wie im Purse (`VoucherDao`, Einmal-Gutscheine erst nach allen Prüfungen gelöscht, `allow_new_users`, einmal pro User), aber nur Credits: Gutscheine mit Möbeln werden abgelehnt und nicht verbraucht (die Website kann keine Items anlegen); danach `users_transactions` und RCON `refresh_credits`. `/credits/history` (eigene sichtbare `users_transactions` pro Monat). `/club` bzw. `/credits/club`: HC-Status aus `club_expiration`/`club_subscribed`, Kauf mit den Preisen des Spiels (`ClubSubscription`: 25/60/105 Credits für 31/93/186 Tage) in einer atomaren SQL-Anweisung (nie negativer Kontostand, verlängert ab altem Ablauf), `users_transactions` und RCON `refresh_club`; Erst-Mitglieder bekommen das HC-Sofa beim nächsten Login wie im Spiel. `/credits/collectables` zeigt das aktive Sammelobjekt aus `catalogue_collectables` (nur Anzeige, gekauft wird im Hotel-Katalog). `/games` mit Highscores (BattleBall/SnowStorm-Punkte aus `users`, ohne gebannte User). `/help` = FAQ (statische v14-Fragen). `/tag/<tag>` bzw. `/tag/search?tag=` (User mit `profile_visible` = 1 und ohne Bann aus `users_tags`, Gruppen über `users_tags.group_id`) und Tag-Fight. Keine Schemaänderung. Nicht portiert: Kleidung/Flash-Figur-Editor, Captcha bei E-Mail/Passwort (dafür Fehlversuch-Sperre), Freundes-Kategorien (v14 hat keine), Tags anlegen/löschen und Tag-Match (macht das CMS), Pixel-Seite, HC-Geschenk-Katalog/Club-Tryout (Havana), Hand leeren, Freunde per E-Mail einladen/Werbelink, Events-/Raumauswahl-Habblets, API `/api/advertisement` (v14 holt Werbung im Spiel), `/api/verify` (keine Spalten), Imager-Proxy (kein Endpunkt, SSRF-Risiko), Flash-`promo_habbos`. Nicht mehr referenzierte Templates (alte Client-/Login-/E-Mail-Seiten, Havana-Habblets) entfernt.
+  - [x] Deployment
+    - Docker: ein Image (Multi-Stage, baut beide `distZip`), Game-Server in `/kepler` (`run.sh`, Healthcheck auf `SERVER_PORT`), Kepler-Web in `/kepler/web` (`run-web.sh`, `lib/`, `tools/www-tpl`, `tools/www`), `fontconfig` + `font-dejavu` fürs Captcha. `compose.yml`/`dev.compose.yml`: Service `kepler-web` (gleiches Image, `command: sh run-web.sh`, Port `BIND_PORT` (Standard 8080), `RCON_IP=kepler`, Loader-Ports aus `SERVER_PORT`/`MUS_PORT`, Healthcheck auf `BIND_PORT`), startet nach gesundem MariaDB und Game-Server (beide legen fehlende `settings`-Zeilen an), `./tools/www` wird read-only als `site.directory` gemountet (dorthin legt der Betreiber die web-gallery und ggf. v14-DCRs/gamedata). RCON bleibt im Prod-Compose unveröffentlicht (nur im Docker-Netz). Dev: Rebuild bei Änderungen in `Kepler-Web/src`/`Kepler-Server/src`, Templates per Sync + Neustart, phpMyAdmin auf 8081 (8080 ist jetzt die Website). `.env.example`: `BIND_PORT`, `SITE_PATH`, `STATIC_CONTENT_PATH`, `SITE_NAME`, `LOADER_GAME_IP`/`LOADER_MUS_IP`, `LOADER_DCR`, `LOADER_EXTERNAL_VARIABLES/TEXTS`. Release-CI hängt `Kepler-Web-<tag>.zip` (ohne `bin/`, mit `run-web.sh`/`.bat`) an. README-Abschnitt „Kepler-Web (CMS)“. Nicht umgesetzt: getrenntes Web-Image (die Libs liegen doppelt im Image, ca. 30 MB), persistente Web-Sessions im Container (`tmp/` geht beim Neuerstellen verloren, User müssen sich neu einloggen).
 
 ## Hinweise
 

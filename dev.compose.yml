@@ -28,6 +28,51 @@ services:
           path: tools/scripts/run.sh
         - action: rebuild
           path: Dockerfile
+  kepler-web:
+    build: .
+    container_name: kepler-web
+    restart: unless-stopped
+    command: ["sh", "run-web.sh"]
+    working_dir: /kepler/web
+    env_file:
+      - .env
+    environment:
+      BIND_IP: 0.0.0.0
+      RCON_IP: kepler
+      LOADER_GAME_PORT: ${SERVER_PORT}
+      LOADER_MUS_PORT: ${MUS_PORT}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      # the game server writes its settings rows first (both services insert missing keys)
+      kepler:
+        condition: service_healthy
+    ports:
+      - "${BIND_PORT:-8080}:${BIND_PORT:-8080}"
+    volumes:
+      # web-gallery, dcr, gamedata etc. supplied by the operator (site.directory)
+      - ./tools/www:/kepler/web/tools/www:ro
+    develop:
+      watch:
+        - action: rebuild
+          path: Kepler-Web/src
+        - action: rebuild
+          path: Kepler-Web/build.gradle
+        - action: rebuild
+          path: Kepler-Server/src
+        - action: sync+restart
+          path: tools/www-tpl
+          target: /kepler/web/tools/www-tpl
+        - action: rebuild
+          path: tools/scripts/run-web.sh
+        - action: rebuild
+          path: Dockerfile
+    healthcheck:
+      test: ["CMD-SHELL", "cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | grep -q \":$$(printf '%04X' $${BIND_PORT:-8080}) \""]
+      start_period: 15s
+      interval: 10s
+      timeout: 5s
+      retries: 3
   mariadb:
     image: mariadb:11.4
     container_name: mariadb
@@ -48,7 +93,7 @@ services:
     container_name: phpmyadmin
     restart: always
     ports:
-      - 8080:80
+      - 8081:80
     environment:
       - PMA_ARBITRARY=1
 

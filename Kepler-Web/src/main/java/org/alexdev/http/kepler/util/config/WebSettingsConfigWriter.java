@@ -1,5 +1,6 @@
 package org.alexdev.http.kepler.util.config;
 
+import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.util.config.writer.ConfigWriter;
 import org.alexdev.kepler.util.config.writer.GameConfigWriter;
 
@@ -44,6 +45,22 @@ public class WebSettingsConfigWriter implements ConfigWriter {
         // Housekeeping (/allseeingeye/hk): minimum rank to log in (6 = moderator)
         config.put("housekeeping.min.rank", "6");
         return config;
+    }
+
+    /**
+     * Writes CMS settings given as environment variables (site.path -> SITE_PATH, same rule as the ini files) into the
+     * settings table, so Docker can set them. Game server keys are skipped. Call after the rows exist.
+     */
+    public static void applyEnvironment() {
+        Map<String, String> gameKeys = new GameConfigWriter().setConfigurationDefaults();
+
+        for (String key : new WebSettingsConfigWriter().setConfigurationDefaults().keySet()) {
+            String value = System.getenv(key.replace('.', '_').toUpperCase());
+
+            if (!gameKeys.containsKey(key) && value != null && !value.isEmpty()) {
+                SettingsDao.updateSetting(key, value);
+            }
+        }
     }
 
     @Override

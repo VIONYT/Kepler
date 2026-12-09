@@ -39,6 +39,18 @@ jobs:
           sudo cp tools/scripts/run.bat ./Kepler/
           sudo cp tools/scripts/run.sh ./Kepler/
 
+      - name: Decompress web distribution file
+        uses: montudor/action-zip@v1
+        with:
+          args: unzip -qq Kepler-Web/build/distributions/Kepler-Web.zip -d ./release
+
+      - name: Web release preparation
+        run: |
+          sudo rm -rf ./release/Kepler-Web/bin
+          sudo mv ./release/Kepler-Web ./Kepler-Web
+          sudo cp tools/scripts/run-web.bat ./Kepler-Web/
+          sudo cp tools/scripts/run-web.sh ./Kepler-Web/
+
       - id: get-tag
         name: Get tag version
         run: echo "tag=${GITHUB_REF##*/}" >> $GITHUB_OUTPUT
@@ -47,10 +59,15 @@ jobs:
         uses: montudor/action-zip@v1
         with:
           args: zip -qq -r ./Kepler-${{ steps.get-tag.outputs.tag }}.zip ./Kepler
+
+      - name: Compress web release files
+        uses: montudor/action-zip@v1
+        with:
+          args: zip -qq -r ./Kepler-Web-${{ steps.get-tag.outputs.tag }}.zip ./Kepler-Web
           
       - name: Create pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete "${{ steps.get-tag.outputs.tag }}" -y || true
-          gh release create "${{ steps.get-tag.outputs.tag }}" "Kepler-${{ steps.get-tag.outputs.tag }}.zip" --prerelease --generate-notes --title "Pre-release ${{ steps.get-tag.outputs.tag }}"
+          gh release create "${{ steps.get-tag.outputs.tag }}" "Kepler-${{ steps.get-tag.outputs.tag }}.zip" "Kepler-Web-${{ steps.get-tag.outputs.tag }}.zip" --prerelease --generate-notes --title "Pre-release ${{ steps.get-tag.outputs.tag }}"

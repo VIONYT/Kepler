@@ -18,12 +18,15 @@ tasks.named('run') {
     workingDir = rootProject.projectDir
 }
 
-// Ship the templates with the distribution (default template.directory is tools/www-tpl)
+// Ship the templates and the default site directory (tools/www-tpl, tools/www) with the distribution
 distributions {
     main {
         contents {
             from(rootProject.file('tools/www-tpl')) {
                 into 'tools/www-tpl'
+            }
+            from(rootProject.file('tools/www')) {
+                into 'tools/www'
             }
         }
     }

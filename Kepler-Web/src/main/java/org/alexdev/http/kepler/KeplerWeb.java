@@ -49,6 +49,8 @@ public class KeplerWeb {
         }
 
         GameConfiguration.getInstance(new WebSettingsConfigWriter());
+        WebSettingsConfigWriter.applyEnvironment();
+        GameConfiguration.getInstance(new WebSettingsConfigWriter());
         StickerManager.reload();
 
         Executors.newSingleThreadScheduledExecutor().scheduleWithFixedDelay(new Watchdog(), 0, 30, TimeUnit.SECONDS);
