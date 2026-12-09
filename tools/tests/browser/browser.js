@@ -275,7 +275,8 @@ async function main() {
     if (await link.count()) {
         await Promise.all([page.waitForNavigation(), link.click()]);
         const body = await text();
-        check('article page shows the story (BBCode, short story escaped)', /^\/articles\/\d+-/.test(path()) && body.includes('Full story from the browser') && (await page.content()).includes('<b>Full</b>'), path());
+        check('article page shows the story (BBCode, short story escaped)', /^\/articles\/\d+-/.test(path()) && body.includes('Full story from the browser') && (await page.content()).includes('<b>Full</b>')
+            && (await page.innerText('p.summary')).includes('Short <b>story</b>') && await page.locator('p.summary b').count() === 0, path());
         await shot('11_article');
     }
     r = await page.goto(base + '/me');
