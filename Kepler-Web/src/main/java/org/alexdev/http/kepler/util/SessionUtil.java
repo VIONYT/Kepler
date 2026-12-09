@@ -11,6 +11,7 @@ import org.alexdev.http.kepler.controllers.site.AccountController;
 import org.alexdev.http.kepler.dao.AccountDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.PlayerDetails;
+import org.alexdev.kepler.util.config.GameConfiguration;
 import org.alexdev.kepler.server.netty.NettyPlayerNetwork;
 import org.alexdev.kepler.util.config.ServerConfiguration;
 
@@ -160,6 +161,7 @@ public class SessionUtil {
     public static void setSessionCookie(WebConnection webConnection) {
         var cookie = (DefaultCookie) webConnection.cookies().set(CookieSessionManager.HTTPSESSID, webConnection.getSessionId().getFingerprint());
         cookie.setSameSite(CookieHeaderNames.SameSite.Lax);
+        cookie.setSecure(GameConfiguration.getInstance().getString("site.path").startsWith("https://"));
     }
 
     /**

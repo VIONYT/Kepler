@@ -120,6 +120,10 @@ This starts MariaDB, the game server (`kepler`) and the website (`kepler-web`, p
 `kepler-web` starts, so changes to them in the housekeeping are replaced on the next restart. `tools/www` is mounted
 read-only as the site folder: put the web-gallery and, if you serve them from here, the v14 DCRs and gamedata there.
 
+For a public hotel, put an HTTPS reverse proxy in front of `kepler-web` and set `SITE_PATH`/`STATIC_CONTENT_PATH` to
+`https://...`: the session cookie then gets the `Secure` flag. If the proxy runs on the same host, publish the port only
+locally (`"127.0.0.1:${BIND_PORT}:${BIND_PORT}"` in `compose.yml`).
+
 To stop Kepler :
 
 ```shell

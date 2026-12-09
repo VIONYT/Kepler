@@ -5,6 +5,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # only the mariadb service needs the root password
+      MARIADB_ROOT_PASSWORD: ""
     depends_on:
       mariadb:
         condition: service_healthy
@@ -37,6 +40,8 @@ services:
     env_file:
       - .env
     environment:
+      # only the mariadb service needs the root password
+      MARIADB_ROOT_PASSWORD: ""
       BIND_IP: 0.0.0.0
       RCON_IP: kepler
       LOADER_GAME_PORT: ${SERVER_PORT}
@@ -60,6 +65,14 @@ services:
           path: Kepler-Web/build.gradle
         - action: rebuild
           path: Kepler-Server/src
+        - action: rebuild
+          path: Kepler-Server/build.gradle
+        - action: rebuild
+          path: settings.gradle
+        - action: rebuild
+          path: gradle
+        - action: rebuild
+          path: gradlew
         - action: sync+restart
           path: tools/www-tpl
           target: /kepler/web/tools/www-tpl
