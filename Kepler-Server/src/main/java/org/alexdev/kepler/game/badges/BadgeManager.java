@@ -66,12 +66,21 @@ public class BadgeManager {
             return false;
         }
 
+        // An upgraded level keeps the selection the old level had
+        boolean wasSelected = badgeRemove != null && badgeRemove.equals(this.details.getCurrentBadge());
+
         if (badgeRemove != null) {
             this.deleteBadge(badgeRemove);
         }
 
         this.details.getBadges().add(badgeCode);
         BadgeDao.addBadge(this.details.getId(), badgeCode);
+
+        if (wasSelected) {
+            this.details.setCurrentBadge(badgeCode);
+            this.details.setShowBadge(true);
+            BadgeDao.saveCurrentBadge(this.details);
+        }
 
         this.refreshBadges();
         return true;

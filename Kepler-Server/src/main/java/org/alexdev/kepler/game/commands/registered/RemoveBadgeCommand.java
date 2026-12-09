@@ -59,6 +59,12 @@ public class RemoveBadgeCommand extends Command {
             return;
         }
 
+        // HC badges are computed from the club subscription and would come back on the next login
+        if (badge.equals("HC1") || badge.equals("HC2")) {
+            player.send(new CHAT_MESSAGE(ChatMessageType.WHISPER, player.getRoomUser().getInstanceId(), "This badge comes from Habbo Club. If you would like to remove it from " + targetDetails.getName() + ", remove their club subscription."));
+            return;
+        }
+
         BadgeManager badgeManager = targetUser != null ? targetUser.getBadgeManager() : new BadgeManager(targetDetails);
 
         // Removes it from the target's badge list and room badge if online
