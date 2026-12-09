@@ -4,6 +4,7 @@ import io.netty.util.AttributeKey;
 import org.alexdev.kepler.Kepler;
 import org.alexdev.kepler.dao.mysql.GroupDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.dao.mysql.PlayerStatisticsDao;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.achievements.user.UserAchievementManager;
@@ -17,6 +18,7 @@ import org.alexdev.kepler.game.groups.Group;
 import org.alexdev.kepler.game.groups.GroupMember;
 import org.alexdev.kepler.game.inventory.Inventory;
 import org.alexdev.kepler.game.messenger.Messenger;
+import org.alexdev.kepler.game.player.statistics.PlayerStatistic;
 import org.alexdev.kepler.game.room.Room;
 import org.alexdev.kepler.game.room.entities.RoomPlayer;
 import org.alexdev.kepler.messages.outgoing.club.CLUB_GIFT;
@@ -32,6 +34,7 @@ import org.alexdev.kepler.messages.outgoing.user.HOTEL_LOGOUT;
 import org.alexdev.kepler.messages.outgoing.user.HOTEL_LOGOUT.LogoutReason;
 import org.alexdev.kepler.messages.types.MessageComposer;
 import org.alexdev.kepler.server.netty.NettyPlayerNetwork;
+import org.alexdev.kepler.util.DateUtil;
 import org.alexdev.kepler.util.config.GameConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -389,6 +392,8 @@ public class Player extends Entity {
 
                 PlayerManager.getInstance().removePlayer(this);
 
+                // last_online still holds the login time here
+                PlayerStatisticsDao.incrementStatistic(this.details.getId(), PlayerStatistic.ONLINE_TIME, Math.max(0, DateUtil.getCurrentTimeSeconds() - this.details.getLastOnline()));
                 PlayerDao.saveLastOnline(this.getDetails());
                 SettingsDao.updateSetting("players.online", String.valueOf(PlayerManager.getInstance().getPlayers().size()));
 

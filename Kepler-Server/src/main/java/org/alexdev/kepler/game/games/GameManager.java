@@ -60,7 +60,9 @@ public class GameManager {
             this.lastPlayedGames = new ConcurrentHashMap<>();
 
             for (GameType gameType : GameType.values()) {
-                this.lastPlayedGames.put(gameType, new CopyOnWriteArrayList<>());
+                var games = new CopyOnWriteArrayList<>(GameDao.getLastPlayedGames(gameType, GameManager.MAX_HISTORY));
+                games.forEach(game -> game.setId(this.createId()));
+                this.lastPlayedGames.put(gameType, games);
             }
         }
 

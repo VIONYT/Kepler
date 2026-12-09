@@ -173,3 +173,33 @@ CREATE TABLE IF NOT EXISTS `rooms_ads` (
   PRIMARY KEY (`id`),
   KEY `room_id` (`room_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.7: Player statistics + game history ====
+-- Counters per user, written with an upsert (a row is created on the first update): online_time (seconds,
+-- added on logout), battleball_games_won / snowstorm_games_won (players of the team with the most points, or the
+-- best player in a one-team SnowStorm game, only with <game>.increase.points). BattleBall/SnowStorm points stay in
+-- users.battleball_points / users.snowstorm_points, the login streak stays in users_achievements (ACH_Login).
+CREATE TABLE IF NOT EXISTS `users_statistics` (
+  `user_id` int(11) NOT NULL,
+  `online_time` int(11) NOT NULL DEFAULT 0,
+  `battleball_games_won` int(11) NOT NULL DEFAULT 0,
+  `snowstorm_games_won` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Finished BattleBall/SnowStorm games, the last 15 per game type are listed in the game lobby again after a restart.
+-- team_data is JSON: {"teamCount":2,"players":[{"score":10,"teamId":0,"userId":1}, ...]}
+CREATE TABLE IF NOT EXISTS `games_played_history` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `game_name` text NOT NULL DEFAULT '',
+  `game_creator` int(11) NOT NULL,
+  `game_type` varchar(50) NOT NULL DEFAULT '',
+  `map_id` int(11) NOT NULL,
+  `winning_team` int(11) NOT NULL,
+  `winning_team_score` int(11) NOT NULL,
+  `extra_data` text NOT NULL,
+  `team_data` text NOT NULL,
+  `played_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `game_type` (`game_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

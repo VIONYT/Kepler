@@ -95,7 +95,8 @@ Server (`game/…`, DAO, Pakete):
   - v14: `GETROOMAD` (126) antwortet mit `ROOM_AD` (208) `<Bild-URL>TAB<Klick-URL>` aus einer zufälligen Zeile von `rooms_ads` mit `room_id` = Raum, `enabled = 1`, `is_loading_ad = 0`; ohne Zeile wie bisher „keine Werbung“. Neu laden mit `:reload ads` oder RCON `refreshads`. Ladebildschirm-Werbung (`is_loading_ad = 1`) kennt v14 nicht, Tabelle wird leer angelegt (upstream-Beispiel-URLs zeigen auf fremde Server).
 - [ ] **Guides-Programm**: GuideManager, Einladungen für Neulinge.
 - [ ] **Sammelobjekte (Collectables)** im Katalog, Tabelle `catalogue_collectables`.
-- [ ] **Spieler-Statistiken**: `users_statistics`, `games_played_history`.
+- [x] **Spieler-Statistiken**: `users_statistics`, `games_played_history`.
+  - v14: Tabelle `users_statistics` (eine Zeile pro User, per Upsert angelegt) zählt `online_time` (Sekunden, beim Logout addiert) und `battleball_games_won`/`snowstorm_games_won` (Team mit den meisten Punkten bzw. bester Spieler bei SnowStorm mit einem Team, kein Sieg bei Gleichstand/0 Punkten, nur mit `<game>.increase.points`); nur für DB/CMS, v14 zeigt keine Statistik an. Beendete Spiele landen in `games_played_history` (Teams/Punkte als JSON) und stehen nach einem Neustart wieder in der Lobby-Liste (`INSTANCELIST`, letzte 15 je Spiel, ansehbar per `OBSERVEINSTANCE`); beendete Spiele haben jetzt eindeutige IDs. Punkte bleiben in `users.battleball_points`/`snowstorm_points` (nicht verschoben), die Login-Serie bleibt bei `ACH_Login`. PlayerStatisticManager-Cache, Monats-Scores/XP, Credit-Belohnungen und die übrigen Upstream-Spalten (Guides, Club, Passwort-Codes) nicht portiert (kein v14-Nutzer).
 - [ ] **Account-Alerts** (AccountAlert/AlertType).
 - [ ] **Figure-Daten serverseitig** (FigureManager: Sets, Parts, Farben).
 - [ ] **Messenger-Kategorien** (`messenger_categories`).
