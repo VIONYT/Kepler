@@ -2,6 +2,7 @@ package org.alexdev.kepler.game.commands.registered;
 
 import org.alexdev.kepler.dao.mysql.BadgeDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.game.badges.BadgeManager;
 import org.alexdev.kepler.game.commands.Command;
 import org.alexdev.kepler.game.entity.Entity;
 import org.alexdev.kepler.game.entity.EntityType;
@@ -9,12 +10,8 @@ import org.alexdev.kepler.game.fuserights.Fuseright;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.game.player.PlayerManager;
-import org.alexdev.kepler.game.room.Room;
-import org.alexdev.kepler.messages.outgoing.rooms.badges.AVAILABLE_BADGES;
-import org.alexdev.kepler.messages.outgoing.rooms.badges.USER_BADGE;
 import org.alexdev.kepler.messages.outgoing.rooms.user.CHAT_MESSAGE;
 import org.alexdev.kepler.messages.outgoing.rooms.user.CHAT_MESSAGE.ChatMessageType;
-import org.alexdev.kepler.messages.outgoing.rooms.user.FIGURE_CHANGE;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
@@ -47,8 +44,9 @@ public class GiveBadgeCommand extends Command {
         }
 
         Player targetUser = PlayerManager.getInstance().getPlayerByName(args[0]);
+        PlayerDetails targetDetails = targetUser != null ? targetUser.getDetails() : PlayerDao.getDetails(args[0]);
 
-        if (targetUser == null) {
+        if (targetDetails == null) {
             player.send(new CHAT_MESSAGE(ChatMessageType.WHISPER, player.getRoomUser().getInstanceId(), "Could not find user: " + args[0]));
             return;
         }
@@ -79,11 +77,10 @@ public class GiveBadgeCommand extends Command {
             }
         }
 
-        PlayerDetails targetDetails = targetUser.getDetails();
-        List<String> badges = targetDetails.getBadges();
+        BadgeManager badgeManager = targetUser != null ? targetUser.getBadgeManager() : new BadgeManager(targetDetails);
 
         // Check if user already owns badge
-        if (badges.contains(badge)) {
+        if (badgeManager.hasBadge(badge)) {
             player.send(new CHAT_MESSAGE(ChatMessageType.WHISPER, player.getRoomUser().getInstanceId(), "User " + targetDetails.getName() + " already owns this badge."));
             return;
         }
@@ -96,30 +93,13 @@ public class GiveBadgeCommand extends Command {
             return;
         }
 
-        // Add badge
-        badges.add(badge);
-        targetDetails.setBadges(badges);
-
-        // Set current badge to newly given
+        // Set newly given badge as current and shown
         targetDetails.setCurrentBadge(badge);
-
-        // Set badge to active for display
         targetDetails.setShowBadge(true);
-
-        // Send badges to user
-        targetUser.send(new AVAILABLE_BADGES(targetDetails));
-
-        Room targetRoom = targetUser.getRoomUser().getRoom();
-
-        // Let other room users know something changed if targetUser is inside a room
-        if (targetRoom != null) {
-            targetRoom.send(new USER_BADGE(targetUser.getRoomUser().getInstanceId(), targetDetails));
-            targetRoom.send(new FIGURE_CHANGE(targetUser.getRoomUser().getInstanceId(), targetDetails));
-        }
-
-        // Persist changes
         BadgeDao.saveCurrentBadge(targetDetails);
-        BadgeDao.addBadge(targetDetails.getId(), badge);
+
+        // Add badge, updates the target's badge list and room badge if online
+        badgeManager.tryAddBadge(badge, null);
 
         player.send(new CHAT_MESSAGE(ChatMessageType.WHISPER, player.getRoomUser().getInstanceId(), "Badge " + badge + " added to user " + targetDetails.getName()));
     }

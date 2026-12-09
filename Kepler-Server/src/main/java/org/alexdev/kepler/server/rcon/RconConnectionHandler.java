@@ -8,6 +8,7 @@ import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.game.player.PlayerManager;
+import org.alexdev.kepler.game.room.RoomManager;
 import org.alexdev.kepler.log.Log;
 import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.outgoing.user.currencies.CREDIT_BALANCE;
@@ -112,6 +113,10 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                         online.send(new CREDIT_BALANCE(online.getDetails()));
                     }
 
+                    break;
+                case REFRESH_ROOM_BADGES:
+                    RoomManager.getInstance().reloadBadges();
+                    RoomManager.getInstance().giveBadges();
                     break;
             }
         } catch (Exception ex) {

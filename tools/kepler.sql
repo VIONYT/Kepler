@@ -6742,3 +6742,11 @@ CREATE TABLE IF NOT EXISTS `vouchers_items` (
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;
 /*!40014 SET FOREIGN_KEY_CHECKS=IF(@OLD_FOREIGN_KEY_CHECKS IS NULL, 1, @OLD_FOREIGN_KEY_CHECKS) */;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+
+-- ==== update.1.7: Badge manager ====
+-- Badge manager: badges given on room entry (reload with RCON "refreshroombadges")
+CREATE TABLE IF NOT EXISTS `rooms_entry_badges` (
+  `room_id` int(11) NOT NULL,
+  `badge` varchar(15) NOT NULL,
+  PRIMARY KEY (`room_id`, `badge`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

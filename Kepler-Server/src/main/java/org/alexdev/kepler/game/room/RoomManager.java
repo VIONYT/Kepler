@@ -1,9 +1,11 @@
 package org.alexdev.kepler.game.room;
 
 import org.alexdev.kepler.dao.Storage;
+import org.alexdev.kepler.dao.mysql.BadgeDao;
 import org.alexdev.kepler.dao.mysql.RoomDao;
 import org.alexdev.kepler.dao.mysql.RoomFavouritesDao;
 import org.alexdev.kepler.dao.mysql.RoomVoteDao;
+import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.room.handlers.walkways.WalkwaysEntrance;
 import org.alexdev.kepler.game.room.handlers.walkways.WalkwaysManager;
 
@@ -16,10 +18,42 @@ public class RoomManager {
     private static RoomManager instance = null;
 
     private ConcurrentHashMap<Integer, Room> roomMap;
+    private Map<Integer, List<String>> roomEntryBadges;
 
     public RoomManager() {
         this.roomMap = new ConcurrentHashMap<>();
+        this.roomEntryBadges = BadgeDao.getRoomBadges();
         RoomDao.resetVisitors();
+    }
+
+    /**
+     * Reload badges given upon room entry (rooms_entry_badges).
+     */
+    public void reloadBadges() {
+        this.roomEntryBadges = BadgeDao.getRoomBadges();
+    }
+
+    /**
+     * Give the room entry badges to everybody already inside a loaded room.
+     */
+    public void giveBadges() {
+        for (Room room : this.roomMap.values()) {
+            for (Player player : room.getEntityManager().getPlayers()) {
+                this.giveEntryBadges(player, room);
+            }
+        }
+    }
+
+    /**
+     * Give the player the badges of the room they entered.
+     *
+     * @param player the player
+     * @param room the room
+     */
+    public void giveEntryBadges(Player player, Room room) {
+        for (String badge : this.roomEntryBadges.getOrDefault(room.getId(), List.of())) {
+            player.getBadgeManager().tryAddBadge(badge, null);
+        }
     }
 
     /**

@@ -80,7 +80,8 @@ Darum Feature für Feature portieren, jeweils mit eigener Migration in `tools/mi
 Server (`game/…`, DAO, Pakete):
 - [ ] **Gruppen**: Group, GroupMember mit Rängen und Rechten, Gruppen-Badges im Raum (`GROUP_INFO`, `GROUP_BADGES`, `GROUP_MEMBERSHIP_UPDATE`), Lieblingsgruppe (`users.favourite_group`).
 - [ ] **Achievements**: AchievementManager, UserAchievementManager und Progressionen. Die Progressionen sind: Login, Registrierungsdauer, Avatar-Looks, Motto, Tags, Raum-Betreten, gespielte Games, Habbo Club, Happy Hour, E-Mail-Verifikation, Guide, Student/Graduate. Dazu kommen `GET_POSSIBLE_ACHIEVEMENTS`, `ACHIEVEMENT_NOTIFICATION` und die Tabellen `achievements`/`users_achievements`.
-- [ ] **Badge-Manager**: Badges als eigenes Objekt, Befehle `:givebadge`/`:removebadge`, `GETAVAILABLEBADGES`/`GETSELECTEDBADGES`, Raum-Eintritts-Badges (`rooms_entry_badges`).
+- [x] **Badge-Manager**: Badges als eigenes Objekt, Befehle `:givebadge`/`:removebadge`, `GETAVAILABLEBADGES`/`GETSELECTEDBADGES`, Raum-Eintritts-Badges (`rooms_entry_badges`).
+  - v14: `player.getBadgeManager()` (hasBadge/tryAddBadge/removeBadge, Client und Raum sehen Änderungen sofort), `:givebadge`/`:removebadge <user> <badge>` (Admin, auch offline), Tabelle `rooms_entry_badges` (Badge beim Betreten von Raum `room_id`, neu laden per RCON `refreshroombadges`). Auswahl bleibt in `users.badge`/`badge_active` (v14 kennt nur ein Badge), `GETSELECTEDBADGES` und das Badge-Objekt mit Slots nicht portiert (erst ab v26, Header 159 ist in v14 `GETINSTANCELIST`).
 - [ ] **Voucher-System neu**: VoucherManager mit Einlöse-Modi und Status (`VOUCHER_REDEEM_OK`/`_ERROR`).
 - [ ] **Tags**: HabboTag, `GET_USER_TAGS`/`TAG_LIST`.
 - [ ] **Wardrobe** (gespeicherte Outfits, WardrobeDao).
