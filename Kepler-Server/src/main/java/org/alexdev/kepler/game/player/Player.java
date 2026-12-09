@@ -5,6 +5,7 @@ import org.alexdev.kepler.Kepler;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.game.GameScheduler;
+import org.alexdev.kepler.game.achievements.user.UserAchievementManager;
 import org.alexdev.kepler.game.badges.BadgeManager;
 import org.alexdev.kepler.game.club.ClubSubscription;
 import org.alexdev.kepler.game.entity.Entity;
@@ -47,6 +48,7 @@ public class Player extends Entity {
     private Messenger messenger;
     private Inventory inventory;
     private BadgeManager badgeManager;
+    private UserAchievementManager achievementManager;
 
     private boolean loggedIn;
     private boolean disconnected;
@@ -57,6 +59,7 @@ public class Player extends Entity {
         this.details = new PlayerDetails();
         this.roomEntity = new RoomPlayer(this);
         this.badgeManager = new BadgeManager(this);
+        this.achievementManager = new UserAchievementManager();
         this.ignoredList = new HashSet<>();
         this.log = LoggerFactory.getLogger("Connection " + this.network.getConnectionId());
         this.pingOK = true;
@@ -73,6 +76,7 @@ public class Player extends Entity {
 
         PlayerManager.getInstance().disconnectSession(this.details.getId()); // Kill other sessions with same id
         PlayerManager.getInstance().addPlayer(this); // Add new connection
+        this.achievementManager.loadAchievements(this.details); // Before last_online is overwritten, the login streak needs it
         PlayerDao.saveLastOnline(this.getDetails());
 
         if (GameConfiguration.getInstance().getBoolean("reset.sso.after.login")) {
@@ -123,6 +127,8 @@ public class Player extends Entity {
 
         this.messenger.sendStatusUpdate();
         ClubSubscription.refreshBadge(this);
+
+        this.achievementManager.processAchievements(this);
     }
 
     /**
@@ -224,6 +230,10 @@ public class Player extends Entity {
 
     public BadgeManager getBadgeManager() {
         return badgeManager;
+    }
+
+    public UserAchievementManager getAchievementManager() {
+        return achievementManager;
     }
 
     @Override

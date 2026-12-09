@@ -1,5 +1,6 @@
 package org.alexdev.kepler.game.commands.registered;
 
+import org.alexdev.kepler.game.achievements.AchievementManager;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
 import org.alexdev.kepler.game.commands.Command;
 import org.alexdev.kepler.game.entity.Entity;
@@ -70,6 +71,11 @@ public class ReloadCommand extends Command {
             componentName = "Room models";
         }
 
+        if (component.equalsIgnoreCase("achievements")) {
+            AchievementManager.reset();
+            componentName = "Achievements";
+        }
+
         if (component.equalsIgnoreCase("settings") ||
                 component.equalsIgnoreCase("config")) {
 
@@ -80,7 +86,7 @@ public class ReloadCommand extends Command {
         if (componentName != null) {
             player.send(new ALERT(componentName + " has been reloaded."));
         } else {
-            player.send(new ALERT("You did not specify which component to reload!<br>You may reload either the catalogue/shop/items, models, texts or game settings."));
+            player.send(new ALERT("You did not specify which component to reload!<br>You may reload either the catalogue/shop/items, models, texts, achievements or game settings."));
         }
     }
 

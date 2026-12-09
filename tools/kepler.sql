@@ -6750,3 +6750,81 @@ CREATE TABLE IF NOT EXISTS `rooms_entry_badges` (
   `badge` varchar(15) NOT NULL,
   PRIMARY KEY (`room_id`, `badge`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.7: Achievements ====
+-- Achievements: definitions (one row per level, badge = achievement + level, e.g. ACH_Login3) and user progress.
+-- Only achievements the v14 server can trigger are seeded (no HC, tags, guides, student, email verification).
+CREATE TABLE IF NOT EXISTS `achievements` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `achievement` varchar(64) NOT NULL,
+  `level` int(11) NOT NULL DEFAULT 1,
+  `reward_pixels` int(11) NOT NULL DEFAULT 0,
+  `progress_needed` int(11) NOT NULL DEFAULT 1,
+  `disabled` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT IGNORE INTO `achievements` (`id`, `achievement`, `level`, `reward_pixels`, `progress_needed`, `disabled`) VALUES
+	(1, 'ACH_Motto', 1, 10, 1, 0),
+	(2, 'ACH_AvatarLooks', 1, 50, 1, 0),
+	(5, 'ACH_Graduate', 1, 20, 1, 0),
+	(6, 'ACH_HappyHour', 1, 100, 1, 0),
+	(10, 'ACH_Login', 1, 50, 5, 0),
+	(11, 'ACH_Login', 2, 80, 8, 0),
+	(12, 'ACH_Login', 3, 120, 15, 0),
+	(13, 'ACH_Login', 4, 150, 28, 0),
+	(14, 'ACH_Login', 5, 200, 35, 0),
+	(15, 'ACH_Login', 6, 200, 60, 0),
+	(16, 'ACH_Login', 7, 200, 70, 0),
+	(17, 'ACH_Login', 8, 200, 80, 0),
+	(18, 'ACH_Login', 9, 200, 90, 0),
+	(19, 'ACH_Login', 10, 200, 100, 0),
+	(20, 'ACH_RegistrationDuration', 1, 30, 3, 0),
+	(21, 'ACH_RegistrationDuration', 2, 60, 21, 0),
+	(22, 'ACH_RegistrationDuration', 3, 90, 56, 0),
+	(23, 'ACH_RegistrationDuration', 4, 120, 112, 0),
+	(24, 'ACH_RegistrationDuration', 5, 160, 168, 0),
+	(25, 'ACH_RegistrationDuration', 6, 200, 365, 0),
+	(26, 'ACH_RegistrationDuration', 7, 200, 730, 0),
+	(27, 'ACH_RegistrationDuration', 8, 200, 1095, 0),
+	(28, 'ACH_RegistrationDuration', 9, 200, 1461, 0),
+	(29, 'ACH_RegistrationDuration', 10, 200, 1826, 0),
+	(30, 'ACH_RoomEntry', 1, 10, 5, 0),
+	(31, 'ACH_RoomEntry', 2, 10, 15, 0),
+	(32, 'ACH_RoomEntry', 3, 15, 30, 0),
+	(33, 'ACH_RoomEntry', 4, 15, 50, 0),
+	(34, 'ACH_RoomEntry', 5, 15, 60, 0),
+	(35, 'ACH_RoomEntry', 6, 20, 80, 0),
+	(36, 'ACH_RoomEntry', 7, 20, 120, 0),
+	(37, 'ACH_RoomEntry', 8, 30, 140, 0),
+	(38, 'ACH_RoomEntry', 9, 30, 160, 0),
+	(39, 'ACH_RoomEntry', 10, 40, 200, 0),
+	(42, 'ACH_GamePlayed', 1, 10, 1, 0),
+	(43, 'ACH_GamePlayed', 2, 30, 5, 0),
+	(44, 'ACH_GamePlayed', 3, 50, 20, 0),
+	(45, 'ACH_GamePlayed', 4, 80, 50, 0),
+	(46, 'ACH_GamePlayed', 5, 100, 100, 0),
+	(47, 'ACH_GamePlayed', 6, 120, 160, 0),
+	(48, 'ACH_GamePlayed', 7, 160, 200, 0),
+	(49, 'ACH_GamePlayed', 8, 220, 280, 0),
+	(50, 'ACH_GamePlayed', 9, 280, 360, 0),
+	(51, 'ACH_GamePlayed', 10, 340, 440, 0);
+
+CREATE TABLE IF NOT EXISTS `users_achievements` (
+  `achievement_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `progress` int(11) NOT NULL,
+  PRIMARY KEY (`user_id`, `achievement_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Different rooms each user has entered (ACH_RoomEntry)
+CREATE TABLE IF NOT EXISTS `room_visits` (
+  `room_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL DEFAULT 0,
+  `visited_at` datetime NOT NULL DEFAULT current_timestamp(),
+  UNIQUE KEY `room_id_user_id` (`room_id`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Achievement badge codes (e.g. ACH_RegistrationDuration10) are longer than 3 characters
+ALTER TABLE `users_badges` MODIFY `badge` varchar(50) NOT NULL;
+ALTER TABLE `users` MODIFY `badge` varchar(50) NOT NULL DEFAULT '';

@@ -1,6 +1,8 @@
 package org.alexdev.kepler.game.games;
 
 import org.alexdev.kepler.dao.mysql.GameDao;
+import org.alexdev.kepler.game.achievements.AchievementManager;
+import org.alexdev.kepler.game.achievements.AchievementType;
 import org.alexdev.kepler.game.games.enums.GameType;
 import org.alexdev.kepler.game.games.history.GameHistory;
 import org.alexdev.kepler.game.games.player.GamePlayer;
@@ -30,6 +32,7 @@ public class GameFinishTask implements Runnable {
 
         for (GamePlayer gamePlayer : this.players) {
             GameDao.increasePoints(gamePlayer.getPlayer().getDetails(), this.gameType, gamePlayer.getScore());
+            AchievementManager.getInstance().tryProgress(AchievementType.ACHIEVEMENT_GAME_PLAYED, gamePlayer.getPlayer());
         }
     }
 }

@@ -1,6 +1,9 @@
 package org.alexdev.kepler.game.room.models.triggers;
 
 import org.alexdev.kepler.dao.mysql.PetDao;
+import org.alexdev.kepler.dao.mysql.RoomVisitsDao;
+import org.alexdev.kepler.game.achievements.AchievementManager;
+import org.alexdev.kepler.game.achievements.AchievementType;
 import org.alexdev.kepler.game.entity.Entity;
 import org.alexdev.kepler.game.entity.EntityType;
 import org.alexdev.kepler.game.item.Item;
@@ -39,6 +42,9 @@ public class FlatTrigger extends GenericTrigger {
                 return 356; // E`
             }
         });*/
+
+        RoomVisitsDao.addVisit(player.getDetails().getId(), room.getId());
+        AchievementManager.getInstance().tryProgress(AchievementType.ACHIEVEMENT_ROOMENTRY, player);
 
         if (firstEntry) {
             for (Item item : room.getItemManager().getFloorItems().stream().filter(item -> item.getDefinition().getInteractionType() == InteractionType.PET_NEST).toList()) {

@@ -1,6 +1,8 @@
 package org.alexdev.kepler.messages.incoming.tutorial;
 
 import org.alexdev.kepler.dao.mysql.TutorialDao;
+import org.alexdev.kepler.game.achievements.AchievementManager;
+import org.alexdev.kepler.game.achievements.AchievementType;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.messages.types.MessageEvent;
 import org.alexdev.kepler.server.netty.streams.NettyRequest;
@@ -18,5 +20,9 @@ public class SET_TUTORIAL_MODE implements MessageEvent {
 
         player.getDetails().setTutorialFinished(finishedTutorial);
         TutorialDao.updateTutorialMode(player.getDetails().getId(), finishedTutorial);
+
+        if (finishedTutorial) {
+            AchievementManager.getInstance().tryProgress(AchievementType.ACHIEVEMENT_GRADUATE, player);
+        }
     }
 }

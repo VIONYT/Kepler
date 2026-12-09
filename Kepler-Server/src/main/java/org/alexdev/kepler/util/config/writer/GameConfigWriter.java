@@ -86,6 +86,11 @@ public class GameConfigWriter implements ConfigWriter {
         config.put("poker.announce.rewards.only.in.rooms", "");
 
         config.put("tutorial.enabled", "true");
+
+        config.put("happy.hour.weekday.start", "17:00:00");
+        config.put("happy.hour.weekday.end", "18:00:00");
+        config.put("happy.hour.weekend.start", "12:00:00");
+        config.put("happy.hour.weekend.end", "13:00:00");
         config.put("profile.editing", "true");
         config.put("vouchers.enabled", "true");
 

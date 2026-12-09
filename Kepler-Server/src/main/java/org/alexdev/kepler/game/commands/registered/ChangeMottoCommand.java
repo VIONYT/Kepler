@@ -1,6 +1,8 @@
 package org.alexdev.kepler.game.commands.registered;
 
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.game.achievements.AchievementManager;
+import org.alexdev.kepler.game.achievements.AchievementType;
 import org.alexdev.kepler.game.commands.Command;
 import org.alexdev.kepler.game.entity.Entity;
 import org.alexdev.kepler.game.entity.EntityType;
@@ -42,6 +44,10 @@ public class ChangeMottoCommand extends Command {
         // Update motto
         player.getDetails().setMotto(motto);
         PlayerDao.saveMotto(player.getDetails());
+
+        if (!motto.isEmpty()) {
+            AchievementManager.getInstance().tryProgress(AchievementType.ACHIEVEMENT_MOTTO, player);
+        }
 
         // Notify room of changed motto
         player.getRoomUser().getRoom().send(new FIGURE_CHANGE(player.getRoomUser().getInstanceId(), player.getDetails()));
