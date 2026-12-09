@@ -22,14 +22,17 @@ public class RoomTradeManager {
     public static void close(RoomPlayer roomEntity) {
         Player player = (Player) roomEntity.getEntity();
 
-        if (roomEntity.getTradePartner() != null) {
+        // Read once: the partner may disconnect at the same time and reset it from another thread
+        Player tradePartner = roomEntity.getTradePartner();
+
+        if (tradePartner != null) {
             player.send(new TRADE_CLOSE());
             player.getInventory().getView("new");
 
-            roomEntity.getTradePartner().send(new TRADE_CLOSE());
-            roomEntity.getTradePartner().getInventory().getView("new");
+            tradePartner.send(new TRADE_CLOSE());
+            tradePartner.getInventory().getView("new");
 
-            reset(roomEntity.getTradePartner().getRoomUser());
+            reset(tradePartner.getRoomUser());
         }
 
         reset(roomEntity);

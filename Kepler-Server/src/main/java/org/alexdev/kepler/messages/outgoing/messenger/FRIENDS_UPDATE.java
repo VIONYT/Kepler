@@ -48,7 +48,7 @@ public class FRIENDS_UPDATE extends MessageComposer {
 
             Player player = PlayerManager.getInstance().getPlayerById(friend.getUserId());
 
-            boolean isOnline = (player != null);
+            boolean isOnline = (player != null && player.getDetails().isOnlineStatusVisible());
             response.writeBool(isOnline);
 
             if (isOnline) {

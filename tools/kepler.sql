@@ -6948,3 +6948,34 @@ CREATE TABLE IF NOT EXISTS `games_played_history` (
   PRIMARY KEY (`id`),
   KEY `game_type` (`game_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.7: User settings + transactions ====
+-- Used by the server: is_online (1 while logged in, reset to 0 on startup), online_status_visible (0 = friends see
+-- this user as offline in the console and cannot follow), trade_enabled / trade_ban_expiration (Unix time; trading
+-- is refused while trade_enabled = 0 or trade_ban_expiration is in the future, checked live when a trade opens).
+-- profile_visible, machine_id and selected_room_id are kept for website compatibility; the v14 client has no use for them.
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `is_online` tinyint(1) NOT NULL DEFAULT 0 AFTER `last_online`;
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `machine_id` text NULL DEFAULT '' AFTER `sso_ticket`;
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `online_status_visible` tinyint(1) NOT NULL DEFAULT 1 AFTER `allow_friend_requests`;
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `profile_visible` tinyint(1) NOT NULL DEFAULT 1 AFTER `online_status_visible`;
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `selected_room_id` int(11) NOT NULL DEFAULT 0 AFTER `sound_enabled`;
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `trade_enabled` tinyint(1) NOT NULL DEFAULT 1 AFTER `wordfilter_enabled`;
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `trade_ban_expiration` bigint(20) NOT NULL DEFAULT 0 AFTER `trade_enabled`;
+
+-- Credit log for the website (v14 has no in-game transaction log): catalogue purchases and gifts (credit_cost = price),
+-- voucher credits and credit furni exchanges (credit_cost = credits received, exchanges with is_visible = 0).
+-- item_id holds the comma separated item ids, catalogue_id the catalogue_items id.
+CREATE TABLE IF NOT EXISTS `users_transactions` (
+  `user_id` int(11) NOT NULL,
+  `item_id` longtext NOT NULL,
+  `catalogue_id` longtext NOT NULL,
+  `amount` int(11) NOT NULL,
+  `description` longtext NOT NULL DEFAULT '',
+  `credit_cost` int(11) NOT NULL,
+  `pixel_cost` int(11) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `is_visible` tinyint(1) NOT NULL DEFAULT 1,
+  KEY `user_id` (`user_id`),
+  KEY `created_at` (`created_at`),
+  KEY `is_visible` (`is_visible`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

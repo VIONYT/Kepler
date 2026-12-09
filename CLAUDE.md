@@ -100,11 +100,12 @@ Server (`game/…`, DAO, Pakete):
 - [ ] **Account-Alerts** (AccountAlert/AlertType).
 - [ ] **Figure-Daten serverseitig** (FigureManager: Sets, Parts, Farben).
 - [ ] **Messenger-Kategorien** (`messenger_categories`).
-- [ ] **User-Einstellungen**:
+- [x] **User-Einstellungen**:
   - Online-Status und Profil sichtbar
   - Trade an/aus und Trade-Bann
   - Machine-ID, Online-Flag
   - Transaktions-Log (`users_transactions`)
+  - v14 (Werte setzt nur das CMS/die DB): `users.is_online` = 1 beim Login, 0 beim Logout und beim Serverstart. `online_status_visible` = 0 zeigt den User in der Freundesliste als offline (Login nötig), Folgen meldet „offline“. `trade_enabled` = 0 oder `trade_ban_expiration` (Unix-Zeit) in der Zukunft blockiert `TRADE_OPEN` mit ALERT (live aus der DB gelesen). `users_transactions` (nur fürs CMS, v14 hat kein Transaktions-Log) loggt Katalogkäufe/Geschenke, Gutschein-Credits und Credit-Möbel-Tausch, erst nach dem Abbuchen und ohne Exception. `profile_visible`, `machine_id`, `selected_room_id` nur als Spalten fürs CMS (kein v14-Paket); Transaction-Klasse/Lesezugriffe und Logs für Trades/Möbel in fremden Räumen nicht portiert.
 
 Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Server` als Library):
 - [ ] **Havana-ähnliches CMS**:

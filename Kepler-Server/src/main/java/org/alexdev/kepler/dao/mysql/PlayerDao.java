@@ -367,11 +367,62 @@ public class PlayerDao {
     }
 
     /**
-     * Update last online.
+     * Reset the online flag of all users, used on startup.
+     */
+    public static void resetOnline() {
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("UPDATE users SET is_online = 0 WHERE is_online = 1", sqlConnection);
+            preparedStatement.executeUpdate();
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+    }
+
+    /**
+     * Check if a user may trade: trading enabled and no running trade ban (read live, so website changes apply at once).
+     *
+     * @param userId the id of the user
+     * @return true, if successful
+     */
+    public static boolean canTrade(int userId) {
+        boolean canTrade = false;
+
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("SELECT id FROM users WHERE id = ? AND trade_enabled = 1 AND trade_ban_expiration < ? LIMIT 1", sqlConnection);
+            preparedStatement.setInt(1, userId);
+            preparedStatement.setLong(2, DateUtil.getCurrentTimeSeconds());
+            resultSet = preparedStatement.executeQuery();
+            canTrade = resultSet.next();
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(resultSet);
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+
+        return canTrade;
+    }
+
+    /**
+     * Update last online and the online flag.
      *
      * @param details the details of the user
+     * @param isOnline whether the user is now online
      */
-    public static void saveLastOnline(PlayerDetails details) {
+    public static void saveLastOnline(PlayerDetails details, boolean isOnline) {
         long currentTime = DateUtil.getCurrentTimeSeconds();
         details.setLastOnline(currentTime);
 
@@ -380,9 +431,10 @@ public class PlayerDao {
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare("UPDATE users SET last_online = ? WHERE id = ?", sqlConnection);
+            preparedStatement = Storage.getStorage().prepare("UPDATE users SET last_online = ?, is_online = ? WHERE id = ?", sqlConnection);
             preparedStatement.setLong(1, currentTime);
-            preparedStatement.setInt(2, details.getId());
+            preparedStatement.setBoolean(2, isOnline);
+            preparedStatement.setInt(3, details.getId());
             preparedStatement.execute();
 
         } catch (Exception e) {
@@ -599,5 +651,6 @@ public class PlayerDao {
                 row.getInt("snowstorm_points"));
         details.setFavouriteGroupId(row.getInt("favourite_group"));
         details.setWordFilterEnabled(row.getBoolean("wordfilter_enabled"));
+        details.setOnlineStatusVisible(row.getBoolean("online_status_visible"));
     }
 }

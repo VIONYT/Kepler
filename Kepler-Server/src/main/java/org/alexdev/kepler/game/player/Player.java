@@ -90,7 +90,7 @@ public class Player extends Entity {
         PlayerManager.getInstance().disconnectSession(this.details.getId()); // Kill other sessions with same id
         PlayerManager.getInstance().addPlayer(this); // Add new connection
         this.achievementManager.loadAchievements(this.details); // Before last_online is overwritten, the login streak needs it
-        PlayerDao.saveLastOnline(this.getDetails());
+        PlayerDao.saveLastOnline(this.getDetails(), true);
 
         if (GameConfiguration.getInstance().getBoolean("reset.sso.after.login")) {
             PlayerDao.clearSSOTicket(this.details.getId()); // Protect against replay attacks
@@ -394,7 +394,7 @@ public class Player extends Entity {
 
                 // last_online still holds the login time here
                 PlayerStatisticsDao.incrementStatistic(this.details.getId(), PlayerStatistic.ONLINE_TIME, Math.max(0, DateUtil.getCurrentTimeSeconds() - this.details.getLastOnline()));
-                PlayerDao.saveLastOnline(this.getDetails());
+                PlayerDao.saveLastOnline(this.getDetails(), false);
                 SettingsDao.updateSetting("players.online", String.valueOf(PlayerManager.getInstance().getPlayers().size()));
 
                 if (this.messenger != null)

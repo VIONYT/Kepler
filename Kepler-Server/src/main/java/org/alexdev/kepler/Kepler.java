@@ -2,6 +2,7 @@ package org.alexdev.kepler;
 
 import io.netty.util.ResourceLeakDetector;
 import org.alexdev.kepler.dao.Storage;
+import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.game.achievements.AchievementManager;
 import org.alexdev.kepler.game.wordfilter.WordfilterManager;
@@ -119,6 +120,7 @@ public class Kepler {
 
             // Update players online back to 0
             SettingsDao.updateSetting("players.online", "0");
+            PlayerDao.resetOnline();
 
             setupMus();
             setupRcon();

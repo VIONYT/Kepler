@@ -48,6 +48,7 @@ public class PlayerDetails {
     private boolean tutorialFinished;
     private int favouriteGroupId;
     private boolean wordFilterEnabled = true;
+    private boolean onlineStatusVisible = true;
 
     // Timestamps
     private long nextHandout;
@@ -347,6 +348,14 @@ public class PlayerDetails {
 
     public void setWordFilterEnabled(boolean wordFilterEnabled) {
         this.wordFilterEnabled = wordFilterEnabled;
+    }
+
+    public boolean isOnlineStatusVisible() {
+        return onlineStatusVisible;
+    }
+
+    public void setOnlineStatusVisible(boolean onlineStatusVisible) {
+        this.onlineStatusVisible = onlineStatusVisible;
     }
 
     public int getFavouriteGroupId() {

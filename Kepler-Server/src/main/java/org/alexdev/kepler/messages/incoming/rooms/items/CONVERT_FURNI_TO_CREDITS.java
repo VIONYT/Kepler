@@ -1,6 +1,7 @@
 package org.alexdev.kepler.messages.incoming.rooms.items;
 
 import org.alexdev.kepler.dao.mysql.ItemDao;
+import org.alexdev.kepler.dao.mysql.TransactionDao;
 import org.alexdev.kepler.game.item.Item;
 import org.alexdev.kepler.game.item.base.ItemBehaviour;
 import org.alexdev.kepler.game.fuserights.Fuseright;
@@ -52,6 +53,9 @@ public class CONVERT_FURNI_TO_CREDITS implements MessageEvent {
         // Notify room of item removal and set credits of player
         room.getMapping().removeItem(item);
         player.getDetails().setCredits(currentAmount);
+
+        TransactionDao.createTransaction(player.getDetails().getId(), String.valueOf(item.getId()), "0", 1,
+                "Exchanged " + item.getDefinition().getName() + " into " + amount + " credits", amount, 0, false);
 
         // Send new credit amount
         player.send(new CREDIT_BALANCE(player.getDetails()));

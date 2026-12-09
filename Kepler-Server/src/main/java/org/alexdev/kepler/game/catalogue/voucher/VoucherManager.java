@@ -2,6 +2,7 @@ package org.alexdev.kepler.game.catalogue.voucher;
 
 import org.alexdev.kepler.dao.mysql.AchievementDao;
 import org.alexdev.kepler.dao.mysql.CurrencyDao;
+import org.alexdev.kepler.dao.mysql.TransactionDao;
 import org.alexdev.kepler.dao.mysql.VoucherDao;
 import org.alexdev.kepler.game.catalogue.CatalogueItem;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
@@ -68,6 +69,9 @@ public class VoucherManager {
         if (voucher.getCredits() > 0) {
             CurrencyDao.increaseCredits(player.getDetails(), voucher.getCredits());
             redeemedCredits.set(voucher.getCredits());
+
+            TransactionDao.createTransaction(userId, "0", "0", 1,
+                    "Voucher " + voucherCode + " redeemed for " + voucher.getCredits() + " credits", voucher.getCredits(), 0, true);
         }
 
         return VoucherRedeemStatus.SUCCESS;

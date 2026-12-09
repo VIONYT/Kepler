@@ -2,6 +2,7 @@ package org.alexdev.kepler.messages.incoming.catalogue;
 
 import org.alexdev.kepler.dao.mysql.CurrencyDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.dao.mysql.TransactionDao;
 import org.alexdev.kepler.game.catalogue.CatalogueItem;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
 import org.alexdev.kepler.game.catalogue.CataloguePage;
@@ -25,7 +26,9 @@ import org.alexdev.kepler.util.DateUtil;
 import org.alexdev.kepler.util.StringUtil;
 import org.alexdev.kepler.util.config.GameConfiguration;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class GRPC implements MessageEvent {
     @Override
@@ -64,6 +67,9 @@ public class GRPC implements MessageEvent {
             player.send(new NO_CREDITS());
             return;
         }
+
+        String transactionItemIds;
+        String transactionDescription = item.getName() + " purchase";
 
         if (data[5].equals("1")) { // It's a gift!
             PlayerDetails receivingUserDetails = PlayerManager.getInstance().getPlayerData(PlayerDao.getId(data[6]));
@@ -106,6 +112,9 @@ public class GRPC implements MessageEvent {
 
             ItemDao.newItem(present);*/
 
+            transactionItemIds = String.valueOf(present.getId());
+            transactionDescription = "Gift for " + receivingUserDetails.getName() + " - " + transactionDescription;
+
             Player receiver = PlayerManager.getInstance().getPlayerById(receivingUserDetails.getId());
 
             if (receiver != null) {
@@ -123,7 +132,10 @@ public class GRPC implements MessageEvent {
                 extraData = data[4];
             }
 
-            if (CatalogueManager.getInstance().purchase(player, item, extraData, null, DateUtil.getCurrentTimeSeconds()).size() > 0) {
+            List<Item> items = CatalogueManager.getInstance().purchase(player, item, extraData, null, DateUtil.getCurrentTimeSeconds());
+            transactionItemIds = items.stream().map(i -> String.valueOf(i.getId())).collect(Collectors.joining(","));
+
+            if (items.size() > 0) {
                 player.getInventory().getView("new");
             }
 
@@ -143,5 +155,8 @@ public class GRPC implements MessageEvent {
 
         CurrencyDao.decreaseCredits(player.getDetails(), price);
         player.send(new CREDIT_BALANCE(player.getDetails()));
+
+        // Logged after the credits are taken, and it never throws
+        TransactionDao.createTransaction(player.getDetails().getId(), transactionItemIds, String.valueOf(item.getId()), 1, transactionDescription, price, 0, true);
     }
 }
