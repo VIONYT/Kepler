@@ -5,6 +5,7 @@ import org.alexdev.http.kepler.controllers.BaseController;
 import org.alexdev.http.kepler.controllers.site.AccountController;
 import org.alexdev.http.kepler.controllers.site.ClientController;
 import org.alexdev.http.kepler.controllers.site.HomepageController;
+import org.alexdev.http.kepler.controllers.site.RegisterController;
 
 public class Routes {
     public static final String HOUSEKEEPING_PATH = "allseeingeye/hk";
@@ -20,6 +21,11 @@ public class Routes {
         RouteManager.addRoute("/account/submit", AccountController::submit);
         RouteManager.addRoute("/account/logout", AccountController::logout);
         RouteManager.addRoute("/me", AccountController::me);
+
+        // Register
+        RouteManager.addRoute("/register", RegisterController::register);
+        RouteManager.addRoute("/captcha.jpg", RegisterController::captcha);
+        RouteManager.addRoute("/habblet/ajax/namecheck", RegisterController::nameCheck);
 
         // Client
         RouteManager.addRoute("/client", ClientController::client);

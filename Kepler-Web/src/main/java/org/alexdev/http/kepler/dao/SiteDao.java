@@ -64,4 +64,31 @@ public class SiteDao {
             Storage.closeSilently(sqlConnection);
         }
     }
+
+    /**
+     * Whether an account already uses this email address (case-insensitive).
+     *
+     * @param email the email address
+     * @return true, if taken (also on a database error, so nothing gets registered then)
+     */
+    public static boolean emailExists(String email) {
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1", sqlConnection);
+            preparedStatement.setString(1, email.toLowerCase());
+            resultSet = preparedStatement.executeQuery();
+            return resultSet.next();
+        } catch (Exception e) {
+            Storage.logError(e);
+            return true;
+        } finally {
+            Storage.closeSilently(resultSet);
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+    }
 }

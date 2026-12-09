@@ -136,7 +136,8 @@ Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Ser
   - Minimail
   - Sticker-Katalog
   - Empfehlungen
-  - Registrierung
+  - [x] Registrierung
+    - v14: `/register` (ein Formular, serverseitig geprüft): Name nach den Regeln des Spielservers (`APPROVENAME`: max. 16 Zeichen, `a-z 0-9 -+=?!@:.,$`, kein `MOD-`, Groß/Klein egal eindeutig), Passwort 6–32 Zeichen mit Buchstabe und Zahl/Sonderzeichen (Argon2), Geburtsdatum als `TT.MM.JJJJ` (wie der v14-Client, nötig für die Kontoeinstellungen im Spiel), E-Mail (eindeutig, max. 48), Junge/Mädchen, AGB-Häkchen, Bild-Captcha (`/captcha.jpg`, ohne externen Dienst, ein Versuch pro Bild, braucht Schriftarten im System). Danach eingeloggt → `/me`, Login ins Spiel per SSO oder Passwort klappt. Statt Flash-Editor feste v14-Figur (`registration.figure.male`/`.female`, 25 Ziffern, Aussehen danach im Spiel ändern; die Mädchen-Figur ist nicht mit einem echten v14-Client geprüft). Settings: `registration.disabled` (Formular aus, Hinweisseite), `registration.captcha`. Name-Check-Habblet `/habblet/ajax/namecheck`. Keine Schemaänderung (`users_statistics` legt der Server selbst an). Nicht portiert: Flash-Figur-Editor/`figuredata.xml`, Avatar-Bilder (`habbo-imaging`), Welcome-/Raumauswahl und BeginnerGiftManager (Havana-Neulingsräume und `noob_*`-Möbel), Aktivierungs-Mail, Account-Limit pro IP/Machine-ID (IP über Proxy fälschbar), Empfehlungs-Parameter `referral` (gehört zu Empfehlungen).
   - Staff-Seiten
 
 ## Hinweise

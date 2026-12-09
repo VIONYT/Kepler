@@ -29,6 +29,12 @@ public class WebSettingsConfigWriter implements ConfigWriter {
         config.put("loader.dcr", "http://localhost/dcr/14.1_b8/habbo.dcr");
         config.put("loader.external.variables", "http://localhost/gamedata/external_variables.txt");
         config.put("loader.external.texts", "http://localhost/gamedata/external_texts.txt");
+
+        // Registration (/register): v14 figures (25 digits) for the boy/girl choice, changed later in the hotel
+        config.put("registration.disabled", "false");
+        config.put("registration.captcha", "true");
+        config.put("registration.figure.male", "1000118001270012900121001");
+        config.put("registration.figure.female", "5150160001700017250163001");
         return config;
     }
 

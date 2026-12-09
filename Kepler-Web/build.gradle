@@ -60,4 +60,5 @@ dependencies {
     implementation 'ch.qos.reload4j:reload4j:1.2.27'
     implementation 'org.apache.commons:commons-lang3:3.22.0'
     implementation 'org.apache.commons:commons-configuration2:2.15.1'
+    implementation 'commons-validator:commons-validator:1.11.0'
 }
