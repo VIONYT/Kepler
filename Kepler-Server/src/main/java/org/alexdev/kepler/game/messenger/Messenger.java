@@ -129,7 +129,7 @@ public class Messenger {
 
     public void declineRequest(MessengerUser requester) {
         MessengerDao.removeRequest(requester, this.user);
-        this.requests.remove(requester);
+        this.requests.remove(requester.getUserId());
     }
 
     public void declineAllRequests() {

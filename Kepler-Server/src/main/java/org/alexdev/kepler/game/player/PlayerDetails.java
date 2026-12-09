@@ -152,7 +152,8 @@ public class PlayerDetails {
     }
 
     public boolean hasGoldClubSubscription() {
-        if (this.hasClubSubscription()) {
+        // first subscription 0 = not started yet (web purchase before the first gift), not "member since 1970"
+        if (this.hasClubSubscription() && this.firstClubSubscription > 0) {
             int sinceMonths = (int) (DateUtil.getCurrentTimeSeconds() - this.firstClubSubscription) / 60 / 60 / 24 / 31;
 
             // We are deemed a 'Gold' Club member if the user has been a club subscriber for a year

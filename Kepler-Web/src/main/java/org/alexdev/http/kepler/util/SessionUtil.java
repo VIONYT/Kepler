@@ -8,13 +8,18 @@ import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.duckhttpd.session.CookieSessionManager;
 import org.alexdev.duckhttpd.template.Template;
 import org.alexdev.http.kepler.controllers.site.AccountController;
+import org.alexdev.http.kepler.dao.AccountDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.server.netty.NettyPlayerNetwork;
 import org.alexdev.kepler.util.config.ServerConfiguration;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 public class SessionUtil {
     public static final String USER_ID = "user.id";
     public static final String LOGGED_IN = "authenticated";
+    private static final String PASSWORD_STAMP = "user.stamp";
 
     // session ids dropped by login/logout -> time dropped (ms); kept longer than duckHTTPD keeps session files
     private static final long REVOKED_LIFETIME = TimeUnit.HOURS.toMillis(48);
@@ -38,6 +44,33 @@ public class SessionUtil {
         newSession(webConnection);
         webConnection.session().set(USER_ID, userId);
         webConnection.session().set(LOGGED_IN, true);
+        webConnection.session().set(PASSWORD_STAMP, passwordStamp(userId));
+    }
+
+    /**
+     * Log the session out if the account's password changed (or the account is gone) since its login, so a password
+     * change ends every other session of the account. The password change itself logs in again with the new stamp.
+     *
+     * @param webConnection the connection
+     */
+    public static void dropIfPasswordChanged(WebConnection webConnection) {
+        if (webConnection.session().getBoolean(LOGGED_IN)
+                && !passwordStamp(webConnection.session().getInt(USER_ID)).equals(webConnection.session().getString(PASSWORD_STAMP))) {
+            logout(webConnection);
+        }
+    }
+
+    /**
+     * SHA-256 of the stored password hash: binds a session to the password without keeping the hash in the session file.
+     */
+    private static String passwordStamp(int userId) {
+        String hash = AccountDao.getPasswordHash(userId);
+
+        try {
+            return hash == null ? "" : HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(hash.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e); // every JDK has SHA-256
+        }
     }
 
     /**

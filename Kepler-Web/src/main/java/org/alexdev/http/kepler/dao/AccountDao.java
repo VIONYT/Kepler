@@ -37,6 +37,14 @@ public class AccountDao {
     }
 
     /**
+     * The stored password hash of a user (users.password), or null if the account is gone.
+     */
+    public static String getPasswordHash(int userId) {
+        var rows = HousekeepingDao.rows("SELECT password FROM users WHERE id = ?", userId);
+        return rows.isEmpty() ? null : (String) rows.get(0).get("password");
+    }
+
+    /**
      * SQL condition on users: the web may only take credits while the user is not in the hotel. The game server checks
      * its cached balance before a purchase and learns about web changes only later (async RCON refresh_credits), so a
      * web purchase while online would let the same credits be spent twice.

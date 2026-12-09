@@ -27,6 +27,11 @@ public class BaseController implements Route {
         }
 
         SessionUtil.dropIfRevoked(webConnection);
+
+        if (webConnection.isRequestHandled()) { // a route, not a static file: one DB read per page
+            SessionUtil.dropIfPasswordChanged(webConnection);
+        }
+
         SessionUtil.setSessionCookie(webConnection);
 
         // duckHTTPD serves static files from site.directory without checking for "..": refuse it here
