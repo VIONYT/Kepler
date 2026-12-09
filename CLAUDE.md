@@ -103,7 +103,8 @@ Server (`game/…`, DAO, Pakete):
   - v14: Tabelle `cms_alerts`; alle Zeilen mit `is_disabled` = 0 werden beim Login als ein `ALERT` (139, nach der Willkommensnachricht, getrennt mit `<br><br>`) angezeigt und danach auf `is_disabled` = 1 gesetzt (Zeile bleibt fürs CMS). Schreiben: Website (`HC_EXPIRED`, `PRESENT`, `CREDIT_DONATION`) oder Server (`TUTOR_SCORE`, wenn der Guide beim Gutschreiben offline ist). Upstream-`getOnlineFriends`/`countRequests` nicht portiert (fehlerhaft, ungenutzt).
 - [~] **Figure-Daten serverseitig** (FigureManager: Sets, Parts, Farben).
   - nicht umgesetzt: Upstream-FigureManager/`FigureUtil.getRandomFigure` lesen eine `figuredata.xml` (nicht im Repo) im neueren Punkt-Format (`hr-100-61.hd-180-1`), v14 nutzt den 25-stelligen Zahlen-Figure-String; die v14-Partsets stecken nur in den Client-Casts, nicht in `tools/`. Upstream ruft den Code nirgends auf, daher kein toter Code portiert; v14-Figure-Prüfung bleibt wie bisher.
-- [ ] **Messenger-Kategorien** (`messenger_categories`).
+- [~] **Messenger-Kategorien** (`messenger_categories`).
+  - nicht umgesetzt: Die v14-Konsole kennt keine Freundes-Kategorien: `MESSENGER_INIT` (12) und die Freundes-Einträge haben kein Kategorie-Feld, es gibt kein Paket zum Anlegen/Zuweisen und keine Texte in `external_texts.txt`. Upstream sendet die Kategorien auch nicht an den Client (nur DB/CMS + RCON-Refresh), daher weder Tabelle noch `category_id` noch `MessengerCategory` portiert; Freundesliste bleibt unverändert.
 - [x] **User-Einstellungen**:
   - Online-Status und Profil sichtbar
   - Trade an/aus und Trade-Bann
