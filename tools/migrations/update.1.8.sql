@@ -48,3 +48,25 @@ CREATE TABLE IF NOT EXISTS `site_articles_categories` (
   PRIMARY KEY (`article_id`, `category_id`),
   KEY `category_id` (`category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.8: Minimail ====
+-- Minimail for Kepler-Web (box "My Messages" on /me). Every message is stored twice: one copy per owner
+-- (target_id = sender for the "Sent" folder, target_id = to_id for the recipient's inbox), so both can trash and
+-- delete their copy independently. is_deleted = 1 hides the copy for good (kept for staff). subject and message are
+-- plain text / BBCode, escaped on output. conversation_id = id of the first message of a reply chain (0 = none).
+CREATE TABLE IF NOT EXISTS `cms_minimail` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `target_id` int(11) NOT NULL,
+  `sender_id` int(11) NOT NULL,
+  `to_id` int(11) NOT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `subject` varchar(100) NOT NULL DEFAULT '',
+  `message` text NOT NULL,
+  `date_sent` datetime NOT NULL DEFAULT current_timestamp(),
+  `conversation_id` int(11) NOT NULL DEFAULT 0,
+  `is_trash` tinyint(1) NOT NULL DEFAULT 0,
+  `is_deleted` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `target_id` (`target_id`, `is_deleted`, `is_trash`),
+  KEY `conversation_id` (`conversation_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

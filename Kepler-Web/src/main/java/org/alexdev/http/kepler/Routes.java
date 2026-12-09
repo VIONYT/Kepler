@@ -5,6 +5,7 @@ import org.alexdev.http.kepler.controllers.BaseController;
 import org.alexdev.http.kepler.controllers.site.AccountController;
 import org.alexdev.http.kepler.controllers.site.ClientController;
 import org.alexdev.http.kepler.controllers.site.HomepageController;
+import org.alexdev.http.kepler.controllers.site.MinimailController;
 import org.alexdev.http.kepler.controllers.site.NewsController;
 import org.alexdev.http.kepler.controllers.site.RegisterController;
 
@@ -30,6 +31,16 @@ public class Routes {
 
         // News: /articles, /articles/{id}-{slug}, /articles/archive, /articles/category/{index} (NewsController parses the path)
         RouteManager.addRoute(new String[] { "/articles", "/articles/*" }, NewsController::articles);
+
+        // Minimail (habblet on /me, minimail.js)
+        RouteManager.addRoute("/minimail/loadMessages", MinimailController::loadMessages);
+        RouteManager.addRoute("/minimail/recipients", MinimailController::recipients);
+        RouteManager.addRoute("/minimail/preview", MinimailController::preview);
+        RouteManager.addRoute("/minimail/sendMessage", MinimailController::sendMessage);
+        RouteManager.addRoute("/minimail/loadMessage", MinimailController::loadMessage);
+        RouteManager.addRoute("/minimail/deleteMessage", MinimailController::deleteMessage);
+        RouteManager.addRoute("/minimail/undeleteMessage", MinimailController::undeleteMessage);
+        RouteManager.addRoute("/minimail/emptyTrash", MinimailController::emptyTrash);
 
         // Client
         RouteManager.addRoute("/client", ClientController::client);

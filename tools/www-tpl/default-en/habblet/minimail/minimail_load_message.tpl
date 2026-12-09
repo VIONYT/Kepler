@@ -1,11 +1,10 @@
 	<ul class="message-headers">
-				<li><a href="#" class="report" title="Report message to moderators"></a></li>
-			<li><b>Subject:</b> {{ minimailMessage.getFormattedSubject() }}</li>
-			<li><b>From:</b> {{ minimailMessage.getAuthor().getName() }}</li>
-			<li><b>To:</b> {{ minimailMessage.getTarget().getName() }}</li>
+			<li><b>Subject:</b> {{ minimailMessage.subject }}</li>
+			<li><b>From:</b> {{ minimailMessage.senderName }}</li>
+			<li><b>To:</b> {{ minimailMessage.toName }}</li>
 
 		</ul>
-		<div class="body-text">{{ minimailMessage.getFormattedMessage() }}<br></div>
+		<div class="body-text">{{ minimailMessage.getFormattedMessage() | raw }}<br></div>
 		<div class="reply-controls">
 			<div>
 				<div class="new-buttons clearfix">

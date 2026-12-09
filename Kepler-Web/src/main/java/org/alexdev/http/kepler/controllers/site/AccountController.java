@@ -3,6 +3,7 @@ package org.alexdev.http.kepler.controllers.site;
 import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.http.kepler.dao.NewsDao;
 import org.alexdev.http.kepler.util.SessionUtil;
+import org.alexdev.kepler.dao.mysql.MessengerDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.util.DateUtil;
@@ -93,6 +94,11 @@ public class AccountController {
 
         template.set("lastOnline", playerDetails.getLastOnline() > 0 ? DateUtil.getDateAsString(playerDetails.getLastOnline()) : "never");
         template.set("articles", NewsDao.getArticles(NewsController.canSeeDrafts(playerDetails), 0, 5));
+
+        webConnection.session().set("minimailLabel", "inbox");
+        MinimailController.appendMessages(webConnection, template, playerDetails);
+        template.set("unreadMinimail", MinimailController.countUnread(playerDetails));
+        template.set("friendCount", MessengerDao.getFriends(playerDetails.getId()).size());
         template.render();
     }
 

@@ -20,7 +20,7 @@
 		{% endif %}
 		{% if minimailLabel == "trash" %}
 		{% if minimailMessages|length > 0 %}
-			<div class="trash-controls notice">Messages in this folder that are older than 30 days are deleted automatically. <a href="#" class="empty-trash">Empty trash</a></div>
+			<div class="trash-controls notice"><a href="#" class="empty-trash">Empty trash</a></div>
 		{% endif %}
 		{% endif %}
 		<div class="navigation">
@@ -56,14 +56,14 @@
 				<span class="message-tstamp" isotime="{{ minimailMessage.getIsoDate() }}" title="{{ minimailMessage.getDate() }}">
 					{{ minimailMessage.getDate() }}
 				</span>
-				<img src="{{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ minimailMessage.getAuthor().getFigure() }}&size=s&direction=9&head_direction=2&crr=0&gesture=sml&frame=1" />
+				<img src="{{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ minimailMessage.senderFigure }}&size=s&direction=9&head_direction=2&crr=0&gesture=sml&frame=1" />
 				{% if minimailLabel == "sent" %}
-				<span class="message-sender" title="To: {{ minimailMessage.getTarget().getName() }}">To: {{ minimailMessage.getTarget().getName() }}</span>
+				<span class="message-sender" title="To: {{ minimailMessage.toName }}">To: {{ minimailMessage.toName }}</span>
 				{% elseif minimailLabel == "inbox" %}
-				<span class="message-sender" title="{{ minimailMessage.getAuthor().getName() }}">{{ minimailMessage.getAuthor().getName() }}</span>
+				<span class="message-sender" title="{{ minimailMessage.senderName }}">{{ minimailMessage.senderName }}</span>
 				{% endif %}
 				
-				<span class="message-subject" title="{{ minimailMessage.getFormattedSubject() }}">&ldquo;{{ minimailMessage.getFormattedSubject() }}&rdquo;</span>
+				<span class="message-subject" title="{{ minimailMessage.subject }}">&ldquo;{{ minimailMessage.subject }}&rdquo;</span>
 			</div>
 			<div class="message-body" style="display: none;">
 				<div class="contents"></div>
