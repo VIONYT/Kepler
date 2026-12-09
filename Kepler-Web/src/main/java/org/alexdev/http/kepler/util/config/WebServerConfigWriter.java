@@ -17,6 +17,7 @@ public class WebServerConfigWriter implements ConfigWriter {
 
         config.put("bind.ip", "127.0.0.1");
         config.put("bind.port", "8080");
+        config.put("trusted.proxies", "");
 
         config.put("rcon.ip", "127.0.0.1");
         config.put("rcon.port", "12309");
@@ -43,6 +44,8 @@ public class WebServerConfigWriter implements ConfigWriter {
         writer.println("[Global]");
         writer.println("bind.ip=" + config.get("bind.ip"));
         writer.println("bind.port=" + config.get("bind.port"));
+        writer.println("# Comma separated IPs of reverse proxies whose X-Real-IP/X-Forwarded-For header is the client IP");
+        writer.println("trusted.proxies=" + config.get("trusted.proxies"));
         writer.println("");
         writer.println("[Rcon]");
         writer.println("rcon.ip=" + config.get("rcon.ip"));

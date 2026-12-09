@@ -44,6 +44,7 @@ public class AccountController {
             return;
         }
 
+        SessionUtil.logIpAddress(webConnection, details.getId()); // before isBanned(), it checks the latest IP
         var ban = details.isBanned();
 
         if (ban != null) {

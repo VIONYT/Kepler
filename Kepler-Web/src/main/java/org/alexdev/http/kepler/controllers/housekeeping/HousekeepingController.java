@@ -224,6 +224,8 @@ public class HousekeepingController {
             return;
         }
 
+        SessionUtil.logIpAddress(webConnection, details.getId()); // before isBanned(), it checks the latest IP
+
         if (details.isBanned() != null || !hasPermission(details, null)) {
             alert(webConnection, "warning", "You don't have permission");
             webConnection.redirect(PATH);

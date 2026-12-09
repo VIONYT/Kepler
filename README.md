@@ -70,7 +70,9 @@ forums, sticker store, credits/club, housekeeping under `/allseeingeye/hk`). It 
 Run `./gradlew :Kepler-Web:distZip` (or download `Kepler-Web-<version>.zip` from the releases page), unzip it and start
 `run-web.sh` (Linux) or `run-web.bat` (Windows) from that folder. With the Gradle zip, use `bin/Kepler-Web` instead. The
 first start writes `webserver-config.ini` (bind address/port, default `127.0.0.1:8080`, RCON address of the game server,
-MySQL, template folder `tools/www-tpl`, site folder `tools/www`).
+MySQL, template folder `tools/www-tpl`, site folder `tools/www`). Behind a reverse proxy, list its IP in `trusted.proxies`
+(comma separated), otherwise the website sees every player with the proxy's IP (registration, IP logs and IP bans use
+it). Only connections from those IPs may set `X-Real-IP`/`X-Forwarded-For`.
 
 Site settings live in the `settings` table (`site.path`, `static.content.path`, `loader.game.ip`, `loader.dcr`, ...).
 Set `site.path` to the public URL of the site and the `loader.*` values to the host, ports and v14 DCR/gamedata URLs

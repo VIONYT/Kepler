@@ -8,9 +8,13 @@ import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.duckhttpd.session.CookieSessionManager;
 import org.alexdev.duckhttpd.template.Template;
 import org.alexdev.http.kepler.controllers.site.AccountController;
+import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.PlayerDetails;
+import org.alexdev.kepler.server.netty.NettyPlayerNetwork;
+import org.alexdev.kepler.util.config.ServerConfiguration;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -123,6 +127,53 @@ public class SessionUtil {
     public static void setSessionCookie(WebConnection webConnection) {
         var cookie = (DefaultCookie) webConnection.cookies().set(CookieSessionManager.HTTPSESSID, webConnection.getSessionId().getFingerprint());
         cookie.setSameSite(CookieHeaderNames.SameSite.Lax);
+    }
+
+    /**
+     * The client's IP address in the game server's format. Proxy headers (X-Real-IP, else the last
+     * X-Forwarded-For entry) are only used when the connection comes from an address in trusted.proxies,
+     * everyone else could fake them (duckHTTPD's getIpAddress always trusts them).
+     *
+     * @param webConnection the connection
+     * @return the IP address
+     */
+    public static String getIpAddress(WebConnection webConnection) {
+        String ip = NettyPlayerNetwork.getIpAddress(webConnection.channel());
+        String trusted = ServerConfiguration.getStringOrDefault("trusted.proxies", "");
+
+        if (Arrays.stream(trusted.split(",")).map(String::trim).noneMatch(ip::equals)) {
+            return ip;
+        }
+
+        var headers = webConnection.request().headers();
+        String realIp = headers.get("X-Real-IP");
+
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
+
+        String forwardedFor = headers.get("X-Forwarded-For");
+
+        if (forwardedFor != null && !forwardedFor.isBlank()) {
+            return forwardedFor.substring(forwardedFor.lastIndexOf(',') + 1).trim();
+        }
+
+        return ip;
+    }
+
+    /**
+     * Log the request's IP for the user (users_ip_logs) if it is not the latest one, like the game login does.
+     * Call before isBanned(): the server checks IP bans against the latest logged IP only.
+     *
+     * @param webConnection the connection
+     * @param userId the user id
+     */
+    public static void logIpAddress(WebConnection webConnection, int userId) {
+        String ip = getIpAddress(webConnection);
+
+        if (!PlayerDao.getLatestIp(userId).equals(ip)) {
+            PlayerDao.logIpAddress(userId, ip);
+        }
     }
 
     /**

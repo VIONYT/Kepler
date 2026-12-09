@@ -6,7 +6,9 @@ import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.http.kepler.dao.SiteDao;
 import org.alexdev.http.kepler.util.Captcha;
 import org.alexdev.http.kepler.util.SessionUtil;
+import org.alexdev.kepler.dao.mysql.BanDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.game.ban.BanType;
 import org.alexdev.kepler.game.player.PlayerManager;
 import org.alexdev.kepler.messages.incoming.register.APPROVENAME;
 import org.alexdev.kepler.util.config.GameConfiguration;
@@ -54,6 +56,13 @@ public class RegisterController {
         Map<String, String> values = new HashMap<>();
 
         if (SessionUtil.isPost(webConnection)) {
+            var ipBan = BanDao.hasBan(BanType.IP_ADDRESS, SessionUtil.getIpAddress(webConnection));
+
+            if (ipBan != null) {
+                AccountController.showBanned(webConnection, ipBan);
+                return;
+            }
+
             String name = field(webConnection, "bean.avatarName");
             String password = SessionUtil.getRawPost(webConnection, "password");
             String email = field(webConnection, "bean.email");
@@ -87,9 +96,7 @@ public class RegisterController {
                 errors.put("email", "Please enter a valid email address.");
             } else if (!email.equals(field(webConnection, "bean.retypedEmail"))) {
                 errors.put("email", "The email addresses don't match.");
-            } else if (SiteDao.emailExists(email)) {
-                errors.put("email", "The email entered is already used by someone else.");
-            }
+            } // a taken email is only reported by createAccount, after the captcha was solved (no email lookup)
 
             if (!gender.equals("M") && !gender.equals("F")) {
                 errors.put("gender", "Please choose a boy or a girl.");
@@ -114,6 +121,7 @@ public class RegisterController {
                 int userId = createAccount(name, password, gender, email, birthday, errors);
 
                 if (userId > 0) {
+                    SessionUtil.logIpAddress(webConnection, userId); // the server checks IP bans against this log
                     SessionUtil.login(webConnection, userId);
                     webConnection.redirect("/me");
                     return;
@@ -169,6 +177,8 @@ public class RegisterController {
 
             if (userId <= 0) {
                 errors.put("form", "Sorry, registration failed. Please try again later.");
+            } else {
+                PlayerDao.clearSSOTicket(userId); // register() stores '', which an empty SSO ticket would match
             }
 
             return userId;
@@ -206,6 +216,11 @@ public class RegisterController {
      * @return the error message, or null if the name can be registered
      */
     private static String getNameError(String name) {
+        // APPROVENAME compares the lowercased name, and U+212A (Kelvin sign) lowercases to "k"; the client only sends ASCII
+        if (!name.matches("[A-Za-z0-9\\-+=?!@:.,$]*")) {
+            return "This name is not allowed. You can use letters, numbers and the characters -+=?!@:.,$";
+        }
+
         return switch (APPROVENAME.getNameCheckCode(name)) {
             case 0 -> null;
             case 1 -> "The name you have chosen is too long (16 characters at most).";
