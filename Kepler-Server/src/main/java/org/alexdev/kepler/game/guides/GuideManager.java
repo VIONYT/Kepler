@@ -2,7 +2,6 @@ package org.alexdev.kepler.game.guides;
 
 import org.alexdev.kepler.dao.mysql.AlertsDao;
 import org.alexdev.kepler.dao.mysql.PlayerStatisticsDao;
-import org.alexdev.kepler.dao.mysql.TutorialDao;
 import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.alerts.AlertType;
 import org.alexdev.kepler.game.messenger.MessengerUser;
@@ -13,6 +12,7 @@ import org.alexdev.kepler.messages.outgoing.messenger.ADD_FRIEND;
 import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.outgoing.welcomingparty.INVITATION;
 import org.alexdev.kepler.messages.outgoing.welcomingparty.INVITATION_EXPIRED;
+import org.alexdev.kepler.util.DateUtil;
 import org.alexdev.kepler.util.config.GameConfiguration;
 
 import java.util.List;
@@ -37,14 +37,15 @@ public class GuideManager {
     }
 
     /**
-     * Get if the player can invite guides: the program is enabled and the player hasn't finished
-     * the tutorial yet (also set once a guide came by).
+     * Get if the player can invite guides: the program is enabled, the player hasn't finished
+     * the tutorial yet and was never guided (guided_by is never reset, so restarting the tutorial doesn't help).
      *
      * @param player the player to check
      * @return true, if successful
      */
     public boolean isGuidable(Player player) {
-        return GameConfiguration.getInstance().getInteger("guides.group.id") > 0 && !player.getDetails().isTutorialFinished();
+        return GameConfiguration.getInstance().getInteger("guides.group.id") > 0 && !player.getDetails().isTutorialFinished() &&
+                PlayerStatisticsDao.getStatistic(player.getDetails().getId(), PlayerStatistic.GUIDED_BY) == 0;
     }
 
     /**
@@ -113,14 +114,16 @@ public class GuideManager {
 
     /**
      * The guide accepted the newbie's invitation: both become friends and the newbie is marked as
-     * guided, so the guide is credited once the newbie has been online for guide.completion.minutes.
+     * guided, so the guide is credited once the newbie has been online for guide.completion.minutes from now.
      *
      * @param guide the guide
      * @param newb the newbie
      */
     public void guideFound(Player guide, Player newb) {
-        newb.getDetails().setTutorialFinished(true);
-        TutorialDao.updateTutorialMode(newb.getDetails().getId(), true);
+        int newbId = newb.getDetails().getId();
+        long onlineTime = PlayerStatisticsDao.getStatistic(newbId, PlayerStatistic.ONLINE_TIME) + Math.max(0, DateUtil.getCurrentTimeSeconds() - newb.getDetails().getSessionStart());
+
+        PlayerStatisticsDao.setStatistic(newbId, PlayerStatistic.GUIDED_AT_ONLINE_TIME, onlineTime);
         PlayerStatisticsDao.setStatistic(newb.getDetails().getId(), PlayerStatistic.GUIDED_BY, guide.getDetails().getId());
 
         // Two-way friendship like MESSENGER_ACCEPTBUDDY
@@ -139,7 +142,8 @@ public class GuideManager {
 
     /**
      * On login of a guided newbie: credit the guide (users_statistics.players_guided) once the newbie
-     * has been online long enough, or drop it if they're no longer friends.
+     * has been online long enough since being guided, or drop it if they're no longer friends.
+     * guided_at_online_time = -1 marks it as done, guided_by stays as the "already guided" marker.
      *
      * @param newb the newbie
      */
@@ -147,22 +151,24 @@ public class GuideManager {
         int userId = newb.getDetails().getId();
         int guideId = (int) PlayerStatisticsDao.getStatistic(userId, PlayerStatistic.GUIDED_BY);
 
-        if (guideId <= 0) {
+        long guidedAtOnlineTime = PlayerStatisticsDao.getStatistic(userId, PlayerStatistic.GUIDED_AT_ONLINE_TIME);
+
+        if (guideId <= 0 || guidedAtOnlineTime < 0) {
             return;
         }
 
         if (!newb.getMessenger().hasFriend(guideId)) {
-            PlayerStatisticsDao.setStatistic(userId, PlayerStatistic.GUIDED_BY, 0);
+            PlayerStatisticsDao.setStatistic(userId, PlayerStatistic.GUIDED_AT_ONLINE_TIME, -1);
             return;
         }
 
-        long onlineMinutes = TimeUnit.SECONDS.toMinutes(PlayerStatisticsDao.getStatistic(userId, PlayerStatistic.ONLINE_TIME));
+        long onlineMinutes = TimeUnit.SECONDS.toMinutes(PlayerStatisticsDao.getStatistic(userId, PlayerStatistic.ONLINE_TIME) - guidedAtOnlineTime);
 
         if (onlineMinutes < GameConfiguration.getInstance().getInteger("guide.completion.minutes")) {
             return;
         }
 
-        PlayerStatisticsDao.setStatistic(userId, PlayerStatistic.GUIDED_BY, 0);
+        PlayerStatisticsDao.setStatistic(userId, PlayerStatistic.GUIDED_AT_ONLINE_TIME, -1);
         PlayerStatisticsDao.incrementStatistic(guideId, PlayerStatistic.PLAYERS_GUIDED, 1);
 
         Player guide = PlayerManager.getInstance().getPlayerById(guideId);

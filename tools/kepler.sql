@@ -6981,9 +6981,12 @@ CREATE TABLE IF NOT EXISTS `users_transactions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ==== update.1.7: Guides program (welcoming party) ====
--- guided_by: the guide who came to this newbie, reset once the guide is credited (guide.completion.minutes online)
+-- guided_by: the guide who came to this newbie, never reset (a newbie can only be guided once)
+-- guided_at_online_time: the newbie's online_time when guided, -1 once the guide is credited (guide.completion.minutes
+-- online after that) or the friendship was removed
 -- players_guided: how many newbies this guide has completed. Guides are the members of group guides.group.id.
 ALTER TABLE `users_statistics` ADD COLUMN IF NOT EXISTS `guided_by` int(11) NOT NULL DEFAULT 0;
+ALTER TABLE `users_statistics` ADD COLUMN IF NOT EXISTS `guided_at_online_time` int(11) NOT NULL DEFAULT 0;
 ALTER TABLE `users_statistics` ADD COLUMN IF NOT EXISTS `players_guided` int(11) NOT NULL DEFAULT 0;
 
 -- ==== update.1.7: Account alerts ====

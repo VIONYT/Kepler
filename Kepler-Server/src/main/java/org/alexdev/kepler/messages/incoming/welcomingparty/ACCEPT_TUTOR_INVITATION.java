@@ -16,6 +16,7 @@ public class ACCEPT_TUTOR_INVITATION implements MessageEvent {
         int userId = NumberUtils.toInt(reader.readString());
 
         if (!player.getGuideManager().getInvites().remove(userId)) {
+            player.send(new INVITATION_FOLLOW_FAILED());
             return;
         }
 
