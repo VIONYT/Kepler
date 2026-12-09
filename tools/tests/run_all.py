@@ -14,7 +14,7 @@ import v14client  # noqa: E402
 
 def scenarios():
     found = {'smoke': os.path.join(HERE, 'harness', 'smoke.py')}
-    for area in ('server', 'web'):
+    for area in ('server', 'web', 'browser'):
         for p in sorted(glob.glob(os.path.join(HERE, area, '*.py'))):
             found['%s/%s' % (area, os.path.basename(p)[:-3])] = p
     return found

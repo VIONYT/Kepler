@@ -107,8 +107,8 @@ class WebServer(Process):
     Attributes: port, dir. Methods: stop(), log(), error_log()."""
     ready, error_file = 'Web server is listening', 'error.web.log'
 
-    def __init__(self, db, rcon_port=None, extra_env=None, use_repo_templates=True, boot_timeout=60):
-        self.port = free_port()
+    def __init__(self, db, rcon_port=None, extra_env=None, use_repo_templates=True, boot_timeout=60, port=None):
+        self.port = port or free_port()  # pass a port to put it into SITE_PATH (absolute form actions)
         env = dict(MYSQL_HOSTNAME=MYSQL_HOST or '127.0.0.1', MYSQL_DATABASE=db, BIND_IP='127.0.0.1',
                    BIND_PORT=str(self.port), RCON_PORT=str(rcon_port or 1))
         if use_repo_templates:

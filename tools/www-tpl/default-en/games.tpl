@@ -20,7 +20,7 @@ var andSoItBegins = (new Date()).getTime();
 <link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/buttons.css" type="text/css" />
 <link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/boxes.css" type="text/css" />
 <link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/tooltips.css" type="text/css" />
-<script src="/js/local/com.js" type="text/javascript"></script>
+<script src="{{ site.staticContentPath }}/web-gallery/js/local/com.js" type="text/javascript"></script>
 
 
 <script type="text/javascript">
@@ -69,7 +69,7 @@ try { document.execCommand('BackgroundImageCache', false, true); } catch(e) {}
 </script>
 
 <style type="text/css">
-body { behavior: url(/js/csshover.htc); }
+body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); }
 </style>
 <![endif]-->
 <meta name="build" content="21.0.53 - 20080403054049 - com" />

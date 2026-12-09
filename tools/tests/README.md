@@ -12,6 +12,8 @@ Seiten und Tabellen. Nur Python-Standardbibliothek.
   Server, Standard `127.0.0.1`). Die Server verbinden sich als `kepler`/`verysecret`; der User wird bei Bedarf angelegt und
   bekommt Rechte auf die Test-DBs.
 - Python 3.8+.
+- Optional für `browser/browser`: Node.js mit dem Modul `playwright` (lokal oder global, `npm root -g` wird gesucht) und
+  dessen Chromium (`npx playwright install chromium`). Fehlt etwas, endet das Szenario mit SKIP (Exit 77) und Hinweis.
 
 ## Ausführen
 
@@ -44,6 +46,17 @@ alles). Ein Szenario gibt jede Prüfung als `OK`/`FAIL` aus, endet mit einer Zus
 | `harness/smoke.py` | Kurztest des Spielservers: Login, Räume, Chat |
 | `server/*.py` | ein Szenario pro portiertem Server-Feature, `features.py` alle zusammen, `migrations.py` prüft `tools/migrations` gegen `tools/kepler.sql` (und dass `update.1.9` bei Duplikaten abbricht, ohne etwas zu löschen), `races.py` gleichzeitige Registrierung/Gutscheine im Spiel |
 | `web/*.py` | ein Szenario pro Web-Bereich (core, register, news, minimail, homes, groups, recommended, staff, site, deploy), `final.py` bereichsübergreifend inkl. Crawl aller GET-Routen, `races.py` gleichzeitige Registrierung und Gutscheine zwischen Website und Hotel |
+| `browser/browser.py` + `browser.js` | echter Browser-Durchlauf (Chromium über Playwright): Formulare ausfüllen und klicken wie ein User (Registrierung als Mädchen, Logout/Login über Header- und Startseiten-Formular, `/client` mit `sw1`–`sw6`, Motto, Passwort mit Prüfung des alten, Gutschein im Purse, Homes, Tag-Suche, Housekeeping: News mit CSRF und Vorschau, User-Suche/Credits, Bann/Entbann, Raum-Werbung; normaler User abgewiesen). Danach: SSO-Ticket der Client-Seite = `users.sso_ticket` und v14-Login damit. Schlägt fehl bei 4xx/5xx eigener Seiten, Skriptfehlern und Konsolenfehlern, die nicht von der fehlenden web-gallery kommen |
+
+## Browser-Test und web-gallery
+
+Die Havana-web-gallery (CSS/JS/Bilder) ist nicht im Repo. `browser.js` erwartet daher 404 für `/web-gallery/*`,
+`/c_images/*` (News-Bilder), `/habbo-imaging/*` (Avatar-Imager) und `/public/hk/*` (HK-CSS) und ersetzt die globalen Objekte der gallery (`$`, `HabboView`,
+`Event.observe`, …, Liste `GALLERY`) durch leere Platzhalter, damit der Rest der eigenen Inline-Skripte trotzdem läuft. Externe
+Hosts werden blockiert. Ohne gallery-JS nicht im Browser testbar (nur per HTTP in `web/*.py`): Minimail schreiben/lesen,
+Gästebuch, Home-/Gruppen-Bearbeitung mit Drag & Drop und Web Store, Gruppe kaufen und Gruppen-Dialoge, Foren-Dialoge,
+Freunde-Suche/-Verwaltung, Club-Kauf, „Enter Hotel“-Popup (ohne gallery öffnet der Link `/client` als normales Fenster). Purse
+und Tag-Suche funktionieren auch ohne gallery (Enter schickt das Formular ab). Screenshots: `KEPLER_TEST_SHOTS=<dir>`.
 
 ## Neues Szenario
 

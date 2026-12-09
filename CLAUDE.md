@@ -17,7 +17,7 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 | Sonstiges | commons-lang3, `chesslib` 1.3.7 (via **jitpack.io**, für Schach); Gson und commons-validator sind deklariert, aber ungenutzt |
 | Deployment | Docker (Alpine, Multi-Stage, ein Image mit Game-Server in `/kepler` und Kepler-Web in `/kepler/web`, Schriftarten für das Captcha), `compose.yml` (Kepler + Kepler-Web + MariaDB), `dev.compose.yml` (+ phpMyAdmin auf 8081, `compose watch`) |
 | CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release mit `Kepler-<tag>.zip` und `Kepler-Web-<tag>.zip` |
-| Tests | Keine Unit-Tests (`src/test` fehlt); Integrationstests in `tools/tests/` (Python 3 stdlib: v14-Client, HTTP-Client, je Szenario eigene DB `kepler_t_*`), siehe `tools/tests/README.md` |
+| Tests | Keine Unit-Tests (`src/test` fehlt); Integrationstests in `tools/tests/` (Python 3 stdlib: v14-Client, HTTP-Client, je Szenario eigene DB `kepler_t_*`; optional Browser-Test mit Playwright/Chromium für Node, sonst SKIP), siehe `tools/tests/README.md` |
 
 ## Befehle
 
