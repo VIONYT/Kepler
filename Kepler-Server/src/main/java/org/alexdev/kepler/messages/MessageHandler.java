@@ -55,6 +55,9 @@ import org.alexdev.kepler.messages.incoming.user.settings.GET_ACCOUNT_PREFERENCE
 import org.alexdev.kepler.messages.incoming.user.settings.GET_SOUND_SETTING;
 import org.alexdev.kepler.messages.incoming.user.settings.UPDATE_ACCOUNT;
 import org.alexdev.kepler.messages.incoming.welcomingparty.ACCEPT_TUTOR_INVITATION;
+import org.alexdev.kepler.messages.incoming.welcomingparty.CANCEL_TUTOR_INVITATIONS;
+import org.alexdev.kepler.messages.incoming.welcomingparty.GET_TUTORS_AVAILABLE;
+import org.alexdev.kepler.messages.incoming.welcomingparty.INVITE_TUTORS;
 import org.alexdev.kepler.messages.incoming.welcomingparty.REJECT_TUTOR_INVITATION;
 import org.alexdev.kepler.messages.incoming.wobblesquabble.PTM;
 import org.alexdev.kepler.messages.types.MessageEvent;
@@ -174,8 +177,11 @@ public class MessageHandler {
      * Register welcoming party packets.
      */
     private void registerWelcomingPartyPackets() {
+        registerEvent(355, new GET_TUTORS_AVAILABLE());
+        registerEvent(356, new INVITE_TUTORS());
         registerEvent(357, new ACCEPT_TUTOR_INVITATION());
         registerEvent(358, new REJECT_TUTOR_INVITATION());
+        registerEvent(359, new CANCEL_TUTOR_INVITATIONS());
     }
 
     /**

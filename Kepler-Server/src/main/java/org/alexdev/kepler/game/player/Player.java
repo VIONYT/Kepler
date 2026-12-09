@@ -16,8 +16,10 @@ import org.alexdev.kepler.game.fuserights.Fuseright;
 import org.alexdev.kepler.game.fuserights.FuserightsManager;
 import org.alexdev.kepler.game.groups.Group;
 import org.alexdev.kepler.game.groups.GroupMember;
+import org.alexdev.kepler.game.guides.GuideManager;
 import org.alexdev.kepler.game.inventory.Inventory;
 import org.alexdev.kepler.game.messenger.Messenger;
+import org.alexdev.kepler.game.player.guides.PlayerGuideManager;
 import org.alexdev.kepler.game.player.statistics.PlayerStatistic;
 import org.alexdev.kepler.game.room.Room;
 import org.alexdev.kepler.game.room.entities.RoomPlayer;
@@ -59,6 +61,7 @@ public class Player extends Entity {
     private Inventory inventory;
     private BadgeManager badgeManager;
     private UserAchievementManager achievementManager;
+    private PlayerGuideManager guideManager;
     private List<Group> joinedGroups;
     private GroupMember favouriteGroupMember;
 
@@ -72,6 +75,7 @@ public class Player extends Entity {
         this.roomEntity = new RoomPlayer(this);
         this.badgeManager = new BadgeManager(this);
         this.achievementManager = new UserAchievementManager();
+        this.guideManager = new PlayerGuideManager();
         this.joinedGroups = List.of();
         this.ignoredList = new HashSet<>();
         this.log = LoggerFactory.getLogger("Connection " + this.network.getConnectionId());
@@ -141,6 +145,7 @@ public class Player extends Entity {
 
         this.messenger.sendStatusUpdate();
         ClubSubscription.refreshBadge(this);
+        GuideManager.getInstance().checkGuided(this);
 
         this.achievementManager.processAchievements(this);
     }
@@ -248,6 +253,10 @@ public class Player extends Entity {
 
     public UserAchievementManager getAchievementManager() {
         return achievementManager;
+    }
+
+    public PlayerGuideManager getGuideManager() {
+        return guideManager;
     }
 
     /**

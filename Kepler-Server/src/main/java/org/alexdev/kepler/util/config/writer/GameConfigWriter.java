@@ -87,6 +87,12 @@ public class GameConfigWriter implements ConfigWriter {
 
         config.put("tutorial.enabled", "true");
 
+        // Welcoming party: members of this group get the newbie invitations (0 = disabled), invitations expire after
+        // guide.search.timeout.minutes, the guide is credited once the newbie has been online guide.completion.minutes
+        config.put("guides.group.id", "0");
+        config.put("guide.search.timeout.minutes", "2");
+        config.put("guide.completion.minutes", "60");
+
         config.put("wordfilter.enabled", "true");
         config.put("wordfilter.word.replacement", "bobba");
 
