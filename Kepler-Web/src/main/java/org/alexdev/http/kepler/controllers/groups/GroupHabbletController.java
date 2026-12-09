@@ -145,8 +145,8 @@ public class GroupHabbletController {
         template.set("selected" + group.getForumType() + "ForumType", " checked=\"checked\"");
         template.set("selected" + group.getForumPermission() + "ForumPermissionType", " checked=\"checked\"");
         template.set("charactersLeft", Math.max(0, DESCRIPTION_LENGTH - group.getDescription().length()));
-        template.set("rooms", RoomDao.getRoomsByUserId(user.getId()).stream()
-                .filter(room -> room.getData().getGroupId() == 0 || room.getData().getGroupId() == group.getId()).toList());
+        var linkable = GroupsDao.getLinkableRoomIds(user.getId(), group.getId());
+        template.set("rooms", RoomDao.getRoomsByUserId(user.getId()).stream().filter(room -> linkable.contains(room.getId())).toList());
         template.render();
     }
 
@@ -215,7 +215,12 @@ public class GroupHabbletController {
             }
 
             int roomId = HomeUtil.intParam(webConnection, "roomId");
-            group.setRoomId(GroupsDao.linkRoom(group.getId(), user.getId(), roomId) ? roomId : 0);
+            if (GroupsDao.linkRoom(group.getId(), user.getId(), roomId)) {
+                group.setRoomId(roomId);
+            } else {
+                message = "That room can not be linked to this group, the other settings were saved.";
+            }
+
             GroupsDao.saveSettings(group);
             GroupUtil.refreshGroup(group.getId());
         }

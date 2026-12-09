@@ -11,7 +11,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Groups as managed by the website: groups_details, groups_memberships, users.favourite_group, the group page items
@@ -118,13 +120,49 @@ public class GroupsDao {
 
     /**
      * Link a room of the owner to the group (rooms.group_id is kept for the website, the server uses
-     * groups_details.room_id). A room that belongs to another group is not taken.
+     * groups_details.room_id). A room that belongs to another group is not taken and the old link is then kept;
+     * room id 0 unlinks.
      *
-     * @return true, if linked
+     * @return true, if linked (or unlinked for room id 0)
      */
     public static boolean linkRoom(int groupId, int ownerId, int roomId) {
-        update("UPDATE rooms SET group_id = 0 WHERE group_id = ?", groupId);
-        return roomId > 0 && update("UPDATE rooms SET group_id = ? WHERE id = ? AND owner_id = ? AND group_id = 0", groupId, roomId, ownerId) > 0;
+        if (roomId > 0 && update("UPDATE rooms SET group_id = ? WHERE id = ? AND owner_id = ? AND group_id IN (0, ?)",
+                groupId, roomId, ownerId, groupId) == 0) {
+            return false;
+        }
+
+        update("UPDATE rooms SET group_id = 0 WHERE group_id = ? AND id <> ?", groupId, roomId);
+        return true;
+    }
+
+    /**
+     * The ids of the owner's rooms that are free or already linked to this group.
+     */
+    public static Set<Integer> getLinkableRoomIds(int ownerId, int groupId) {
+        Set<Integer> ids = new HashSet<>();
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("SELECT id FROM rooms WHERE owner_id = ? AND group_id IN (0, ?)", sqlConnection);
+            preparedStatement.setInt(1, ownerId);
+            preparedStatement.setInt(2, groupId);
+            resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                ids.add(resultSet.getInt("id"));
+            }
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(resultSet);
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+
+        return ids;
     }
 
     public static boolean aliasExists(String alias) {

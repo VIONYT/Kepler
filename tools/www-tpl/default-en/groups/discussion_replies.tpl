@@ -149,7 +149,7 @@
 			<span class="post-list-message-edited">Last edited: {{ reply.getEditedDate('MMM dd, yyyy') }} ({{ reply.getEditedDate('h:mm a') }})</span>
 			<br/>
 			{% endif %}
-			            {%if reply.isDeleted() %}[Post deleted]{% else %}{{ reply.getFormattedMessage() | raw }}{% endif %}                <input type="hidden" id="{{ reply.getId() }}-message" value="{% autoescape 'html' %}{{ reply.getMessage() }}{% endautoescape %}" />
+			            {%if reply.isDeleted() %}[Post deleted]{% else %}{{ reply.getFormattedMessage() | raw }}<input type="hidden" id="{{ reply.getId() }}-message" value="{% autoescape 'html' %}{{ reply.getMessage() }}{% endautoescape %}" />{% endif %}
         </div>
         <div>
         </div>

@@ -247,7 +247,8 @@ public class ForumDao {
             resultSet = preparedStatement.executeQuery();
 
             while (resultSet.next()) {
-                replies.add(new DiscussionReply(resultSet.getInt("id"), resultSet.getInt("poster_id"), resultSet.getString("message"),
+                replies.add(new DiscussionReply(resultSet.getInt("id"), resultSet.getInt("poster_id"),
+                        resultSet.getBoolean("is_deleted") ? "" : resultSet.getString("message"),
                         name(resultSet.getString("username")), resultSet.getString("figure"),
                         resultSet.getBoolean("is_online") && resultSet.getBoolean("online_status_visible"),
                         resultSet.getBoolean("badge_active") ? resultSet.getString("badge") : null,
