@@ -238,6 +238,7 @@ public class MessageHandler {
         registerEvent(88, new STOP());
         registerEvent(229, new SET_SOUND_SETTING());
         registerEvent(117, new IIM());
+        registerEvent(263, new GET_USER_TAGS());
     }
 
     /**

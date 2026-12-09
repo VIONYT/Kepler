@@ -6832,3 +6832,17 @@ ALTER TABLE `users` MODIFY `badge` varchar(50) NOT NULL DEFAULT '';
 -- ==== update.1.7: Voucher system v2 ====
 -- Vouchers: allow_new_users = 0 blocks accounts registered today from redeeming the voucher
 ALTER TABLE `vouchers` ADD COLUMN IF NOT EXISTS `allow_new_users` tinyint(1) NOT NULL DEFAULT 1 AFTER `is_single_use`;
+
+-- ==== update.1.7: Tags ====
+-- User tags (shown in the room info stand via "Show tags"), managed by the website. room_id/group_id are kept for CMS compatibility; the server only reads rows with both 0.
+CREATE TABLE IF NOT EXISTS `users_tags` (
+  `user_id` int(11) NOT NULL DEFAULT 0,
+  `tag` varchar(20) NOT NULL,
+  `room_id` int(11) NOT NULL DEFAULT 0,
+  `group_id` int(11) NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  KEY `user_id` (`user_id`),
+  KEY `room_id` (`room_id`),
+  KEY `group_id` (`group_id`),
+  KEY `tag` (`tag`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

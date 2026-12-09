@@ -85,7 +85,8 @@ Server (`game/…`, DAO, Pakete):
   - v14: `player.getBadgeManager()` (hasBadge/tryAddBadge/removeBadge, Client und Raum sehen Änderungen sofort), `:givebadge`/`:removebadge <user> <badge>` (Admin, auch offline), Tabelle `rooms_entry_badges` (Badge beim Betreten von Raum `room_id`, neu laden per RCON `refreshroombadges`). Auswahl bleibt in `users.badge`/`badge_active` (v14 kennt nur ein Badge), `GETSELECTEDBADGES` und das Badge-Objekt mit Slots nicht portiert (erst ab v26, Header 159 ist in v14 `GETINSTANCELIST`).
 - [x] **Voucher-System neu**: VoucherManager mit Einlöse-Modi und Status (`VOUCHER_REDEEM_OK`/`_ERROR`).
   - Einlösen im Purse (`REDEEM_VOUCHER` 129) über `VoucherManager`/`VoucherDao` (ex-PurseDao); Einmal-Gutscheine werden erst nach allen Prüfungen gelöscht. Neue Spalte `vouchers.allow_new_users` (0 = Accounts von heute abgelehnt, ALERT). Website-Einlösemodus nicht portiert (v14 hat nur den Purse).
-- [ ] **Tags**: HabboTag, `GET_USER_TAGS`/`TAG_LIST`.
+- [x] **Tags**: HabboTag, `GET_USER_TAGS`/`TAG_LIST`.
+  - v14: Info-Stand „Show tags“ fragt `GET_USER_TAGS` (263, Account-ID eines Users im Raum, nur online) ab, Antwort `TAG_LIST` (350). Tags kommen aus Tabelle `users_tags` (nur Zeilen mit `room_id = 0` und `group_id = 0`); v14 kann Tags nicht im Spiel anlegen, das macht das CMS/die Datenbank. HabboTag, Tag-Suche, Raum-/Gruppen-Tags und `ACH_AvatarTags` nicht portiert (kein v14-Paket bzw. Auslöser).
 - [ ] **Wardrobe** (gespeicherte Outfits, WardrobeDao).
 - [ ] **Raum-Werbung**: AdManager, Tabelle `rooms_ads`.
 - [ ] **Guides-Programm**: GuideManager, Einladungen für Neulinge.
