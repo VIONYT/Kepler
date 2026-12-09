@@ -1,6 +1,8 @@
 package org.alexdev.http.kepler.server;
 
+import org.alexdev.http.kepler.dao.NewsDao;
 import org.alexdev.http.kepler.dao.SiteDao;
+import org.alexdev.http.kepler.game.news.NewsManager;
 import org.alexdev.http.kepler.util.config.WebSettingsConfigWriter;
 import org.alexdev.kepler.log.Log;
 import org.alexdev.kepler.util.config.GameConfiguration;
@@ -10,7 +12,8 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 
 /**
- * Runs every 30 seconds: reloads the settings table and caches hotel status for the templates.
+ * Runs every 30 seconds: reloads the settings table and news categories, caches hotel status for the templates and
+ * publishes news articles whose publish date has passed.
  */
 public class Watchdog implements Runnable {
     public static volatile boolean IS_SERVER_ONLINE;
@@ -26,6 +29,9 @@ public class Watchdog implements Runnable {
                     isHostOnline(ServerConfiguration.getString("rcon.ip"), ServerConfiguration.getInteger("rcon.port"));
             USERS_ONLINE = IS_SERVER_ONLINE ? GameConfiguration.getInstance().getInteger("players.online") : 0;
             LAST_VISITS = SiteDao.getLastVisits();
+
+            NewsDao.publishFutureArticles();
+            NewsManager.reload();
         } catch (Exception ex) {
             Log.getErrorLogger().error("Watchdog error: ", ex);
         }

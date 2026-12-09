@@ -1,6 +1,7 @@
 package org.alexdev.http.kepler.controllers.site;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.dao.NewsDao;
 import org.alexdev.http.kepler.util.SessionUtil;
 
 public class HomepageController {
@@ -15,6 +16,7 @@ public class HomepageController {
 
         var template = webConnection.template("index");
         template.set("username", webConnection.get().getString("username"));
+        template.set("articles", NewsDao.getArticles(false, 0, 3));
         template.render();
 
         // Delete alert after it's been rendered

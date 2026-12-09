@@ -176,11 +176,15 @@ var PromoHabbos = { track:function(n) { if (!!n && window.pageTracker) { pageTra
 				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
 
 				<div class="habblet-container ">
-
-
-
-
-
+						<div class="cbb clearfix default" id="landing-news">
+							<h2 class="title">Latest news</h2>
+							<ul class="widelist">
+							{% for article in articles %}
+								<li class="{{ loop.index is even ? 'even' : 'odd' }}"><a href="{{ site.sitePath }}/articles/{{ article.getUrl() }}">{{ article.title }}</a><div class="newsitem-date">{{ article.getDate() }}</div></li>
+							{% endfor %}
+								<li class="last"><a href="{{ site.sitePath }}/articles">More news &raquo;</a></li>
+							</ul>
+						</div>
 				</div>
 				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
 
