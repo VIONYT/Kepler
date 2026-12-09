@@ -83,3 +83,7 @@ CREATE TABLE IF NOT EXISTS `room_visits` (
 -- Achievement badge codes (e.g. ACH_RegistrationDuration10) are longer than 3 characters
 ALTER TABLE `users_badges` MODIFY `badge` varchar(50) NOT NULL;
 ALTER TABLE `users` MODIFY `badge` varchar(50) NOT NULL DEFAULT '';
+
+-- ==== update.1.7: Voucher system v2 ====
+-- Vouchers: allow_new_users = 0 blocks accounts registered today from redeeming the voucher
+ALTER TABLE `vouchers` ADD COLUMN IF NOT EXISTS `allow_new_users` tinyint(1) NOT NULL DEFAULT 1 AFTER `is_single_use`;

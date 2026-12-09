@@ -1,0 +1,88 @@
+package org.alexdev.kepler.game.catalogue.voucher;
+
+import org.alexdev.kepler.dao.mysql.AchievementDao;
+import org.alexdev.kepler.dao.mysql.CurrencyDao;
+import org.alexdev.kepler.dao.mysql.VoucherDao;
+import org.alexdev.kepler.game.catalogue.CatalogueItem;
+import org.alexdev.kepler.game.catalogue.CatalogueManager;
+import org.alexdev.kepler.game.item.Item;
+import org.alexdev.kepler.game.player.Player;
+import org.alexdev.kepler.game.purse.Voucher;
+import org.alexdev.kepler.log.Log;
+import org.alexdev.kepler.util.DateUtil;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class VoucherManager {
+    private static VoucherManager instance;
+
+    /**
+     * Redeem a voucher from the in-game purse (the only redeem mode the v14 client has).
+     *
+     * @param player the player redeeming
+     * @param voucherCode the voucher code
+     * @param redeemedItems filled with the catalogue items given
+     * @param redeemedCredits set to the credits given
+     * @return the redeem status
+     */
+    public VoucherRedeemStatus redeem(Player player, String voucherCode, List<CatalogueItem> redeemedItems, AtomicInteger redeemedCredits) throws SQLException {
+        int userId = player.getDetails().getId();
+        Voucher voucher = VoucherDao.getVoucher(voucherCode, userId);
+
+        //No voucher was found
+        if (voucher == null) {
+            return VoucherRedeemStatus.FAILURE;
+        }
+
+        // shortcut: v14 has no online-time statistic, so "new" means registered today (calendar day)
+        if (!voucher.isAllowNewUsers() && AchievementDao.getRegistrationDays(userId) < 1) {
+            return VoucherRedeemStatus.FAILURE_NEW_ACCOUNT;
+        }
+
+        // Consume single-use vouchers only after every check passed; false means someone else redeemed it first
+        if (voucher.isSingleUse() && !VoucherDao.deleteVoucher(voucherCode)) {
+            return VoucherRedeemStatus.FAILURE;
+        }
+
+        //Redeem items
+        List<Item> items = new ArrayList<>();
+
+        for (String saleCode : voucher.getItems()) {
+            var catalogueItem = CatalogueManager.getInstance().getCatalogueItem(saleCode);
+
+            if (catalogueItem == null) {
+                Log.getErrorLogger().error("Could not redeem voucher " + voucherCode + " with sale code: " + saleCode);
+                continue;
+            }
+
+            redeemedItems.add(catalogueItem);
+            items.addAll(CatalogueManager.getInstance().purchase(player, catalogueItem, "", null, DateUtil.getCurrentTimeSeconds()));
+        }
+
+        VoucherDao.logVoucher(voucherCode, userId, voucher.getCredits(), redeemedItems);
+
+        //This voucher gives credits, so increase credits balance
+        if (voucher.getCredits() > 0) {
+            CurrencyDao.increaseCredits(player.getDetails(), voucher.getCredits());
+            redeemedCredits.set(voucher.getCredits());
+        }
+
+        return VoucherRedeemStatus.SUCCESS;
+    }
+
+    /**
+     * Get the {@link VoucherManager} instance
+     *
+     * @return the voucher manager instance
+     */
+    public static VoucherManager getInstance() {
+        if (instance == null) {
+            instance = new VoucherManager();
+        }
+
+        return instance;
+    }
+}

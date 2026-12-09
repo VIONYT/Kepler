@@ -12,16 +12,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class PurseDao {
+public class VoucherDao {
 
     /**
-     * Redeems a voucher.
-     * Gets the voucher and then deletes it from the voucher table.
+     * Gets a voucher the user has not redeemed yet. Does not consume it, see {@link #deleteVoucher(String)}.
      *
      * @param voucherCode the string voucher code to redeem
-     * @return the amount of credits redeemed or -1 if no voucher was found.
+     * @return the voucher, or null if no voucher was found.
      */
-    public static Voucher redeemVoucher(String voucherCode, int userId) {
+    public static Voucher getVoucher(String voucherCode, int userId) {
         Voucher voucher = null;
 
         Connection sqlConnection = null;
@@ -33,7 +32,7 @@ public class PurseDao {
             sqlConnection = Storage.getStorage().getConnection();
             
             //Get the voucher
-            preparedStatement = Storage.getStorage().prepare("SELECT credits,is_single_use FROM vouchers WHERE voucher_code = ? " +
+            preparedStatement = Storage.getStorage().prepare("SELECT credits,is_single_use,allow_new_users FROM vouchers WHERE voucher_code = ? " +
                     "AND (expiry_date IS NULL OR (UNIX_TIMESTAMP() < UNIX_TIMESTAMP(expiry_date))) AND " +
                     "NOT EXISTS (SELECT vouchers_history.user_id FROM vouchers_history WHERE vouchers_history.user_id = ? AND vouchers_history.voucher_code = ?)", sqlConnection);
             preparedStatement.setString(1, voucherCode);
@@ -42,8 +41,7 @@ public class PurseDao {
             resultSet = preparedStatement.executeQuery();
 
             if (resultSet.next()) {
-                boolean isSingleUse = resultSet.getBoolean("is_single_use");
-                voucher = new Voucher(resultSet.getInt("credits"));
+                voucher = new Voucher(resultSet.getInt("credits"), resultSet.getBoolean("is_single_use"), resultSet.getBoolean("allow_new_users"));
 
                 //Get related voucher items
                 preparedStatement = Storage.getStorage().prepare("SELECT catalogue_sale_code FROM vouchers_items INNER JOIN catalogue_items ON catalogue_items.sale_code = vouchers_items.catalogue_sale_code WHERE voucher_code = ?", sqlConnection);
@@ -53,17 +51,6 @@ public class PurseDao {
                 //Find all items
                 while (resultSet2.next()) {
                     voucher.getItems().add(resultSet2.getString("catalogue_sale_code"));
-                }
-
-                //Delete the voucher and related items if it's single use only
-                if (isSingleUse) {
-                    preparedStatement = Storage.getStorage().prepare("DELETE FROM vouchers WHERE voucher_code = ?", sqlConnection);
-                    preparedStatement.setString(1, voucherCode);
-                    preparedStatement.executeUpdate();
-
-                    preparedStatement = Storage.getStorage().prepare("DELETE FROM vouchers_items WHERE voucher_code = ?", sqlConnection);
-                    preparedStatement.setString(1, voucherCode);
-                    preparedStatement.executeUpdate();
                 }
             }
         } catch (Exception e) {
@@ -79,6 +66,38 @@ public class PurseDao {
         }
 
         return voucher;
+    }
+
+    /**
+     * Deletes a voucher and its items.
+     *
+     * @param voucherCode the voucher code
+     * @return true, if this call deleted the voucher (false if it was already gone)
+     */
+    public static boolean deleteVoucher(String voucherCode) {
+        boolean deleted = false;
+
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+
+            preparedStatement = Storage.getStorage().prepare("DELETE FROM vouchers WHERE voucher_code = ?", sqlConnection);
+            preparedStatement.setString(1, voucherCode);
+            deleted = preparedStatement.executeUpdate() > 0;
+
+            preparedStatement = Storage.getStorage().prepare("DELETE FROM vouchers_items WHERE voucher_code = ?", sqlConnection);
+            preparedStatement.setString(1, voucherCode);
+            preparedStatement.executeUpdate();
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+
+        return deleted;
     }
 
     public static void logVoucher(String voucherCode, int userId, int creditsRedeemed, List<CatalogueItem> itemsRedeemed) {
