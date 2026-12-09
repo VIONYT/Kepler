@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das Projekt ist upstream eingestellt (Quackster/Kepler); PRs werden noch angenommen.
+
+## Tech-Stack
+
+| Bereich | Technologie |
+|---|---|
+| Sprache | Java (Quellcode/Target **21** in `build.gradle`, Laufzeit/CI/Docker nutzen **JDK 25**) |
+| Build | Gradle 9.3.1 (Wrapper), Single-Module `Kepler-Server`, Plugins `java` + `application` |
+| Netzwerk | Netty 4.2 (`netty-all`) – drei Server: Game, MUS (Kamera), RCON |
+| Datenbank | MariaDB 11.4 über JDBC (`mariadb-java-client`) + HikariCP-Pool, rohes SQL, kein ORM |
+| Logging | SLF4J → reload4j (log4j-1-Fork), `log4j.properties` wird beim Start erzeugt |
+| Konfiguration | Apache commons-configuration2, `server.ini` (auto-generiert), Env-Variablen überschreiben |
+| Passwörter | Spring Security Crypto (`Argon2PasswordEncoder`) + BouncyCastle |
+| Sonstiges | Gson, commons-lang3 (+ altes commons-lang 2.6), commons-validator, `chesslib` (via JitPack, für Schach) |
+| Deployment | Docker (Alpine, Multi-Stage), `compose.yml` (Kepler + MariaDB), `dev.compose.yml` (+ phpMyAdmin, `compose watch`) |
+| CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release-ZIP |
+| Tests | **Keine** – es gibt kein `src/test` |
+
+## Befehle
+
+```bash
+./gradlew build            # kompilieren
+./gradlew distZip          # Distribution (Kepler-Server/build/distributions/Kepler-Server.zip)
+./gradlew fatJar           # Fat-JAR mit allen Libs (Kepler-Server-all.jar)
+./gradlew run              # lokal starten (braucht laufende MariaDB)
+docker compose up -d --build                     # Prod-ähnlich
+docker compose -f dev.compose.yml watch          # Dev mit Auto-Rebuild
+```
+
+Start im Release: `tools/scripts/run.sh` (`java -classpath "kepler.jar:lib/*" org.alexdev.kepler.Kepler`).
+
+## Projektstruktur
+
+```
+Kepler-Server/src/main/java/org/alexdev/kepler/
+  Kepler.java          Einstiegspunkt: Config laden, DB verbinden, Manager-Singletons initialisieren, Server starten
+  dao/Storage.java     HikariCP-Pool, prepare()/closeSilently()/logError()
+  dao/mysql/*Dao       statische DAO-Klassen pro Tabelle/Feature
+  game/                Spiellogik: *Manager-Singletons (getInstance()), room, item, player, catalogue,
+                       messenger, navigator, games (battleball, snowstorm, wobblesquabble, gamehalls: Schach/Poker/TicTacToe),
+                       commands (Chat-Befehle), pathfinder, pets, bot, recycler, infobus, ...
+  game/GameScheduler   1-Sekunden-Tick (ScheduledExecutorService) für Credits, Events, CFH, Chatlog
+  messages/            MessageHandler (Packet-ID → Handler), incoming/<feature>/*, outgoing/<feature>/*
+  server/netty         Game-Server (Codec, ConnectionHandler, Idle-Handler, NettyRequest/NettyResponse)
+  server/mus           MUS-Server (Kamera/Fotos)
+  server/rcon          RCON-Server (Fernsteuerung, siehe tools/rcon.php)
+  util/                config, encoding (Base64/VL64 – Habbo-Protokoll), Hilfsklassen
+tools/
+  kepler.sql           komplettes DB-Schema + Daten (Docker importiert es beim ersten Start)
+  migrations/          update.<version>.sql für bestehende DBs
+  gamedata/, snowstorm_maps/, www/, www-tpl/   Client-/Spieldaten und Web-Templates
+```
+
+## Konventionen
+
+- **Pakete (Netzwerk)**: Klassen heißen wie das Protokoll-Paket in GROSSBUCHSTABEN (z. B. `GENERATEKEY`, `G_HMAP`).
+  - Eingehend: `implements MessageEvent` → `handle(Player, NettyRequest)`; Registrierung in `MessageHandler` via `registerEvent(<id>, new X())`.
+  - Ausgehend: `extends MessageComposer` → `compose(NettyResponse)` + `getHeader()`; Versand mit `player.send(new X(...))`.
+- **DAO**: statische Methoden, Muster `Connection/PreparedStatement/ResultSet` holen über `Storage.getStorage()`, im `finally` mit `Storage.closeSilently(...)` schließen, Fehler über `Storage.logError(e)`. Immer Prepared Statements.
+- **Manager**: Singletons mit `getInstance()`, werden in `Kepler.main` in fester Reihenfolge initialisiert.
+- **Chat-Befehle**: `extends Command` (`addPermissions`, `handleCommand`, `getDescription`), registriert in `CommandManager` (`commands.put(new String[]{"alias"}, ...)`). Rechte über Fuserights.
+- **Konfiguration**: `server.ini` (Netzwerk, MySQL, Logging) via `ServerConfiguration`; Spieleinstellungen in der DB-Tabelle `settings` via `GameConfiguration`. Env-Override: Key mit `.`→`_` und Großbuchstaben (`mysql.hostname` → `MYSQL_HOSTNAME`), siehe `.env.example`.
+- Standard-Ports: Game `12321`, MUS `12322`, RCON `12309`.
+- DB-Schemaänderungen: neue Datei in `tools/migrations/` **und** `tools/kepler.sql` anpassen.
+- Javadoc-Kommentare auf öffentlichen Methoden sind üblich; 4 Spaces Einrückung.
+
+## Hinweise
+
+- `*.ini`, `log4j.properties`, `.env`, Logs sind in `.gitignore` – werden zur Laufzeit erzeugt.
+- Admin werden: in Tabelle `users` `rank = 7` setzen.
+- Client (v14 DCRs/Loader): https://github.com/Quackster/Kepler-www/
