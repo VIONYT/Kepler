@@ -52,7 +52,8 @@ public class BBCode {
         message = message.replace("[br]", "<br>");
 
         if (allowImages) {
-            message = message.replaceAll("\\[img=([^\\]]*)]" + URL + "\\[/img]", "<img alt=\"$1\" src=\"$2\"/>");
+            // alt must not contain '"<>': after escaping those only come from markup added above (e.g. [url] inside [img=])
+            message = message.replaceAll("\\[img=([^\\]\"<>]*)]" + URL + "\\[/img]", "<img alt=\"$1\" src=\"$2\"/>");
             message = message.replaceAll("\\[img]" + URL + "\\[/img]", "<img src=\"$1\"/>");
             message = message.replaceAll("\\[article_images](.*?)\\[/article_images]", "<div class=\"article-images clearfix\">$1</div>");
             message = message.replaceAll("\\[article_image]" + URL + "\\[/article_image]", "<a href=\"$1\" style=\"background-image: url($1); background-position: -0px -0px\"></a>");
