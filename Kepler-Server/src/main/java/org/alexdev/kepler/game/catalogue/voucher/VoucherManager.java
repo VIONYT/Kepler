@@ -6,14 +6,12 @@ import org.alexdev.kepler.dao.mysql.TransactionDao;
 import org.alexdev.kepler.dao.mysql.VoucherDao;
 import org.alexdev.kepler.game.catalogue.CatalogueItem;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
-import org.alexdev.kepler.game.item.Item;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.purse.Voucher;
 import org.alexdev.kepler.log.Log;
 import org.alexdev.kepler.util.DateUtil;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -43,14 +41,6 @@ public class VoucherManager {
             return VoucherRedeemStatus.FAILURE_NEW_ACCOUNT;
         }
 
-        // Consume single-use vouchers only after every check passed; false means someone else redeemed it first
-        if (voucher.isSingleUse() && !VoucherDao.deleteVoucher(voucherCode)) {
-            return VoucherRedeemStatus.FAILURE;
-        }
-
-        //Redeem items
-        List<Item> items = new ArrayList<>();
-
         for (String saleCode : voucher.getItems()) {
             var catalogueItem = CatalogueManager.getInstance().getCatalogueItem(saleCode);
 
@@ -60,14 +50,22 @@ public class VoucherManager {
             }
 
             redeemedItems.add(catalogueItem);
-            items.addAll(CatalogueManager.getInstance().purchase(player, catalogueItem, "", null, DateUtil.getCurrentTimeSeconds()));
         }
 
-        VoucherDao.logVoucher(voucherCode, userId, voucher.getCredits(), redeemedItems);
+        // The claim (history row, single-use deletion and credits in one transaction) runs only after every check;
+        // false means this user (e.g. on the website) or, single-use, someone else redeemed it at the same moment
+        if (!VoucherDao.claimVoucher(voucherCode, userId, voucher, redeemedItems)) {
+            redeemedItems.clear();
+            return VoucherRedeemStatus.FAILURE;
+        }
 
-        //This voucher gives credits, so increase credits balance
+        // Items are created after the claim and outside its transaction: a crash in between loses them, never doubles them
+        for (CatalogueItem catalogueItem : redeemedItems) {
+            CatalogueManager.getInstance().purchase(player, catalogueItem, "", null, DateUtil.getCurrentTimeSeconds());
+        }
+
         if (voucher.getCredits() > 0) {
-            CurrencyDao.increaseCredits(player.getDetails(), voucher.getCredits());
+            player.getDetails().setCredits(CurrencyDao.getCredits(userId));
             redeemedCredits.set(voucher.getCredits());
 
             TransactionDao.createTransaction(userId, "0", "0", 1,

@@ -42,8 +42,8 @@ alles). Ein Szenario gibt jede Prüfung als `OK`/`FAIL` aus, endet mit einer Zus
 | `harness/v14client.py` | v14-Client (`V14Client`: Login per SSO, Räume, Chat, `send`/`recv_all`/`wait_for`), Kodierung (B64/VL64, `body()`, `Reader`), RCON (`rcon()`), DB-Helfer (`create_db`, `create_user`, `create_flat`, `sql`), `Server` (Kepler-Server im Hintergrund), `check()`/`done()` |
 | `harness/webclient.py` | `WebClient` (Cookies, Redirects optional, `raw()`), `WebServer` (Kepler-Web, Templates aus `tools/www-tpl`), `create_web_user`/`hash_password` (echtes Argon2 über `Argon2Hash.java`) |
 | `harness/smoke.py` | Kurztest des Spielservers: Login, Räume, Chat |
-| `server/*.py` | ein Szenario pro portiertem Server-Feature, `features.py` alle zusammen, `migrations.py` prüft `tools/migrations` gegen `tools/kepler.sql` |
-| `web/*.py` | ein Szenario pro Web-Bereich (core, register, news, minimail, homes, groups, recommended, staff, site, deploy), `final.py` bereichsübergreifend inkl. Crawl aller GET-Routen |
+| `server/*.py` | ein Szenario pro portiertem Server-Feature, `features.py` alle zusammen, `migrations.py` prüft `tools/migrations` gegen `tools/kepler.sql` (und dass `update.1.9` bei Duplikaten abbricht, ohne etwas zu löschen), `races.py` gleichzeitige Registrierung/Gutscheine im Spiel |
+| `web/*.py` | ein Szenario pro Web-Bereich (core, register, news, minimail, homes, groups, recommended, staff, site, deploy), `final.py` bereichsübergreifend inkl. Crawl aller GET-Routen, `races.py` gleichzeitige Registrierung und Gutscheine zwischen Website und Hotel |
 
 ## Neues Szenario
 

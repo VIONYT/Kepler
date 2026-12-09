@@ -343,8 +343,11 @@ public class PlayerDao {
 
     /**
      * Register user
+     *
+     * @return true, if the user was created; false if the name is taken (unique key users.username, case-insensitive
+     * like every name lookup) or the insert failed (logged)
      */
-    public static void register(String username, String password, String figure, String sex, String email, String birthday){
+    public static boolean register(String username, String password, String figure, String sex, String email, String birthday){
         Connection conn = null;
         PreparedStatement stmt = null;
 
@@ -357,13 +360,18 @@ public class PlayerDao {
             stmt.setString(4, sex);
             stmt.setString(5, email);
             stmt.setString(6, birthday);
-            stmt.execute();
+            stmt.executeUpdate();
+            return true;
         } catch (SQLException e) {
-            Storage.logError(e);
+            if (e.getErrorCode() != 1062) { // ER_DUP_ENTRY: registered at the same moment (website or hotel), name taken
+                Storage.logError(e);
+            }
         } finally {
             Storage.closeSilently(stmt);
             Storage.closeSilently(conn);
         }
+
+        return false;
     }
 
     /**

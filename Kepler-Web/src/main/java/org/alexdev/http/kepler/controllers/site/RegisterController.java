@@ -33,10 +33,6 @@ public class RegisterController {
     private static final String DEFAULT_FIGURE = "1000118001270012900121001";
     private static final int MAX_EMAIL_LENGTH = 48;
 
-    // shortcut: users.username has no unique key, so name check + insert are serialised in this process; a second
-    // web process or an in-game registration at the same moment could still create a duplicate
-    private static final Object REGISTER_LOCK = new Object();
-
     /**
      * GET: registration form. POST: create the account, log in and go to /me, or show the form with the errors.
      */
@@ -145,7 +141,7 @@ public class RegisterController {
     }
 
     /**
-     * Insert the user. The name and email are checked again under the lock (the form checks ran without it).
+     * Insert the user. The name and email are checked again just before the insert.
      *
      * @return the new user id, or -1 with the reason in errors
      */
@@ -159,30 +155,40 @@ public class RegisterController {
 
         String hashedPassword = PlayerManager.getInstance().createPassword(password);
 
-        synchronized (REGISTER_LOCK) {
-            String nameError = getNameError(name);
+        String nameError = getNameError(name);
 
-            if (nameError != null) {
-                errors.put("name", nameError);
-                return -1;
-            }
-
-            if (SiteDao.emailExists(email)) {
-                errors.put("email", "The email entered is already used by someone else.");
-                return -1;
-            }
-
-            PlayerDao.register(name, hashedPassword, figure, gender, email, birthday);
-            int userId = PlayerDao.getId(name);
-
-            if (userId <= 0) {
-                errors.put("form", "Sorry, registration failed. Please try again later.");
-            } else {
-                PlayerDao.clearSSOTicket(userId); // register() stores '', which an empty SSO ticket would match
-            }
-
-            return userId;
+        if (nameError != null) {
+            errors.put("name", nameError);
+            return -1;
         }
+
+        // shortcut: users.email has no unique key (old and in-game accounts may share one, it is not used to log in), so
+        // two registrations with the same email at the same moment can both succeed; add a key after cleaning up if it matters
+        if (SiteDao.emailExists(email)) {
+            errors.put("email", "The email entered is already used by someone else.");
+            return -1;
+        }
+
+        // the unique key users.username decides when the name was taken after the check above (website or hotel)
+        if (!PlayerDao.register(name, hashedPassword, figure, gender, email, birthday)) {
+            if (PlayerDao.getId(name) > 0) {
+                errors.put("name", "A user with this name already exists.");
+            } else {
+                errors.put("form", "Sorry, registration failed. Please try again later.");
+            }
+
+            return -1;
+        }
+
+        int userId = PlayerDao.getId(name);
+
+        if (userId <= 0) {
+            errors.put("form", "Sorry, registration failed. Please try again later.");
+        } else {
+            PlayerDao.clearSSOTicket(userId); // register() stores '', which an empty SSO ticket would match
+        }
+
+        return userId;
     }
 
     /**

@@ -31,7 +31,6 @@ import java.util.concurrent.TimeUnit;
  * are bought in the hotel catalogue).
  */
 public class CreditsController {
-    private static final Object VOUCHER_LOCK = new Object();
     private static final DateTimeFormatter MONTH_NAME = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH);
 
     /**
@@ -73,38 +72,32 @@ public class CreditsController {
 
     /**
      * Redeem a credit voucher like the in-game purse (VoucherManager): vouchers with furniture need the hotel, because
-     * the web server cannot create items. Single-use vouchers are deleted only after every check.
+     * the web server cannot create items. VoucherDao.claimVoucher redeems atomically after every check.
      */
     private static void redeem(WebConnection webConnection, Template template, PlayerDetails user) {
         String code = webConnection.post().getString("voucherCode").trim();
         String result = "error";
 
-        // shortcut: one lock for all web redeems so a user cannot redeem a multi-use voucher twice in parallel; the hotel
-        // purse runs outside this lock (vouchers_history has no unique key), add one if that race matters
-        synchronized (VOUCHER_LOCK) {
-            var voucher = code.isEmpty() || code.length() > 100 ? null : VoucherDao.getVoucher(code, user.getId());
+        var voucher = code.isEmpty() || code.length() > 100 ? null : VoucherDao.getVoucher(code, user.getId());
 
-            if (voucher == null) {
-                result = "error";
-            } else if (!voucher.getItems().isEmpty()) {
-                result = "items";
-            } else if (!voucher.isAllowNewUsers() && AchievementDao.getRegistrationDays(user.getId()) < 1) {
-                result = "too_new";
-            } else if (voucher.isSingleUse() && !VoucherDao.deleteVoucher(code)) {
-                result = "error";
-            } else {
-                VoucherDao.logVoucher(code, user.getId(), voucher.getCredits(), List.of());
-
-                if (voucher.getCredits() > 0) {
-                    CurrencyDao.increaseCredits(user, voucher.getCredits());
-                    TransactionDao.createTransaction(user.getId(), "0", "0", 1,
-                            "Voucher " + code + " redeemed for " + voucher.getCredits() + " credits", voucher.getCredits(), 0, true);
-                    RconUtil.sendCommand(RconHeader.REFRESH_CREDITS, Map.of("userId", user.getId()));
-                }
-
-                result = "success";
-                template.set("voucherCredits", voucher.getCredits());
+        if (voucher == null) {
+            result = "error";
+        } else if (!voucher.getItems().isEmpty()) {
+            result = "items";
+        } else if (!voucher.isAllowNewUsers() && AchievementDao.getRegistrationDays(user.getId()) < 1) {
+            result = "too_new";
+        } else if (!VoucherDao.claimVoucher(code, user.getId(), voucher, List.of())) {
+            result = "error"; // redeemed at the same moment (hotel purse, another request or, single-use, another user)
+        } else {
+            if (voucher.getCredits() > 0) {
+                user.setCredits(CurrencyDao.getCredits(user.getId()));
+                TransactionDao.createTransaction(user.getId(), "0", "0", 1,
+                        "Voucher " + code + " redeemed for " + voucher.getCredits() + " credits", voucher.getCredits(), 0, true);
+                RconUtil.sendCommand(RconHeader.REFRESH_CREDITS, Map.of("userId", user.getId()));
             }
+
+            result = "success";
+            template.set("voucherCredits", voucher.getCredits());
         }
 
         template.set("voucherResult", result);

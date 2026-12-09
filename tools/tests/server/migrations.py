@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Migrations: tools/kepler.sql of the last upstream state before the feature ports (commit e572db7) plus every
 tools/migrations/update.*.sql added since then, applied twice (idempotent), must give the same tables, columns, keys
-and rows as a fresh import of tools/kepler.sql. Skipped (exit 77) without git history."""
+and rows as a fresh import of tools/kepler.sql. update.1.9 (unique keys) must fail on existing duplicates without
+deleting anything. Skipped (exit 77) without git history."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from v14client import *
@@ -44,4 +45,34 @@ for t in sorted(set(a) & set(b)):
     if a[t][1] != b[t][1]:
         check('table %s: same rows' % t, False, (sorted(set(a[t][1]) ^ set(b[t][1]))[:5]))
 check('all %d tables have the same definition and rows' % len(b), not FAILS)
+
+# update.1.9 on a hotel that already has duplicates: fails, deletes nothing
+dup = DB_PREFIX + 'migrations_dup'
+create_db(dup, schema=os.devnull)
+import_sql(dup, base_sql.stdout)
+for f in new[:new.index('update.1.9.sql')]:
+    import_sql(dup, open(os.path.join(REPO, 'tools/migrations', f), 'rb').read())
+sql(dup, "INSERT INTO users (username, password, birthday, email) VALUES ('Twin', 'x', '', ''), ('twin', 'x', '', '')")
+before = dump(dup)
+mig19 = open(os.path.join(REPO, 'tools/migrations/update.1.9.sql'), 'rb').read()
+try:
+    import_sql(dup, mig19)
+    check('1.9 fails on duplicate usernames (case-insensitive)', False)
+except subprocess.CalledProcessError:
+    check('1.9 fails on duplicate usernames (case-insensitive)', True)
+check('1.9 with duplicate usernames changed nothing', dump(dup) == before)
+precheck = re.search(rb'--   (SELECT username.*;)', mig19).group(1).decode()
+check('pre-check query in 1.9 finds the duplicate', 'Twin' in sql(dup, precheck) or 'twin' in sql(dup, precheck), sql(dup, precheck))
+sql(dup, "UPDATE users SET username = 'twin2' WHERE username = 'twin' AND BINARY username = 'twin'")
+sql(dup, "INSERT INTO vouchers_history (voucher_code, user_id) VALUES ('V', 1), ('V', 1)")
+try:
+    import_sql(dup, mig19)
+    check('1.9 fails on duplicate vouchers_history rows', False)
+except subprocess.CalledProcessError:
+    check('1.9 fails on duplicate vouchers_history rows', True)
+check('duplicate vouchers_history rows kept', sql(dup, "SELECT COUNT(*) FROM vouchers_history").strip() == '2')
+sql(dup, "DELETE FROM vouchers_history LIMIT 1")
+import_sql(dup, mig19)
+check('1.9 applies after cleaning up', 'voucher_code_user_id' in sql(dup, 'SHOW CREATE TABLE vouchers_history')
+      and 'UNIQUE KEY `username`' in sql(dup, 'SHOW CREATE TABLE users'))
 done()
