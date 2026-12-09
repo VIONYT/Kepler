@@ -40,7 +40,7 @@ public class HousekeepingController {
             "articles/any", PlayerRank.ADMINISTRATOR, // edit/delete articles of other authors
             "users", PlayerRank.ADMINISTRATOR,
             "room_ads", PlayerRank.ADMINISTRATOR,
-            "room_badges", PlayerRank.COMMUNITY_MANAGER,
+            "room_badges", PlayerRank.ADMINISTRATOR, // hands out badges for good, like :givebadge
             "configuration", PlayerRank.ADMINISTRATOR);
 
     /**
@@ -216,7 +216,7 @@ public class HousekeepingController {
 
         PlayerDetails details = new PlayerDetails();
         String error = AccountController.authenticate(details, webConnection.post().getString("hkusername").trim(),
-                SessionUtil.getRawPost(webConnection, "hkpassword"));
+                SessionUtil.getRawPost(webConnection, "hkpassword"), SessionUtil.getIpAddress(webConnection));
 
         if (error != null) {
             alert(webConnection, "danger", error);

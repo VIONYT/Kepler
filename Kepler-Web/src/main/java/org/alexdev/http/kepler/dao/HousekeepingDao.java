@@ -106,6 +106,17 @@ public class HousekeepingDao {
         return update("DELETE FROM users_bans WHERE ban_type = ? AND banned_value = ?", type.name(), value) > 0;
     }
 
+    /**
+     * Highest rank of the users whose latest logged IP (users_ip_logs, as PlayerDetails.isBanned checks it) is ip.
+     *
+     * @return the rank, 0 if nobody uses it
+     */
+    public static int highestRankOnLatestIp(String ip) {
+        var result = rows("SELECT MAX(u.rank) AS maxRank FROM users u JOIN users_ip_logs l ON l.user_id = u.id " +
+                "WHERE l.ip_address = ? AND l.created_at = (SELECT MAX(l2.created_at) FROM users_ip_logs l2 WHERE l2.user_id = u.id)", ip);
+        return result.isEmpty() || result.get(0).get("maxRank") == null ? 0 : ((Number) result.get(0).get("maxRank")).intValue();
+    }
+
     public static List<Map<String, Object>> getRoomAds() {
         return rows("SELECT a.id, a.room_id AS roomId, a.url, a.image, a.enabled, a.is_loading_ad AS loadingAd, r.name AS roomName " +
                 "FROM rooms_ads a LEFT JOIN rooms r ON r.id = a.room_id ORDER BY a.id");

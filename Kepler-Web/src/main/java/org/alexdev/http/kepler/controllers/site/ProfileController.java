@@ -106,7 +106,7 @@ public class ProfileController {
         }
 
         String email = webConnection.post().getString("email").trim();
-        String error = checkPassword(user, SessionUtil.getRawPost(webConnection, "password"));
+        String error = checkPassword(webConnection, user, SessionUtil.getRawPost(webConnection, "password"));
 
         if (error == null) {
             String current = String.valueOf(AccountDao.getSettings(user.getId()).get("email"));
@@ -139,7 +139,7 @@ public class ProfileController {
         }
 
         String newPassword = SessionUtil.getRawPost(webConnection, "newpassword");
-        String error = checkPassword(user, SessionUtil.getRawPost(webConnection, "currentpassword"));
+        String error = checkPassword(webConnection, user, SessionUtil.getRawPost(webConnection, "currentpassword"));
 
         if (error == null) {
             error = RegisterController.getPasswordError(user.getName(), newPassword, SessionUtil.getRawPost(webConnection, "newpasswordconfirm"));
@@ -165,7 +165,7 @@ public class ProfileController {
             return;
         }
 
-        String error = checkPassword(user, SessionUtil.getRawPost(webConnection, "password"));
+        String error = checkPassword(webConnection, user, SessionUtil.getRawPost(webConnection, "password"));
 
         if (error != null) {
             show(webConnection, 6, error, "red");
@@ -289,16 +289,16 @@ public class ProfileController {
     }
 
     /**
-     * Current password check with the login throttle (5 failures per username in 15 minutes).
+     * Current password check with the login throttle (5 failures per account and IP in 15 minutes).
      *
      * @return null if correct, else the error message
      */
-    private static String checkPassword(PlayerDetails user, String password) {
+    private static String checkPassword(WebConnection webConnection, PlayerDetails user, String password) {
         if (password.isEmpty()) {
             return "Please enter your current password";
         }
 
-        String error = AccountController.authenticate(new PlayerDetails(), user.getName(), password);
+        String error = AccountController.authenticate(new PlayerDetails(), user.getName(), password, SessionUtil.getIpAddress(webConnection));
         return error == null ? null : error.startsWith("Too many") ? error : "Your current password is invalid";
     }
 

@@ -19,15 +19,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 public class AccountController {
-    private static final int MAX_FAILED_LOGINS = 5;
+    private static final int MAX_FAILED_LOGINS = 5; // per account and IP
+    private static final int MAX_FAILED_LOGINS_PER_ACCOUNT = 50; // all IPs together, against distributed guessing
     private static final long FAILED_LOGIN_WINDOW = TimeUnit.MINUTES.toSeconds(15);
 
-    // user id -> {attempts, start of the window}; only existing accounts, so it cannot grow past the user count
-    private static final Map<Integer, long[]> failedLogins = new ConcurrentHashMap<>();
+    // "userId|ip" and "userId" -> {attempts, start of the window}; only existing accounts
+    private static final Map<String, long[]> failedLogins = new ConcurrentHashMap<>();
 
     /**
      * Login form (POST username, password). Same message for unknown user and wrong password; at most
-     * 5 attempts per account in 15 minutes.
+     * 5 attempts per account and IP in 15 minutes.
      */
     public static void submit(WebConnection webConnection) {
         if (!SessionUtil.isPost(webConnection)) {
@@ -37,7 +38,7 @@ public class AccountController {
 
         String username = webConnection.post().getString("username").trim();
         PlayerDetails details = new PlayerDetails();
-        String error = authenticate(details, username, SessionUtil.getRawPost(webConnection, "password"));
+        String error = authenticate(details, username, SessionUtil.getRawPost(webConnection, "password"), SessionUtil.getIpAddress(webConnection));
 
         if (error != null) {
             loginFailed(webConnection, username, error);
@@ -57,13 +58,15 @@ public class AccountController {
     }
 
     /**
-     * Check a username and password (also used by the housekeeping login). At most 5 attempts per account
-     * in 15 minutes; one message for unknown user and wrong password.
+     * Check a username and password (also used by the housekeeping login). At most 5 attempts per account and
+     * client IP (so others cannot lock a known staff name out) and 50 per account in 15 minutes; one message for
+     * unknown user and wrong password.
      *
      * @param details filled with the user on success
+     * @param ip the client IP (SessionUtil.getIpAddress)
      * @return null on success, else the error message
      */
-    public static String authenticate(PlayerDetails details, String username, String password) {
+    public static String authenticate(PlayerDetails details, String username, String password, String ip) {
         if (username.isEmpty() || username.length() > 255 || password.isEmpty() || password.length() > 256) {
             return "Incorrect username or password";
         }
@@ -77,10 +80,14 @@ public class AccountController {
 
         long now = DateUtil.getCurrentTimeSeconds();
 
-        // reserve the attempt before the (slow) password check, so parallel requests cannot all pass
-        long[] attempts = failedLogins.compute(userId, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] });
+        String key = userId + "|" + ip;
 
-        if (attempts[0] > MAX_FAILED_LOGINS) {
+        if (failedLogins.size() > 10000) {
+            failedLogins.values().removeIf(f -> now - f[1] >= FAILED_LOGIN_WINDOW);
+        }
+
+        // reserve the attempt before the (slow) password check, so parallel requests cannot all pass; | counts both
+        if (countAttempt(key, now) > MAX_FAILED_LOGINS | countAttempt(String.valueOf(userId), now) > MAX_FAILED_LOGINS_PER_ACCOUNT) {
             return "Too many failed attempts, please try again later";
         }
 
@@ -88,8 +95,12 @@ public class AccountController {
             return "Incorrect username or password";
         }
 
-        failedLogins.remove(userId);
+        failedLogins.remove(key);
         return null;
+    }
+
+    private static long countAttempt(String key, long now) {
+        return failedLogins.compute(key, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] })[0];
     }
 
     private static void loginFailed(WebConnection webConnection, String username, String message) {

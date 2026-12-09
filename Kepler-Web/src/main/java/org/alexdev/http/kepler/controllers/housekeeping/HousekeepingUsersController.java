@@ -134,6 +134,9 @@ public class HousekeepingUsersController {
             changes.append("motto: ").append(player.getMotto()).append(" -> ").append(motto).append("; ");
             player.setMotto(motto);
             PlayerDao.saveMotto(player);
+
+            // the game server keeps the motto in memory and would write the old one back on the next looks change
+            RconUtil.sendCommand(RconHeader.REFRESH_LOOKS, Map.of("userId", player.getId()));
         }
 
         String oldEmail = HousekeepingDao.getEmail(player.getId());

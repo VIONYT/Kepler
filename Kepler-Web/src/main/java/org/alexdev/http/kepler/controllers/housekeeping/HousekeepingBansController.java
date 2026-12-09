@@ -8,6 +8,7 @@ import org.alexdev.http.kepler.util.SessionUtil;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.ban.BanType;
 import org.alexdev.kepler.game.player.PlayerDetails;
+import org.alexdev.kepler.game.player.PlayerRank;
 import org.alexdev.kepler.server.rcon.messages.RconHeader;
 import org.alexdev.kepler.util.DateUtil;
 import org.apache.commons.lang3.StringUtils;
@@ -90,22 +91,36 @@ public class HousekeepingBansController {
             return;
         }
 
+        // like the in-game moderation tool: a moderator cannot shorten or replace an existing ban
+        if (target.isBanned() != null && !isAdmin(staff)) {
+            alert(webConnection, "danger", "User is already banned!");
+            return;
+        }
+
+        String ip = "true".equals(post(webConnection, "ip")) ? PlayerDao.getLatestIp(target.getId()) : "-";
+
+        // an IP ban blocks every account whose latest IP it is: never staff of equal or higher rank (or yourself)
+        if (!ip.equals("-") && HousekeepingDao.highestRankOnLatestIp(ip) >= staff.getRank().getRankId()) {
+            alert(webConnection, "danger", "The IP cannot be banned: a user with an equal or higher rank than you uses it");
+            return;
+        }
+
         long bannedUntil = DateUtil.getCurrentTimeSeconds() + TimeUnit.HOURS.toSeconds(hours);
         HousekeepingDao.ban(BanType.USER_ID, String.valueOf(target.getId()), bannedUntil, reason);
         String notes = hours + " hours";
 
-        if ("true".equals(post(webConnection, "ip"))) {
-            String ip = PlayerDao.getLatestIp(target.getId());
-
-            if (!ip.equals("-")) {
-                HousekeepingDao.ban(BanType.IP_ADDRESS, ip, bannedUntil, reason);
-                notes += ", IP " + ip;
-            }
+        if (!ip.equals("-")) {
+            HousekeepingDao.ban(BanType.IP_ADDRESS, ip, bannedUntil, reason);
+            notes += ", IP " + ip;
         }
 
         RconUtil.sendCommand(RconHeader.DISCONNECT_USER, Map.of("userId", target.getId()));
         log(template, "ban_user", target.getId(), reason, notes);
         alert(webConnection, "success", "The user " + target.getName() + " has been banned for " + notes);
+    }
+
+    private static boolean isAdmin(PlayerDetails staff) {
+        return staff.getRank().getRankId() >= PlayerRank.ADMINISTRATOR.getRankId();
     }
 
     /**
@@ -125,8 +140,12 @@ public class HousekeepingBansController {
                 default -> BanType.USER_ID;
             };
             String value = post(webConnection, "value");
+            PlayerDetails staff = ((Access) template.get("hk")).getUser();
+            PlayerDetails target = type == BanType.USER_ID ? PlayerDao.getDetails(NumberUtils.toInt(value, -1)) : null;
 
-            if (HousekeepingDao.unban(type, value)) {
+            if (target != null && target.getRank().getRankId() >= staff.getRank().getRankId()) {
+                alert(webConnection, "danger", "You cannot unban someone that has an equal or higher rank than you");
+            } else if (HousekeepingDao.unban(type, value)) {
                 log(template, "housekeeping", type == BanType.USER_ID ? NumberUtils.toInt(value, -1) : -1, "Removed ban", type + " " + value);
                 alert(webConnection, "success", "The ban was removed");
             } else {
