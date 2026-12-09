@@ -6846,3 +6846,42 @@ CREATE TABLE IF NOT EXISTS `users_tags` (
   KEY `group_id` (`group_id`),
   KEY `tag` (`tag`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.7: Groups ====
+-- Groups are created and managed by the website. The server only reads them and shows the favourite group badge in rooms;
+-- after changes the website sends RCON "refreshgroupperms" (userId), "refreshgroup" (groupId) or "groupdeleted" (groupId).
+CREATE TABLE IF NOT EXISTS `groups_details` (
+  `id` int(10) NOT NULL AUTO_INCREMENT,
+  `name` varchar(45) NOT NULL,
+  `description` mediumtext NOT NULL,
+  `owner_id` int(10) NOT NULL,
+  `room_id` int(10) NOT NULL DEFAULT 0,
+  `badge` mediumtext NOT NULL DEFAULT 'b0503Xs09114s05013s05015',
+  `recommended` int(1) NOT NULL DEFAULT 0,
+  `background` varchar(255) NOT NULL DEFAULT 'bg_colour_08',
+  `views` int(15) NOT NULL DEFAULT 0,
+  `topics` smallint(1) NOT NULL DEFAULT 0,
+  `group_type` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `forum_type` tinyint(1) unsigned NOT NULL DEFAULT 0,
+  `forum_premission` tinyint(1) unsigned NOT NULL DEFAULT 0,
+  `alias` varchar(30) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `alias` (`alias`),
+  KEY `owner_id` (`owner_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- member_rank: 1 = member, 2 = administrator, 3 = owner (the owner needs no row)
+CREATE TABLE IF NOT EXISTS `groups_memberships` (
+  `user_id` int(10) NOT NULL,
+  `group_id` int(10) NOT NULL,
+  `member_rank` enum('3','2','1') NOT NULL DEFAULT '1',
+  `is_pending` tinyint(11) NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`user_id`, `group_id`),
+  KEY `group_id` (`group_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `favourite_group` int(11) NOT NULL DEFAULT 0 AFTER `tutorial_finished`;
+-- Home room of a group, kept for the website (the server uses groups_details.room_id)
+ALTER TABLE `rooms` ADD COLUMN IF NOT EXISTS `group_id` int(11) NOT NULL DEFAULT 0 AFTER `rating`;

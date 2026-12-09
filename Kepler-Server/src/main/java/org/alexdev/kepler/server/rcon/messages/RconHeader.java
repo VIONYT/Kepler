@@ -6,7 +6,10 @@ public enum RconHeader {
     REFRESH_CLUB("refresh_club"),
     REFRESH_HAND("refresh_hand"),
     REFRESH_CREDITS("refresh_credits"),
-    REFRESH_ROOM_BADGES("refreshroombadges");
+    REFRESH_ROOM_BADGES("refreshroombadges"),
+    REFRESH_GROUP_PERMS("refreshgroupperms"),
+    REFRESH_GROUP("refreshgroup"),
+    GROUP_DELETED("groupdeleted");
 
     private final String rawHeader;
 

@@ -46,6 +46,7 @@ public class PlayerDetails {
     private boolean allowFriendRequests;
     private boolean soundEnabled;
     private boolean tutorialFinished;
+    private int favouriteGroupId;
 
     // Timestamps
     private long nextHandout;
@@ -337,6 +338,14 @@ public class PlayerDetails {
 
     public void setTutorialFinished(boolean tutorialFinished) {
         this.tutorialFinished = tutorialFinished;
+    }
+
+    public int getFavouriteGroupId() {
+        return favouriteGroupId;
+    }
+
+    public void setFavouriteGroupId(int favouriteGroupId) {
+        this.favouriteGroupId = favouriteGroupId;
     }
 
     public int getSnowStormPoints() {

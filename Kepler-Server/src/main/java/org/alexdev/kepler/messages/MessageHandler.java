@@ -35,6 +35,8 @@ import org.alexdev.kepler.messages.incoming.register.*;
 import org.alexdev.kepler.messages.incoming.rooms.*;
 import org.alexdev.kepler.messages.incoming.rooms.badges.GETAVAILABLEBADGES;
 import org.alexdev.kepler.messages.incoming.rooms.badges.SETBADGE;
+import org.alexdev.kepler.messages.incoming.rooms.groups.GET_GROUP_BADGES;
+import org.alexdev.kepler.messages.incoming.rooms.groups.GET_GROUP_INFO;
 import org.alexdev.kepler.messages.incoming.rooms.dimmer.MSG_ROOMDIMMER_CHANGE_STATE;
 import org.alexdev.kepler.messages.incoming.rooms.dimmer.MSG_ROOMDIMMER_GET_PRESETS;
 import org.alexdev.kepler.messages.incoming.rooms.dimmer.MSG_ROOMDIMMER_SET_PRESET;
@@ -254,6 +256,8 @@ public class MessageHandler {
     private void registerRoomBadgesPackets() {
         registerEvent(157, new GETAVAILABLEBADGES());
         registerEvent(158, new SETBADGE());
+        registerEvent(230, new GET_GROUP_BADGES());
+        registerEvent(231, new GET_GROUP_INFO());
     }
 
     /**

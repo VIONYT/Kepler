@@ -118,6 +118,39 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                     RoomManager.getInstance().reloadBadges();
                     RoomManager.getInstance().giveBadges();
                     break;
+                case REFRESH_GROUP_PERMS:
+                    // Membership, rank or favourite group of a user changed on the website
+                    online = PlayerManager.getInstance().getPlayerById(Integer.parseInt(message.getValues().get("userId")));
+
+                    if (online != null) {
+                        PlayerDetails newDetails = PlayerDao.getDetails(online.getDetails().getId());
+
+                        if (newDetails != null) {
+                            online.getDetails().setFavouriteGroupId(newDetails.getFavouriteGroupId());
+                        }
+
+                        online.refreshJoinedGroups();
+                        online.sendFavouriteGroup();
+                    }
+
+                    break;
+                case REFRESH_GROUP:
+                case GROUP_DELETED:
+                    int groupId = Integer.parseInt(message.getValues().get("groupId"));
+
+                    for (Player player : PlayerManager.getInstance().getPlayers()) {
+                        if (player.getJoinedGroup(groupId) == null) {
+                            continue;
+                        }
+
+                        player.refreshJoinedGroups();
+
+                        if (player.getDetails().getFavouriteGroupId() == groupId) {
+                            player.sendFavouriteGroup();
+                        }
+                    }
+
+                    break;
             }
         } catch (Exception ex) {
             Log.getErrorLogger().error("[RCON] Error occurred when handling RCON message: ", ex);

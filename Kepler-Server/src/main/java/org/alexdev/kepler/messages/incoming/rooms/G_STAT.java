@@ -7,6 +7,7 @@ import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.room.Room;
 import org.alexdev.kepler.game.room.RoomManager;
 import org.alexdev.kepler.messages.outgoing.games.GAMESTART;
+import org.alexdev.kepler.messages.outgoing.rooms.groups.GROUP_MEMBERSHIP_UPDATE;
 import org.alexdev.kepler.messages.outgoing.rooms.items.DICE_VALUE;
 import org.alexdev.kepler.messages.outgoing.rooms.items.SHOWPROGRAM;
 import org.alexdev.kepler.messages.outgoing.rooms.items.STUFFDATAUPDATE;
@@ -56,6 +57,15 @@ public class G_STAT implements MessageEvent {
         player.send(new USER_STATUSES(room.getEntities()));
         player.getRoomUser().setNeedsUpdate(true);
 
+        // Group badges of the others, the client fetches the badge images with GET_GROUP_BADGES
+        for (Player roomPlayer : room.getEntityManager().getPlayers()) {
+            var groupMember = roomPlayer == player ? null : roomPlayer.getFavouriteGroupMember();
+
+            if (groupMember != null) {
+                player.send(new GROUP_MEMBERSHIP_UPDATE(roomPlayer.getRoomUser().getInstanceId(), groupMember.getGroupId(), groupMember.getMemberRank().getClientRank()));
+            }
+        }
+
         for (Item item : room.getItems()) {
             if (item.getCurrentProgramValue().length() > 0) {
                 player.send(new SHOWPROGRAM(new String[] { item.getCurrentProgram(), item.getCurrentProgramValue() }));
@@ -73,6 +83,10 @@ public class G_STAT implements MessageEvent {
                     player.send(new DICE_VALUE(item.getId(), true, 0));
                 }
             }
+        }
+
+        if (player.getDetails().getFavouriteGroupId() > 0) {
+            player.sendFavouriteGroup();
         }
     }
 }
