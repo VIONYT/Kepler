@@ -30,9 +30,10 @@ public class NewsArticle {
     private final String articleImage;
     private final List<NewsCategory> categories = new ArrayList<>();
     private final boolean published;
+    private final boolean futurePublished;
 
     public NewsArticle(int id, String title, int authorId, String authorOverride, String shortStory, String fullStory, LocalDateTime createdAt,
-                       String topStory, String topStoryOverride, String articleImage, String categoryIds, boolean published) {
+                       String topStory, String topStoryOverride, String articleImage, String categoryIds, boolean published, boolean futurePublished) {
         this.id = id;
         this.title = title == null ? "" : title;
         this.authorId = authorId;
@@ -44,6 +45,7 @@ public class NewsArticle {
         this.topStoryOverride = topStoryOverride == null ? "" : topStoryOverride;
         this.articleImage = articleImage == null ? "" : articleImage;
         this.published = published;
+        this.futurePublished = futurePublished;
 
         if (categoryIds != null && !categoryIds.isEmpty()) {
             for (String categoryId : categoryIds.split(",")) {
@@ -60,7 +62,7 @@ public class NewsArticle {
      * Placeholder when there is no article at all.
      */
     public static NewsArticle noNews() {
-        return new NewsArticle(0, "No news", 0, "Hotel Staff", "", "There is no news.", LocalDateTime.now(), "", "", "", null, true);
+        return new NewsArticle(0, "No news", 0, "Hotel Staff", "", "There is no news.", LocalDateTime.now(), "", "", "", null, true, false);
     }
 
     /**
@@ -143,5 +145,24 @@ public class NewsArticle {
 
     public boolean isPublished() {
         return published;
+    }
+
+    public boolean isFuturePublished() {
+        return futurePublished;
+    }
+
+    public String getAuthorOverride() {
+        return authorOverride;
+    }
+
+    public String getTopStoryOverride() {
+        return topStoryOverride;
+    }
+
+    /**
+     * Publish date for the housekeeping editor (datetime-local input).
+     */
+    public String getDateInput() {
+        return this.createdAt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
     }
 }

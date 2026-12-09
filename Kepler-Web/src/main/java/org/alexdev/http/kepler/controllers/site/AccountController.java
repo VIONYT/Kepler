@@ -36,31 +36,14 @@ public class AccountController {
         }
 
         String username = webConnection.post().getString("username").trim();
-        String password = SessionUtil.getRawPost(webConnection, "password");
-        String throttleKey = username.toLowerCase();
-        long now = DateUtil.getCurrentTimeSeconds();
-
-        long[] failed = failedLogins.get(throttleKey);
-
-        if (failed != null && failed[0] >= MAX_FAILED_LOGINS && now - failed[1] < FAILED_LOGIN_WINDOW) {
-            loginFailed(webConnection, username, "Too many failed attempts, please try again later");
-            return;
-        }
-
         PlayerDetails details = new PlayerDetails();
+        String error = authenticate(details, username, SessionUtil.getRawPost(webConnection, "password"));
 
-        if (username.isEmpty() || username.length() > 255 || password.isEmpty() || password.length() > 256 ||
-                !PlayerDao.login(details, username, password)) {
-            if (failedLogins.size() > 10000) {
-                failedLogins.values().removeIf(f -> now - f[1] >= FAILED_LOGIN_WINDOW);
-            }
-
-            failedLogins.compute(throttleKey, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] });
-            loginFailed(webConnection, username, "Incorrect username or password");
+        if (error != null) {
+            loginFailed(webConnection, username, error);
             return;
         }
 
-        failedLogins.remove(throttleKey);
         var ban = details.isBanned();
 
         if (ban != null) {
@@ -70,6 +53,37 @@ public class AccountController {
 
         SessionUtil.login(webConnection, details.getId());
         webConnection.redirect("/me");
+    }
+
+    /**
+     * Check a username and password (also used by the housekeeping login). At most 5 failed attempts per username
+     * in 15 minutes; one message for unknown user and wrong password.
+     *
+     * @param details filled with the user on success
+     * @return null on success, else the error message
+     */
+    public static String authenticate(PlayerDetails details, String username, String password) {
+        String throttleKey = username.toLowerCase();
+        long now = DateUtil.getCurrentTimeSeconds();
+
+        long[] failed = failedLogins.get(throttleKey);
+
+        if (failed != null && failed[0] >= MAX_FAILED_LOGINS && now - failed[1] < FAILED_LOGIN_WINDOW) {
+            return "Too many failed attempts, please try again later";
+        }
+
+        if (username.isEmpty() || username.length() > 255 || password.isEmpty() || password.length() > 256 ||
+                !PlayerDao.login(details, username, password)) {
+            if (failedLogins.size() > 10000) {
+                failedLogins.values().removeIf(f -> now - f[1] >= FAILED_LOGIN_WINDOW);
+            }
+
+            failedLogins.compute(throttleKey, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] });
+            return "Incorrect username or password";
+        }
+
+        failedLogins.remove(throttleKey);
+        return null;
     }
 
     private static void loginFailed(WebConnection webConnection, String username, String message) {

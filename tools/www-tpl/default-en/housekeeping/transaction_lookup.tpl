@@ -1,31 +1,45 @@
 {% include "housekeeping/base/header.tpl" %}
-  <body>
-    {% set searchTransactionsActive = " active " %}
-	{% include "housekeeping/base/navigation.tpl" %}
-     <h1 class="mt-4">Transaction Lookup</h1>
-		{% include "housekeeping/base/alert.tpl" %}
-		<p>Lookup transaction by a specific user, either enter their user ID or username. Will display all transaction in the past month.</p>
-		<form class="table-responsive col-md-4" method="post">
-			<div class="form-group">
-				<label for="searchQuery">Player name or ID</label>
-				<input type="text" name="searchQuery" class="form-control" id="searchQuery" placeholder="Looking for...">
-			</div>
-			<button type="submit" class="btn btn-primary">Perform Search</button>
-		</form>
-		<br>
-		{% include "housekeeping/transaction/search_results.tpl" %}
-      </div>
+<p>Transactions of a user in the past month (enter the username or user ID), or every transaction of an item.</p>
+<div class="row">
+  <form class="col-md-4" method="get" action="{{ hkPath }}/transaction/lookup">
+    <div class="form-group">
+      <label>Username or user ID</label>
+      <input type="text" name="query" class="form-control" value="{{ query }}" required>
     </div>
-  </div>
-  <script src="https://code.jquery.com/jquery-3.1.1.slim.min.js"></script>
-  <script src="https://blackrockdigital.github.io/startbootstrap-simple-sidebar/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script>
-    $("#menu-toggle").click(function(e) {
-      e.preventDefault();
-      $("#wrapper").toggleClass("toggled");
-    });
-  </script>
-</body>
-</html>
-
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+  <form class="col-md-4" method="get" action="{{ hkPath }}/transaction/track_item">
+    <div class="form-group">
+      <label>Item ID</label>
+      <input type="number" name="id" class="form-control" value="{{ itemId }}" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Track item</button>
+  </form>
+</div>
+{% if notFound %}<div class="alert alert-warning mt-3">The user does not exist.</div>{% endif %}
+{% if transactions is not null %}
+<h2 class="mt-4">{% if player is not null %}Transactions of {{ player.name }}{% else %}Transactions of item {{ itemId }}{% endif %}</h2>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr>{% if player is null %}<th>User</th>{% endif %}<th>Item IDs</th><th>Catalogue ID</th><th>Description</th><th>Credits</th><th>Amount</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for transaction in transactions %}
+      <tr>
+        {% if player is null %}<td>{{ transaction.username }}</td>{% endif %}
+        <td>{{ transaction.itemId }}</td>
+        <td>{{ transaction.catalogueId }}</td>
+        <td>{{ transaction.description }}</td>
+        <td>{{ transaction.credits }}</td>
+        <td>{{ transaction.amount }}</td>
+        <td>{{ transaction.createdAt }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">No transactions found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 {% include "housekeeping/base/footer.tpl" %}

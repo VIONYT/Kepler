@@ -10,7 +10,8 @@ public enum RconHeader {
     REFRESH_GROUP_PERMS("refreshgroupperms"),
     REFRESH_GROUP("refreshgroup"),
     GROUP_DELETED("groupdeleted"),
-    REFRESH_ADS("refreshads");
+    REFRESH_ADS("refreshads"),
+    DISCONNECT_USER("disconnect_user");
 
     private final String rawHeader;
 

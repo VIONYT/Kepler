@@ -4,6 +4,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import org.alexdev.kepler.Kepler;
 import org.alexdev.kepler.dao.mysql.CurrencyDao;
+import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.ads.AdManager;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.Player;
@@ -11,6 +12,7 @@ import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.game.player.PlayerManager;
 import org.alexdev.kepler.game.room.RoomManager;
 import org.alexdev.kepler.log.Log;
+import org.alexdev.kepler.messages.outgoing.moderation.USER_BANNED;
 import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.outgoing.user.currencies.CREDIT_BALANCE;
 import org.alexdev.kepler.server.rcon.messages.RconMessage;
@@ -18,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
     final private static Logger log = LoggerFactory.getLogger(RconConnectionHandler.class);
@@ -112,6 +115,22 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                     if (online != null) {
                         online.getDetails().setCredits(CurrencyDao.getCredits(online.getDetails().getId()));
                         online.send(new CREDIT_BALANCE(online.getDetails()));
+                    }
+
+                    break;
+                case DISCONNECT_USER:
+                    // Website (housekeeping) banned the user or changed their rank: log them out of the hotel
+                    online = PlayerManager.getInstance().getPlayerById(Integer.parseInt(message.getValues().get("userId")));
+
+                    if (online != null) {
+                        var ban = online.getDetails().isBanned();
+
+                        if (ban != null) {
+                            online.send(new USER_BANNED(ban.getKey()));
+                            GameScheduler.getInstance().getService().schedule(online::kickFromServer, 1, TimeUnit.SECONDS);
+                        } else {
+                            online.kickFromServer();
+                        }
                     }
 
                     break;

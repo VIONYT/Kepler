@@ -1,88 +1,52 @@
 {% include "housekeeping/base/header.tpl" %}
-  <body>
-    {% set bansActive = " active" %}
-	{% include "housekeeping/base/navigation.tpl" %}
-     <h1 class="mt-4">View and manage bans</h1>
-		{% include "housekeeping/base/alert.tpl" %}
-		<p>Manage all currently active bans on the hotel</p>
-			<div style="margin:10px">
-			{% if nextBans|length > 0 %}
-				{% set ourNextPage = page + 1 %}
-				<a href="{{ site.sitePath }}/{{ site.housekeepingPath }}/bans?page={{ ourNextPage }}&sort={{ sortBy }}"><button type="button" class="btn btn-info">Next Page</button></a>
-			{% endif %}
-			{% if previousBans|length > 0 %}
-				{% set ourNextPage = page - 1 %}
-				<a href="{{ site.sitePath }}/{{ site.housekeepingPath }}/bans?page={{ ourNextPage }}&sort={{ sortBy }}"><button type="button" class="btn btn-warning">Go back</button></a>
-			{% endif %}
-			</div>
-		  <div class="table-responsive">
-		    <form method="post">
-            <table class="table table-striped">
-              <thead>
-                <tr>
-				  <th>Type</th>
-				  <th>Value</th>
-				  <th>Message</th>
-				  <th><a href="{{ site.sitePath }}/{{ site.housekeepingPath }}/bans?page={{ page }}&sort=banned_until">Banned Util</a></th>
-				  <th><a href="{{ site.sitePath }}/{{ site.housekeepingPath }}/bans?page={{ page }}&sort=banned_at">Banned At</a></th>
-				  <th>Banned By</th>
-                </tr>
-              </thead>
-              <tbody>
-			      {% for ban in bans %}
-				  <tr>
-				  <td>
-						{% if (ban.getBanType().name() == 'MACHINE_ID') %}
-						Machine
-						{% endif %}
-						{% if (ban.getBanType().name() == 'USER_ID') %}
-						User
-						{% endif %}
-				  </td>
-				  <td>
-						{% if (ban.getBanType().name() == 'MACHINE_ID') %}
-							{% set bannedName = ban.getName() %}
-							{{ ban.getValue() }}
-							{% if bannedName != "" %}
-								&nbsp;-&nbsp;{{ bannedName }}	
-							{% endif %}
-						{% endif %}
-						{% if (ban.getBanType().name() == 'USER_ID') %}
-						{% set bannedName = ban.getName() %}
-							{% if bannedName != "" %}
-								{{ bannedName }}	
-							{% endif %}
-						{% endif %}
-				  </td>
-				  <td>
-						{{ ban.getMessage() }}
-				  </td>
-				  <td>
-						{{ ban.getBannedUtil() }}
-				  </td>
-				  <td>
-						{{ ban.getBannedAt() }}
-				  </td>
-				  <td>
-						{{ ban.getBannedBy() }}
-				  </td>
-				  </tr>
-                  {% endfor %}
-              </tbody>
-            </table>
-		</form>
-      </div>
-    </div>
+<h2>Ban a user</h2>
+<form class="col-md-6" method="post" action="{{ hkPath }}/bans/ban">
+  <input type="hidden" name="csrf" value="{{ csrfToken }}">
+  <div class="form-group">
+    <label>Username</label>
+    <input type="text" name="username" class="form-control" value="{{ username }}" required>
   </div>
-  <script src="https://code.jquery.com/jquery-3.1.1.slim.min.js"></script>
-  <script src="https://blackrockdigital.github.io/startbootstrap-simple-sidebar/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script>
-    $("#menu-toggle").click(function(e) {
-      e.preventDefault();
-      $("#wrapper").toggleClass("toggled");
-    });
-  </script>
-</body>
-</html>
-
+  <div class="form-group">
+    <label>Length in hours (max. 100000)</label>
+    <input type="number" name="hours" class="form-control" min="1" max="100000" value="24" required>
+  </div>
+  <div class="form-group">
+    <label>Reason (shown to the user)</label>
+    <input type="text" name="reason" class="form-control" maxlength="255" required>
+  </div>
+  <div class="form-group">
+    <label><input type="checkbox" name="ip" value="true"> Also ban the last IP address of the user</label>
+  </div>
+  <button type="submit" class="btn btn-danger">Ban</button>
+</form>
+<h2 class="mt-4">Active bans</h2>
+<div style="margin:10px">
+  {% if hasNext %}<a class="btn btn-info" href="{{ hkPath }}/bans?page={{ page + 1 }}">Next page</a>{% endif %}
+  {% if page > 0 %}<a class="btn btn-warning" href="{{ hkPath }}/bans?page={{ page - 1 }}">Go back</a>{% endif %}
+</div>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead><tr><th>Type</th><th>Value</th><th>Reason</th><th>Banned until</th><th></th></tr></thead>
+    <tbody>
+      {% for ban in bans %}
+      <tr>
+        <td>{{ ban.type }}</td>
+        <td>{{ ban.value }}{% if ban.username is not null %} - {{ ban.username }}{% endif %}</td>
+        <td>{{ ban.message }}</td>
+        <td>{{ ban.bannedUntil }}</td>
+        <td>
+          <form method="post" action="{{ hkPath }}/bans/unban" onsubmit="return confirm('Remove this ban?');">
+            <input type="hidden" name="csrf" value="{{ csrfToken }}">
+            <input type="hidden" name="type" value="{{ ban.type }}">
+            <input type="hidden" name="value" value="{{ ban.value }}">
+            <button type="submit" class="btn btn-warning btn-sm">Unban</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">There are no active bans.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% include "housekeeping/base/footer.tpl" %}

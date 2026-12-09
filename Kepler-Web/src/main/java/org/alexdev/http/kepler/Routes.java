@@ -2,6 +2,7 @@ package org.alexdev.http.kepler;
 
 import org.alexdev.duckhttpd.routes.RouteManager;
 import org.alexdev.http.kepler.controllers.BaseController;
+import org.alexdev.http.kepler.controllers.housekeeping.*;
 import org.alexdev.http.kepler.controllers.groups.DiscussionController;
 import org.alexdev.http.kepler.controllers.groups.GroupController;
 import org.alexdev.http.kepler.controllers.groups.GroupEditController;
@@ -148,6 +149,32 @@ public class Routes {
         RouteManager.addRoute("/discussions/actions/updatepost", DiscussionController::updatePost);
         RouteManager.addRoute("/discussions/actions/deletepost", DiscussionController::deletePost);
         RouteManager.addRoute("/discussions/actions/savepost", DiscussionController::savePost);
+
+        // Housekeeping (staff pages); every handler checks login, rank, permission and the CSRF token itself
+        String hk = "/" + HOUSEKEEPING_PATH;
+        RouteManager.addRoute(new String[] { hk, hk + "/" }, HousekeepingController::dashboard);
+        RouteManager.addRoute(hk + "/login", HousekeepingController::login);
+        RouteManager.addRoute(hk + "/logout", HousekeepingController::logout);
+        RouteManager.addRoute(hk + "/articles", HousekeepingNewsController::articles);
+        RouteManager.addRoute(hk + "/articles/create", HousekeepingNewsController::create);
+        RouteManager.addRoute(hk + "/articles/edit", HousekeepingNewsController::edit);
+        RouteManager.addRoute(hk + "/articles/delete", HousekeepingNewsController::delete);
+        RouteManager.addRoute(hk + "/articles/preview", HousekeepingNewsController::preview);
+        RouteManager.addRoute(hk + "/users/search", HousekeepingUsersController::search);
+        RouteManager.addRoute(hk + "/users/edit", HousekeepingUsersController::edit);
+        RouteManager.addRoute(hk + "/bans", HousekeepingBansController::bans);
+        RouteManager.addRoute(hk + "/bans/ban", HousekeepingBansController::ban);
+        RouteManager.addRoute(hk + "/bans/unban", HousekeepingBansController::unban);
+        RouteManager.addRoute(hk + "/room_ads", HousekeepingAdsController::roomAds);
+        RouteManager.addRoute(hk + "/room_ads/create", HousekeepingAdsController::create);
+        RouteManager.addRoute(hk + "/room_ads/save", HousekeepingAdsController::save);
+        RouteManager.addRoute(hk + "/room_ads/delete", HousekeepingAdsController::delete);
+        RouteManager.addRoute(hk + "/room_badges", HousekeepingRoomBadgesController::badges);
+        RouteManager.addRoute(hk + "/room_badges/create", HousekeepingRoomBadgesController::create);
+        RouteManager.addRoute(hk + "/room_badges/delete", HousekeepingRoomBadgesController::delete);
+        RouteManager.addRoute(hk + "/transaction/lookup", HousekeepingTransactionsController::search);
+        RouteManager.addRoute(hk + "/transaction/track_item", HousekeepingTransactionsController::trackItem);
+        RouteManager.addRoute(hk + "/configurations", HousekeepingConfigController::configurations);
 
         // Client
         RouteManager.addRoute("/client", ClientController::client);

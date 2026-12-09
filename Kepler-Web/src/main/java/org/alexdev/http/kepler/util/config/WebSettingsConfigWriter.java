@@ -40,6 +40,9 @@ public class WebSettingsConfigWriter implements ConfigWriter {
         config.put("group.purchase.cost", "20");
         config.put("discussions.per.page", "10");
         config.put("discussions.replies.per.page", "10");
+
+        // Housekeeping (/allseeingeye/hk): minimum rank to log in (6 = moderator)
+        config.put("housekeeping.min.rank", "6");
         return config;
     }
 

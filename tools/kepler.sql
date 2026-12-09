@@ -8784,3 +8784,8 @@ CREATE TABLE IF NOT EXISTS `cms_recommended` (
   `is_staff_pick` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`type`, `recommended_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.8: Housekeeping ====
+-- Kepler-Web housekeeping (/allseeingeye/hk) logs its actions into the existing moderation audit log: bans as
+-- 'ban_user', everything else (login, news, user edits, credits, room ads/badges, settings) as 'housekeeping'.
+ALTER TABLE `housekeeping_audit_log` MODIFY `action` enum('alert_user','kick_user','ban_user','room_alert','room_kick','housekeeping') NOT NULL;

@@ -1,53 +1,46 @@
 {% include "housekeeping/base/header.tpl" %}
-  <body>
-	{% include "housekeeping/base/navigation.tpl" %}
-     <h1 class="mt-4">Edit User</h1>
-		{% include "housekeeping/base/alert.tpl" %}
-		<p>Here you can edit user details.</p>
-		{% autoescape 'html' %}
-		<form class="table-responsive col-md-4" method="post">
-			<div class="form-group">
-				<label>Username:</label>
-				<input type="text" class="form-control" id="text" name="username"  value="{{ playerUsername }}">
-			</div>
-			<div class="form-group">
-				<label for="pwd">Email:</label>
-				<input type="email" class="form-control" name="email" value="{{ playerEmail }}">
-			</div>
-			<div class="form-group">
-				<label for="pwd">Look/figure:</label>
-				<input type="text" class="form-control" name="figure" value="{{ playerFigure }}">
-			</div>
-			<div class="form-group">
-				<label for="pwd">Motto:</label>
-				<input type="text" class="form-control" name="motto" value="{{ playerMotto }}">
-			</div>
-			<div class="form-group">
-				<label for="pwd">Credits:</label>
-				<input type="text" class="form-control" name="credits" value="{{ playerCredits }}">
-			</div>
-			<div class="form-group">
-				<label for="pwd">Pixels:</label>
-				<input type="text" class="form-control" name="pixels" value="{{ playerPixels }}">
-			</div>
-			<div class="form-group"> 
-				<input type="hidden" id="text" name="id" value="{{ playerId }}">
-				<button type="submit" class="btn btn-info">Save Details</button>
-			</div>
-		</form>
-		{% endautoescape %}
-      </div>
+<h2>{{ player.name }} <small>(ID {{ player.id }}, rank {{ player.rank.rankId }}, {{ player.credits }} credits)</small></h2>
+<p>
+  {% if hk.can('transactions') %}<a href="{{ hkPath }}/transaction/lookup?query={{ player.id }}">Transactions</a> -{% endif %}
+  {% if hk.can('bans') %}<a href="{{ hkPath }}/bans?username={{ player.name | urlencode }}">Ban this user</a> -{% endif %}
+  <a href="{{ site.sitePath }}/home/{{ player.id }}/id">Habbo home</a>
+</p>
+{% if not editable %}
+<div class="alert alert-warning">You cannot edit someone that has an equal or higher rank than you.</div>
+{% else %}
+<div class="row">
+  <form class="col-md-5" method="post" action="{{ hkPath }}/users/edit">
+    <input type="hidden" name="csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="id" value="{{ player.id }}">
+    <input type="hidden" name="action" value="save">
+    <div class="form-group">
+      <label>Motto</label>
+      <input type="text" name="motto" class="form-control" maxlength="100" value="{{ player.motto }}">
     </div>
-  </div>
-  <script src="https://code.jquery.com/jquery-3.1.1.slim.min.js"></script>
-  <script src="https://blackrockdigital.github.io/startbootstrap-simple-sidebar/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script>
-    $("#menu-toggle").click(function(e) {
-      e.preventDefault();
-      $("#wrapper").toggleClass("toggled");
-    });
-  </script>
-</body>
-</html>
-
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" name="email" class="form-control" value="{{ email }}" required>
+    </div>
+    <div class="form-group">
+      <label>Rank (an online user is logged out of the hotel when it changes)</label>
+      <select name="rank" class="form-control">
+        {% for rank in ranks %}
+        <option value="{{ rank.rankId }}"{% if rank.rankId == player.rank.rankId %} selected{% endif %}>{{ rank.rankId }} - {{ rank.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-info">Save User</button>
+  </form>
+  <form class="col-md-4" method="post" action="{{ hkPath }}/users/edit">
+    <input type="hidden" name="csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="id" value="{{ player.id }}">
+    <input type="hidden" name="action" value="credits">
+    <div class="form-group">
+      <label>Give credits (negative takes credits away)</label>
+      <input type="number" name="amount" class="form-control" min="-1000000" max="1000000" required>
+    </div>
+    <button type="submit" class="btn btn-success">Change Credits</button>
+  </form>
+</div>
+{% endif %}
 {% include "housekeeping/base/footer.tpl" %}

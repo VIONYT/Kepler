@@ -1,8 +1,3 @@
 {% if alert.hasAlert %}
-
-<div class="alert alert-{{ alert.colour }}">
-  {{ alert.message }}
-</div>
-
-
+<div class="alert alert-{{ alertColour | default('info') }}">{{ alert.message }}</div>
 {% endif %}

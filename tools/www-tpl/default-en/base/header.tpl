@@ -123,6 +123,9 @@
 				<a href="{{ site.sitePath }}/articles">News</a>			<span></span>
 			</li>
 			{% endif %}
+			{% if playerDetails.getRank().getRankId() >= gameConfig.getInteger("housekeeping.min.rank") %}
+			<li id="tab-register-now"><a href="{{ site.sitePath }}/{{ site.housekeepingPath }}">Housekeeping</a><span></span></li>
+			{% endif %}
 			
 			
 		</ul>
