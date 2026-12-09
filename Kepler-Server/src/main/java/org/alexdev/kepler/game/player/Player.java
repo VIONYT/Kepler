@@ -141,6 +141,12 @@ public class Player extends Entity {
         StringBuilder accountAlerts = new StringBuilder();
 
         for (AccountAlert accountAlert : AlertsDao.getPendingAlerts(this.details.getId())) {
+            // cms_alerts.message is nullable; don't show "null" or an empty box
+            if (accountAlert.getMessage() == null || accountAlert.getMessage().isBlank()) {
+                AlertsDao.disableAlert(accountAlert.getId());
+                continue;
+            }
+
             if (!accountAlerts.isEmpty()) {
                 accountAlerts.append("<br><br>");
             }
