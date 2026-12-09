@@ -108,6 +108,10 @@ public class MinimailMessage {
         return message;
     }
 
+    public LocalDateTime getDateSent() {
+        return dateSent;
+    }
+
     public int getConversationId() {
         return conversationId;
     }

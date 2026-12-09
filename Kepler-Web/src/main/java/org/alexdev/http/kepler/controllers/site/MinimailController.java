@@ -23,6 +23,7 @@ public class MinimailController {
     public static final int MAX_RECIPIENTS = 50;
     public static final int MAX_SUBJECT_LENGTH = 100;
     public static final int MAX_BODY_LENGTH = 4096;
+    public static final int MAX_SENT_PER_HOUR = 100;
 
     private static final String LABEL = "minimailLabel";
 
@@ -152,6 +153,14 @@ public class MinimailController {
             return;
         }
 
+        // flood limit: every recipient counts (deleting does not give the quota back)
+        int quota = MAX_SENT_PER_HOUR - MinimailDao.countSentLastHour(user.getId());
+
+        if (quota <= 0) {
+            renderMessages(webConnection, user, "You have sent too many messages. Please wait a while.");
+            return;
+        }
+
         var friends = MessengerDao.getFriends(user.getId()).keySet();
         int sent = 0;
 
@@ -174,6 +183,11 @@ public class MinimailController {
                 return;
             }
 
+            if (recipients.size() > quota) {
+                renderMessages(webConnection, user, "You have sent too many messages. Please wait a while.");
+                return;
+            }
+
             for (int toId : recipients) {
                 if (friends.contains(toId) && MinimailDao.send(user.getId(), toId, subject, body, 0)) {
                     sent++;
@@ -189,7 +203,7 @@ public class MinimailController {
                 String replySubject = original.getSubject().startsWith("Re: ") ? original.getSubject() : "Re: " + original.getSubject();
 
                 if (friends.contains(toId) && MinimailDao.send(user.getId(), toId, limit(replySubject, MAX_SUBJECT_LENGTH), body, conversationId)) {
-                    MinimailDao.setConversation(original.getId(), user.getId(), conversationId);
+                    MinimailDao.setConversation(original, user.getId(), conversationId);
                     sent++;
                 }
             }
@@ -199,7 +213,7 @@ public class MinimailController {
     }
 
     /**
-     * GET/POST messageId: show one message of the user and mark it read.
+     * GET/POST messageId: show one message of the user; only POST (minimail.js) marks it read.
      */
     public static void loadMessage(WebConnection webConnection) {
         PlayerDetails user = getUser(webConnection);
@@ -215,7 +229,7 @@ public class MinimailController {
             return;
         }
 
-        if (!message.isRead() && message.getToId() == user.getId()) {
+        if (SessionUtil.isPost(webConnection) && !message.isRead() && message.getToId() == user.getId()) {
             MinimailDao.setRead(message.getId(), user.getId());
         }
 

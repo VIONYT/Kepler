@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -207,10 +208,74 @@ public class MinimailDao {
     }
 
     /**
-     * Start a conversation on the user's copy (when it gets its first reply).
+     * Start a conversation (when a message gets its first reply): the replier's copy and the other party's twin copy.
+     * The twin comes from the same INSERT in {@link #send}, so it has the same sender, recipient, text and date.
+     * Only conversation_id of this pair's rows changes, nothing is read back.
+     *
+     * @param original the replier's copy
+     * @param userId the replier (owner of original)
+     * @param conversationId the conversation
      */
-    public static void setConversation(int messageId, int userId, int conversationId) {
-        update("UPDATE cms_minimail SET conversation_id = ? WHERE id = ? AND target_id = ?", conversationId, messageId, userId);
+    public static void setConversation(MinimailMessage original, int userId, int conversationId) {
+        int otherId = original.getSenderId() == userId ? original.getToId() : original.getSenderId();
+
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("UPDATE cms_minimail SET conversation_id = ? " +
+                    "WHERE sender_id = ? AND to_id = ? AND subject = ? AND message = ? AND date_sent = ? " +
+                    "AND (conversation_id = 0 OR id = ?) AND ((id = ? AND target_id = ?) OR target_id = ?)", sqlConnection);
+            preparedStatement.setInt(1, conversationId);
+            preparedStatement.setInt(2, original.getSenderId());
+            preparedStatement.setInt(3, original.getToId());
+            preparedStatement.setString(4, original.getSubject());
+            preparedStatement.setString(5, original.getMessage());
+            preparedStatement.setTimestamp(6, Timestamp.valueOf(original.getDateSent()));
+            preparedStatement.setInt(7, original.getId());
+            preparedStatement.setInt(8, original.getId());
+            preparedStatement.setInt(9, userId);
+            preparedStatement.setInt(10, otherId);
+            preparedStatement.executeUpdate();
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+    }
+
+    /**
+     * Number of message copies the user sent (own "Sent" copies, also trashed/deleted ones) in the last hour.
+     */
+    public static int countSentLastHour(int userId) {
+        int count = 0;
+
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("SELECT COUNT(*) FROM cms_minimail " +
+                    "WHERE target_id = ? AND sender_id = ? AND date_sent > NOW() - INTERVAL 1 HOUR", sqlConnection);
+            preparedStatement.setInt(1, userId);
+            preparedStatement.setInt(2, userId);
+            resultSet = preparedStatement.executeQuery();
+
+            if (resultSet.next()) {
+                count = resultSet.getInt(1);
+            }
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(resultSet);
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+
+        return count;
     }
 
     /**
