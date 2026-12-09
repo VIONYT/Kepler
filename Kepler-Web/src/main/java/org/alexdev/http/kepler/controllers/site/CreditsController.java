@@ -214,9 +214,10 @@ public class CreditsController {
         int days = choice.getValue();
         var template = webConnection.template("habblet/habboClubSubscribe");
 
-        // shortcut: an online user who buys Club in the hotel at the same moment can overwrite this extension (the game
-        // server saves its cached club_expiration), the window is the RCON delay
-        if (AccountDao.buyClub(user.getId(), credits, TimeUnit.DAYS.toSeconds(days))) {
+        // not while in the hotel (AccountDao.NOT_IN_HOTEL): the game server caches credits and club_expiration
+        if (AccountDao.isInHotel(user.getId())) {
+            template.set("subscribeMsg", "Please leave the hotel to buy " + GameConfiguration.getInstance().getString("site.name") + " Club here.");
+        } else if (AccountDao.buyClub(user.getId(), credits, TimeUnit.DAYS.toSeconds(days))) {
             TransactionDao.createTransaction(user.getId(), "0", "0", 1, "Habbo Club: " + days + " days", credits, 0, true);
             RconUtil.sendCommand(RconHeader.REFRESH_CLUB, Map.of("userId", user.getId()));
             template.set("subscribeMsg", "Congratulations! You have successfully subscribed to " + GameConfiguration.getInstance().getString("site.name") + " Club.");

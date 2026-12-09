@@ -56,14 +56,14 @@ public class WidgetHabbletController {
     }
 
     /**
-     * anAccountId: info box of a user in the friends widget (hidden profiles are not shown).
+     * anAccountId: info box of a user in the friends widget (hidden homes are not shown, HomeUtil.isHomeVisible).
      */
     public static void avatarInfo(WebConnection webConnection) {
         PlayerDetails viewer = HomeUtil.getViewer(webConnection);
         PlayerDetails avatar = PlayerDao.getDetails(HomeUtil.intParam(webConnection, "anAccountId"));
         HomeProfile profile = avatar == null ? null : HomesDao.getProfile(avatar.getId());
 
-        if (profile == null || (!profile.visible() && !HomeUtil.isStaff(viewer))) {
+        if (!HomeUtil.isHomeVisible(avatar, profile, viewer)) {
             webConnection.send("");
             return;
         }

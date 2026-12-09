@@ -54,10 +54,12 @@ public class GroupsDao {
             sqlConnection = Storage.getStorage().getConnection();
             sqlConnection.setAutoCommit(false);
 
-            preparedStatement = Storage.getStorage().prepare("UPDATE users SET credits = credits - ? WHERE id = ? AND credits >= ?", sqlConnection);
+            preparedStatement = Storage.getStorage().prepare("UPDATE users SET credits = credits - ? WHERE id = ? AND credits >= ? AND (? = 0 OR " +
+                    AccountDao.NOT_IN_HOTEL + ")", sqlConnection);
             preparedStatement.setInt(1, cost);
             preparedStatement.setInt(2, userId);
             preparedStatement.setInt(3, cost);
+            preparedStatement.setInt(4, cost);
 
             if (preparedStatement.executeUpdate() == 0) {
                 sqlConnection.rollback();

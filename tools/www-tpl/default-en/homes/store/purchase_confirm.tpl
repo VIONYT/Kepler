@@ -4,7 +4,17 @@
 	</div>
 </div>
 
-{% if noCredits %}
+{% if inHotel %}
+<p>
+Please leave the hotel to shop in the web store.</p>
+
+<div class="clear"></div>
+{% elseif owned %}
+<p>
+You already have this item.</p>
+
+<div class="clear"></div>
+{% elseif noCredits %}
 <p>
 You do not have enough credits to purchase this</p>
 

@@ -37,7 +37,22 @@ public class AccountDao {
     }
 
     /**
-     * Buy Habbo Club days: credits are taken only if the user still has enough (one statement, no negative balance).
+     * SQL condition on users: the web may only take credits while the user is not in the hotel. The game server checks
+     * its cached balance before a purchase and learns about web changes only later (async RCON refresh_credits), so a
+     * web purchase while online would let the same credits be spent twice.
+     */
+    public static final String NOT_IN_HOTEL = "is_online = 0";
+
+    /**
+     * Whether the user is logged in to the hotel (users.is_online).
+     */
+    public static boolean isInHotel(int userId) {
+        return !HousekeepingDao.rows("SELECT 1 FROM users WHERE id = ? AND is_online = 1", userId).isEmpty();
+    }
+
+    /**
+     * Buy Habbo Club days: credits are taken only if the user still has enough and is not in the hotel (one statement,
+     * no negative balance, see {@link #NOT_IN_HOTEL}).
      * The expiry is extended like the game server's ClubSubscription.subscribeClub; club_subscribed (first
      * subscription) stays 0 for new members, so the game server offers the club_sofa gift at the next login.
      *
@@ -45,7 +60,7 @@ public class AccountDao {
      */
     public static boolean buyClub(int userId, int credits, long seconds) {
         return HousekeepingDao.update("UPDATE users SET credits = credits - ?, club_expiration = " +
-                "IF(club_expiration > UNIX_TIMESTAMP(), club_expiration, UNIX_TIMESTAMP() + 1) + ? WHERE id = ? AND credits >= ?",
+                "IF(club_expiration > UNIX_TIMESTAMP(), club_expiration, UNIX_TIMESTAMP() + 1) + ? WHERE id = ? AND credits >= ? AND " + NOT_IN_HOTEL,
                 credits, seconds, userId, credits) == 1;
     }
 

@@ -1,6 +1,7 @@
 package org.alexdev.http.kepler.controllers.homes;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.dao.AccountDao;
 import org.alexdev.http.kepler.dao.StoreDao;
 import org.alexdev.http.kepler.game.stickers.StickerCategory;
 import org.alexdev.http.kepler.game.stickers.StickerManager;
@@ -100,7 +101,8 @@ public class StoreController {
     }
 
     /**
-     * productId: the purchase confirmation (or "not enough credits").
+     * productId: the purchase confirmation (or why it cannot be bought: not enough credits, in the hotel, free product
+     * already owned; StoreDao.purchase enforces the same rules).
      */
     public static void purchaseConfirm(WebConnection webConnection) {
         PlayerDetails user = HomeUtil.getUser(webConnection);
@@ -119,6 +121,8 @@ public class StoreController {
         var template = webConnection.template("homes/store/purchase_confirm");
         template.set("product", product);
         template.set("noCredits", user.getCredits() < product.getPrice());
+        template.set("inHotel", product.getPrice() > 0 && AccountDao.isInHotel(user.getId()));
+        template.set("owned", product.getPrice() == 0 && StoreDao.owns(user.getId(), product.getId()));
         template.render();
     }
 
@@ -141,8 +145,9 @@ public class StoreController {
     }
 
     /**
-     * POST selectedId: buy a product. The credits are taken in the database (StoreDao.purchase), logged in
-     * users_transactions and the game client is told the new balance (RCON refresh_credits).
+     * POST selectedId: buy a product. The credits are taken in the database (StoreDao.purchase: not while in the hotel,
+     * free products once), logged in users_transactions and the game server reloads the balance (RCON refresh_credits,
+     * in case the user logged in meanwhile).
      */
     private static void purchase(WebConnection webConnection, StickerType type) {
         PlayerDetails user = HomeUtil.getPostUser(webConnection);

@@ -1,6 +1,7 @@
 package org.alexdev.http.kepler.controllers.groups;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.dao.AccountDao;
 import org.alexdev.http.kepler.dao.GroupsDao;
 import org.alexdev.http.kepler.game.groups.CmsGroup;
 import org.alexdev.http.kepler.game.stickers.StickerManager;
@@ -50,8 +51,10 @@ public class GroupHabbletController {
             return;
         }
 
-        var template = webConnection.template(user.getCredits() < getCost() ? "groups/habblet/purchase_result_error" : "groups/habblet/group_create_form");
+        boolean inHotel = getCost() > 0 && AccountDao.isInHotel(user.getId());
+        var template = webConnection.template(inHotel || user.getCredits() < getCost() ? "groups/habblet/purchase_result_error" : "groups/habblet/group_create_form");
         template.set("groupCost", getCost());
+        template.set("inHotel", inHotel);
         template.render();
     }
 
@@ -106,7 +109,9 @@ public class GroupHabbletController {
                 ? 0 : GroupsDao.purchase(user.getId(), cost, name, description, widgets);
 
         if (groupId == 0) {
-            webConnection.template("groups/habblet/purchase_result_error").render();
+            var template = webConnection.template("groups/habblet/purchase_result_error");
+            template.set("inHotel", cost > 0 && AccountDao.isInHotel(user.getId()));
+            template.render();
             return;
         }
 

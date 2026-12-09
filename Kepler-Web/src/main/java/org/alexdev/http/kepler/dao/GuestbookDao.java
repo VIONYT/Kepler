@@ -23,9 +23,10 @@ public class GuestbookDao {
             "INNER JOIN users u ON u.id = e.user_id WHERE ";
 
     /**
-     * Add an entry.
+     * Add an entry, unless the user posted to the same guestbook in the last 10 seconds or 20 times in the last day
+     * (flood control, checked in the INSERT itself).
      *
-     * @return the new entry id, or -1 on error
+     * @return the new entry id, or -1 if refused or on error
      */
     public static int create(int userId, int homeId, int groupId, String message) {
         Connection sqlConnection = null;
@@ -34,11 +35,16 @@ public class GuestbookDao {
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare("INSERT INTO cms_guestbook_entries (user_id, home_id, group_id, message) VALUES (?, ?, ?, ?)", sqlConnection);
+            preparedStatement = Storage.getStorage().prepare("INSERT INTO cms_guestbook_entries (user_id, home_id, group_id, message) " +
+                    "SELECT ?, ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_guestbook_entries WHERE user_id = ? AND home_id = ? " +
+                    "AND group_id = ? AND created_at > NOW() - INTERVAL 1 DAY HAVING COUNT(*) >= 20 OR MAX(created_at) > NOW() - INTERVAL 10 SECOND)", sqlConnection);
             preparedStatement.setInt(1, userId);
             preparedStatement.setInt(2, homeId);
             preparedStatement.setInt(3, groupId);
             preparedStatement.setString(4, message);
+            preparedStatement.setInt(5, userId);
+            preparedStatement.setInt(6, homeId);
+            preparedStatement.setInt(7, groupId);
             preparedStatement.executeUpdate();
             resultSet = preparedStatement.getGeneratedKeys();
 

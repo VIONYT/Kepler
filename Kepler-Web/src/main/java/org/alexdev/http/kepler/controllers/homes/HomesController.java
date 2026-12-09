@@ -20,7 +20,6 @@ import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.util.config.GameConfiguration;
 
 import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,7 +57,7 @@ public class HomesController {
     private static final List<String> DEFAULT_INVENTORY_WIDGETS = List.of("guestbookwidget", "badgeswidget", "friendswidget", "ratingwidget");
 
     /**
-     * View a home. Hidden homes (profile_visible = 0, banned owner) are 404 except for staff.
+     * View a home. Hidden homes (profile_visible = 0, banned owner) are 404 except for staff and the owner.
      */
     public static void home(WebConnection webConnection) {
         var matcher = HOME_PATH.matcher(webConnection.getRouteRequest());
@@ -78,7 +77,7 @@ public class HomesController {
         PlayerDetails viewer = (PlayerDetails) template.get("playerDetails");
         HomeProfile profile = owner == null ? null : HomesDao.getProfile(owner.getId());
 
-        if (profile == null || (!HomeUtil.isStaff(viewer) && (!profile.visible() || owner.isBanned() != null))) {
+        if (!HomeUtil.isHomeVisible(owner, profile, viewer)) {
             webConnection.send(Settings.getInstance().getDefaultResponses().getResponse(HttpResponseStatus.NOT_FOUND, webConnection));
             return;
         }
@@ -327,8 +326,11 @@ public class HomesController {
         return Collections.nCopies(boxes, 0);
     }
 
+    /**
+     * The id URL: name URLs cannot carry '?' (allowed in v14 names), duckHTTPD decodes the URI before it cuts the query.
+     */
     public static String homeUrl(PlayerDetails user) {
-        return "/home/" + URLEncoder.encode(user.getName(), StandardCharsets.UTF_8).replace("+", "%20");
+        return "/home/" + user.getId() + "/id";
     }
 
     private static int clamp(int value, int max) {

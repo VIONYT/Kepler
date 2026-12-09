@@ -22,7 +22,7 @@ public class HomeUtil {
     }
 
     /**
-     * Staff may see hidden homes (profile_visible = 0, banned owners).
+     * Staff may see hidden homes (profile_visible = 0, banned owners), see {@link #isHomeVisible}.
      */
     public static boolean isStaff(PlayerDetails user) {
         return user != null && user.getRank().getRankId() >= PlayerRank.MODERATOR.getRankId();
@@ -40,12 +40,24 @@ public class HomeUtil {
             return GroupsDao.get(widget.getGroupId()) != null;
         }
 
-        if (isStaff(viewer) || (viewer != null && viewer.getId() == widget.getUserId())) {
+        PlayerDetails owner = PlayerDao.getDetails(widget.getUserId());
+        return isHomeVisible(owner, owner == null ? null : HomesDao.getProfile(owner.getId()), viewer);
+    }
+
+    /**
+     * Whether the viewer may see a user's home, its widgets and avatar info: staff and the owner always, everyone else
+     * only if the profile is visible (profile_visible = 1) and the owner is not banned.
+     */
+    public static boolean isHomeVisible(PlayerDetails owner, HomeProfile profile, PlayerDetails viewer) {
+        if (owner == null || profile == null) {
+            return false;
+        }
+
+        if (isStaff(viewer) || (viewer != null && viewer.getId() == owner.getId())) {
             return true;
         }
 
-        HomeProfile profile = HomesDao.getProfile(widget.getUserId());
-        return profile != null && profile.visible();
+        return profile.visible() && owner.isBanned() == null;
     }
 
     /**

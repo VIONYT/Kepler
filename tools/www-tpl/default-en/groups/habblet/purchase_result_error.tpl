@@ -1,7 +1,7 @@
 <p id="purchase-result-error">Purchase of a Group failed. Please try again later</p>
     <div id="purchase-group-errors">
         <p>
-            You don't have enough Credits.<br />
+            {% if inHotel %}Please leave the hotel to buy a Group.{% else %}You don't have enough Credits.{% endif %}<br />
         </p>
     </div>
 

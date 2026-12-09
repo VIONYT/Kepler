@@ -43,6 +43,13 @@ public class StoreDao {
         return categories;
     }
 
+    /**
+     * Whether the user has the product (placed or in the inventory).
+     */
+    public static boolean owns(int userId, int productId) {
+        return !HousekeepingDao.rows("SELECT 1 FROM cms_stickers WHERE user_id = ? AND sticker_id = ? LIMIT 1", userId, productId).isEmpty();
+    }
+
     public static List<StickerProduct> getCatalogue() {
         List<StickerProduct> products = new ArrayList<>();
 
@@ -73,7 +80,9 @@ public class StoreDao {
 
     /**
      * Buy a product: take the credits and add product.amount items to the inventory in one transaction. The credits
-     * are only taken if the user has enough (no negative balance, parallel purchases cannot spend them twice).
+     * are only taken if the user has enough (no negative balance, parallel purchases cannot spend them twice) and is
+     * not in the hotel (the game server checks its cached balance, see {@link AccountDao#NOT_IN_HOTEL}). Free products
+     * can be bought once (no unbounded cms_stickers/users_transactions growth).
      *
      * @return true, if bought
      */
@@ -86,10 +95,14 @@ public class StoreDao {
             sqlConnection = Storage.getStorage().getConnection();
             sqlConnection.setAutoCommit(false);
 
-            updateCredits = Storage.getStorage().prepare("UPDATE users SET credits = credits - ? WHERE id = ? AND credits >= ?", sqlConnection);
+            // the users row lock also serializes the free-product ownership check
+            updateCredits = Storage.getStorage().prepare("UPDATE users SET credits = credits - ? WHERE id = ? AND credits >= ? AND IF(? > 0, " +
+                    AccountDao.NOT_IN_HOTEL + ", NOT EXISTS (SELECT 1 FROM cms_stickers s WHERE s.user_id = users.id AND s.sticker_id = ?))", sqlConnection);
             updateCredits.setInt(1, product.getPrice());
             updateCredits.setInt(2, userId);
             updateCredits.setInt(3, product.getPrice());
+            updateCredits.setInt(4, product.getPrice());
+            updateCredits.setInt(5, product.getId());
 
             if (updateCredits.executeUpdate() == 0) {
                 sqlConnection.rollback();
