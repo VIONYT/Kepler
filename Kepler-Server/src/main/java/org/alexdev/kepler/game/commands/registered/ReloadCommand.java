@@ -4,6 +4,7 @@ import org.alexdev.kepler.game.achievements.AchievementManager;
 import org.alexdev.kepler.game.ads.AdManager;
 import org.alexdev.kepler.game.wordfilter.WordfilterManager;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
+import org.alexdev.kepler.game.catalogue.collectables.CollectablesManager;
 import org.alexdev.kepler.game.commands.Command;
 import org.alexdev.kepler.game.entity.Entity;
 import org.alexdev.kepler.game.entity.EntityType;
@@ -88,6 +89,11 @@ public class ReloadCommand extends Command {
             componentName = "Room ads";
         }
 
+        if (component.equalsIgnoreCase("collectables")) {
+            CollectablesManager.reset();
+            componentName = "Collectables";
+        }
+
         if (component.equalsIgnoreCase("settings") ||
                 component.equalsIgnoreCase("config")) {
 
@@ -98,7 +104,7 @@ public class ReloadCommand extends Command {
         if (componentName != null) {
             player.send(new ALERT(componentName + " has been reloaded."));
         } else {
-            player.send(new ALERT("You did not specify which component to reload!<br>You may reload either the catalogue/shop/items, models, texts, achievements, wordfilter, ads or game settings."));
+            player.send(new ALERT("You did not specify which component to reload!<br>You may reload either the catalogue/shop/items, models, texts, achievements, wordfilter, ads, collectables or game settings."));
         }
     }
 

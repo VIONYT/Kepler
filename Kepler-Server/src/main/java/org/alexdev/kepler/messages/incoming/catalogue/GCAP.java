@@ -4,6 +4,8 @@ import org.alexdev.kepler.game.catalogue.CatalogueItem;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
 import org.alexdev.kepler.game.catalogue.CataloguePage;
 import org.alexdev.kepler.game.catalogue.RareManager;
+import org.alexdev.kepler.game.catalogue.collectables.CollectableData;
+import org.alexdev.kepler.game.catalogue.collectables.CollectablesManager;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.messages.outgoing.catalogue.CATALOGUE_PAGE;
 import org.alexdev.kepler.messages.types.MessageEvent;
@@ -27,6 +29,13 @@ public class GCAP implements MessageEvent {
 
         if (player.getDetails().getRank().getRankId() >= cataloguePage.getMinRole().getRankId()) {
             List<CatalogueItem> catalogueItemList = CatalogueManager.getInstance().getCataloguePageItems(cataloguePage.getId());
+
+            CollectableData collectableData = CollectablesManager.getInstance().getCollectableDataByPage(cataloguePage.getId());
+            CatalogueItem collectable = collectableData != null ? collectableData.getActiveItem() : null;
+
+            if (collectable != null) {
+                catalogueItemList = List.of(collectable);
+            }
 
             if (RareManager.getInstance().getCurrentRare() != null &&
                     cataloguePage.getId() == GameConfiguration.getInstance().getInteger("rare.cycle.page.id")) {

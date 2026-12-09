@@ -11,6 +11,7 @@ import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.bot.BotManager;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
 import org.alexdev.kepler.game.catalogue.RareManager;
+import org.alexdev.kepler.game.catalogue.collectables.CollectablesManager;
 import org.alexdev.kepler.game.commands.CommandManager;
 import org.alexdev.kepler.game.events.EventsManager;
 import org.alexdev.kepler.game.fuserights.FuserightsManager;
@@ -98,6 +99,7 @@ public class Kepler {
             ItemManager.getInstance();
             CatalogueManager.getInstance();
             RareManager.getInstance();
+            CollectablesManager.getInstance();
             RoomModelManager.getInstance();
             RoomManager.getInstance();
             PlayerManager.getInstance();

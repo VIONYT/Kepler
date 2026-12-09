@@ -7,6 +7,7 @@ import org.alexdev.kepler.game.catalogue.CatalogueItem;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
 import org.alexdev.kepler.game.catalogue.CataloguePage;
 import org.alexdev.kepler.game.catalogue.RareManager;
+import org.alexdev.kepler.game.catalogue.collectables.CollectablesManager;
 import org.alexdev.kepler.game.fuserights.Fuseright;
 import org.alexdev.kepler.game.item.Item;
 import org.alexdev.kepler.game.item.ItemManager;
@@ -47,7 +48,7 @@ public class GRPC implements MessageEvent {
         int price = item.getPrice();
 
         // If the item is not a buyable special rare, then check if they can actually buy it
-        if (RareManager.getInstance().getCurrentRare() != null && item != RareManager.getInstance().getCurrentRare()) {
+        if (RareManager.getInstance().getCurrentRare() != null && item != RareManager.getInstance().getCurrentRare() && !CollectablesManager.getInstance().isCollectable(item)) {
             Optional<CataloguePage> pageStream = CatalogueManager.getInstance().getCataloguePages().stream().filter(p -> item.hasPage(p.getId())).findFirst();
 
             if (!pageStream.isPresent() || pageStream.get().getMinRole().getRankId() > player.getDetails().getRank().getRankId()) {

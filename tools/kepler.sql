@@ -6999,3 +6999,17 @@ CREATE TABLE IF NOT EXISTS `cms_alerts` (
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.7: Collectables ====
+-- Rotating collectable: the catalogue page store_page shows only the active item, which is the visible catalogue item on
+-- admin_page whose sprite equals class_names[current_position] (comma separated). After lifetime seconds (expiry = unix
+-- time) the scheduler moves to the next sprite. No rows = feature off. Apply changes with :reload collectables.
+CREATE TABLE IF NOT EXISTS `catalogue_collectables` (
+  `store_page` int(11) NOT NULL,
+  `admin_page` int(11) NOT NULL,
+  `expiry` bigint(11) NOT NULL DEFAULT 0,
+  `lifetime` bigint(11) NOT NULL DEFAULT 2678400,
+  `current_position` int(11) NOT NULL DEFAULT 0,
+  `class_names` text NOT NULL,
+  PRIMARY KEY (`store_page`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
