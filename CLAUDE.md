@@ -67,6 +67,48 @@ tools/
 - DB-Schemaänderungen: neue Datei in `tools/migrations/` **und** `tools/kepler.sql` anpassen.
 - Javadoc-Kommentare auf öffentlichen Methoden sind üblich; 4 Spaces Einrückung.
 
+## Geplante Features
+
+Vorbild ist der Upstream-Branch `develop` von https://github.com/Quackster/Kepler (Stand `8672987`, 2026-04; Kern-Commit „Groups, achievements and code parity with Havana“).
+Dort ist alles fertig implementiert, aber **nicht direkt mergebar**:
+- Pakete heißen dort `net.h4bbo.kepler` statt `org.alexdev.kepler`.
+- Java 17, Netty 4.1, HikariCP 3, MariaDB-Treiber 2.x.
+- Etwa 60.000 Zeilen Unterschied.
+
+Darum Feature für Feature portieren, jeweils mit eigener Migration in `tools/migrations/`. Die Upstream-Datei `update.1.6.sql` dient als Vorlage.
+
+Server (`game/…`, DAO, Pakete):
+- [ ] **Gruppen**: Group, GroupMember mit Rängen und Rechten, Gruppen-Badges im Raum (`GROUP_INFO`, `GROUP_BADGES`, `GROUP_MEMBERSHIP_UPDATE`), Lieblingsgruppe (`users.favourite_group`).
+- [ ] **Achievements**: AchievementManager, UserAchievementManager und Progressionen. Die Progressionen sind: Login, Registrierungsdauer, Avatar-Looks, Motto, Tags, Raum-Betreten, gespielte Games, Habbo Club, Happy Hour, E-Mail-Verifikation, Guide, Student/Graduate. Dazu kommen `GET_POSSIBLE_ACHIEVEMENTS`, `ACHIEVEMENT_NOTIFICATION` und die Tabellen `achievements`/`users_achievements`.
+- [ ] **Badge-Manager**: Badges als eigenes Objekt, Befehle `:givebadge`/`:removebadge`, `GETAVAILABLEBADGES`/`GETSELECTEDBADGES`, Raum-Eintritts-Badges (`rooms_entry_badges`).
+- [ ] **Voucher-System neu**: VoucherManager mit Einlöse-Modi und Status (`VOUCHER_REDEEM_OK`/`_ERROR`).
+- [ ] **Tags**: HabboTag, `GET_USER_TAGS`/`TAG_LIST`.
+- [ ] **Wardrobe** (gespeicherte Outfits, WardrobeDao).
+- [ ] **Raum-Werbung**: AdManager, Tabelle `rooms_ads`.
+- [ ] **Guides-Programm**: GuideManager, Einladungen für Neulinge.
+- [ ] **Wortfilter**: WordfilterManager, Tabelle `wordfilter`, pro User abschaltbar.
+- [ ] **Sammelobjekte (Collectables)** im Katalog, Tabelle `catalogue_collectables`.
+- [ ] **Spieler-Statistiken**: `users_statistics`, `games_played_history`.
+- [ ] **Account-Alerts** (AccountAlert/AlertType).
+- [ ] **Figure-Daten serverseitig** (FigureManager: Sets, Parts, Farben).
+- [ ] **Messenger-Kategorien** (`messenger_categories`).
+- [ ] **User-Einstellungen**:
+  - Online-Status und Profil sichtbar
+  - Trade an/aus und Trade-Bann
+  - Machine-ID, Online-Flag
+  - Transaktions-Log (`users_transactions`)
+
+Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Server` als Library):
+- [ ] **Havana-ähnliches CMS**:
+  - News/Artikel
+  - Foren (Threads und Replies)
+  - Gästebuch
+  - Minimail
+  - Sticker-Katalog
+  - Empfehlungen
+  - Registrierung
+  - Staff-Seiten
+
 ## Hinweise
 
 - `*.ini`, `log4j.properties`, `.env`, Logs sind in `.gitignore` – werden zur Laufzeit erzeugt.
