@@ -59,11 +59,11 @@ public class PurseDao {
                 if (isSingleUse) {
                     preparedStatement = Storage.getStorage().prepare("DELETE FROM vouchers WHERE voucher_code = ?", sqlConnection);
                     preparedStatement.setString(1, voucherCode);
-                    preparedStatement.executeQuery();
+                    preparedStatement.executeUpdate();
 
                     preparedStatement = Storage.getStorage().prepare("DELETE FROM vouchers_items WHERE voucher_code = ?", sqlConnection);
                     preparedStatement.setString(1, voucherCode);
-                    preparedStatement.executeQuery();
+                    preparedStatement.executeUpdate();
                 }
             }
         } catch (Exception e) {
@@ -84,7 +84,6 @@ public class PurseDao {
     public static void logVoucher(String voucherCode, int userId, int creditsRedeemed, List<CatalogueItem> itemsRedeemed) {
         Connection sqlConnection = null;
         PreparedStatement preparedStatement = null;
-        ResultSet resultSet = null;
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
@@ -124,11 +123,10 @@ public class PurseDao {
                 preparedStatement.setNull(4, Types.NULL);
             }
 
-            resultSet = preparedStatement.executeQuery();
+            preparedStatement.executeUpdate();
         } catch (Exception e) {
             Storage.logError(e);
         } finally {
-            Storage.closeSilently(resultSet);
             Storage.closeSilently(preparedStatement);
             Storage.closeSilently(sqlConnection);
         }

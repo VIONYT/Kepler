@@ -6,14 +6,14 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 
 | Bereich | Technologie |
 |---|---|
-| Sprache | Java (Quellcode/Target **21** in `build.gradle`, Laufzeit/CI/Docker nutzen **JDK 25**) |
-| Build | Gradle 9.3.1 (Wrapper), Single-Module `Kepler-Server`, Plugins `java` + `application` |
-| Netzwerk | Netty 4.2 (`netty-all`) – drei Server: Game, MUS (Kamera), RCON |
-| Datenbank | MariaDB 11.4 über JDBC (`mariadb-java-client`) + HikariCP-Pool, rohes SQL, kein ORM |
+| Sprache | Java **25** (`options.release = 25`, Build braucht JDK ≥ 25; Laufzeit/CI/Docker: JDK 25) |
+| Build | Gradle 9.9.3 (Wrapper), Single-Module `Kepler-Server`, Plugins `java` + `application` |
+| Netzwerk | Netty 4.2.22 (`netty-all`, Event-Loops via `MultiThreadIoEventLoopGroup` + Epoll/NIO-`IoHandler`) – drei Server: Game, MUS (Kamera), RCON |
+| Datenbank | MariaDB 11.4 über JDBC (`mariadb-java-client` 4.0) + HikariCP 7, rohes SQL, kein ORM |
 | Logging | SLF4J → reload4j (log4j-1-Fork), `log4j.properties` wird beim Start erzeugt |
 | Konfiguration | Apache commons-configuration2, `server.ini` (auto-generiert), Env-Variablen überschreiben |
-| Passwörter | Spring Security Crypto (`Argon2PasswordEncoder`) + BouncyCastle |
-| Sonstiges | Gson, commons-lang3 (+ altes commons-lang 2.6), commons-validator, `chesslib` (via JitPack, für Schach) |
+| Passwörter | Spring Security Crypto 7.2 (`Argon2PasswordEncoder`) + BouncyCastle 1.87 |
+| Sonstiges | commons-lang3, `chesslib` 1.3.7 (via **jitpack.io**, für Schach); Gson und commons-validator sind deklariert, aber ungenutzt |
 | Deployment | Docker (Alpine, Multi-Stage), `compose.yml` (Kepler + MariaDB), `dev.compose.yml` (+ phpMyAdmin, `compose watch`) |
 | CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release-ZIP |
 | Tests | **Keine** – es gibt kein `src/test` |
@@ -29,7 +29,7 @@ docker compose up -d --build                     # Prod-ähnlich
 docker compose -f dev.compose.yml watch          # Dev mit Auto-Rebuild
 ```
 
-Start im Release: `tools/scripts/run.sh` (`java -classpath "kepler.jar:lib/*" org.alexdev.kepler.Kepler`).
+Start im Release: `tools/scripts/run.sh` (`java --enable-native-access=ALL-UNNAMED -classpath "kepler.jar:lib/*" org.alexdev.kepler.Kepler`). `gradlew run` und das Fat-JAR setzen das Flag selbst.
 
 ## Projektstruktur
 
@@ -58,6 +58,7 @@ tools/
 - **Pakete (Netzwerk)**: Klassen heißen wie das Protokoll-Paket in GROSSBUCHSTABEN (z. B. `GENERATEKEY`, `G_HMAP`).
   - Eingehend: `implements MessageEvent` → `handle(Player, NettyRequest)`; Registrierung in `MessageHandler` via `registerEvent(<id>, new X())`.
   - Ausgehend: `extends MessageComposer` → `compose(NettyResponse)` + `getHeader()`; Versand mit `player.send(new X(...))`.
+- **DAO**: Für INSERT/UPDATE/DELETE immer `executeUpdate()`/`execute()`, nie `executeQuery()` (MariaDB-Treiber 4 wirft sonst, nachdem das Statement schon lief).
 - **DAO**: statische Methoden, Muster `Connection/PreparedStatement/ResultSet` holen über `Storage.getStorage()`, im `finally` mit `Storage.closeSilently(...)` schließen, Fehler über `Storage.logError(e)`. Immer Prepared Statements.
 - **Manager**: Singletons mit `getInstance()`, werden in `Kepler.main` in fester Reihenfolge initialisiert.
 - **Chat-Befehle**: `extends Command` (`addPermissions`, `handleCommand`, `getDescription`), registriert in `CommandManager` (`commands.put(new String[]{"alias"}, ...)`). Rechte über Fuserights.

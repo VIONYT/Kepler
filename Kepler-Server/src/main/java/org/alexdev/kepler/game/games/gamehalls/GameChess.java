@@ -162,13 +162,13 @@ public class GameChess extends GamehallGame {
             if (isLegalMove) {
                 this.board.doMove(move, true);
 
-                if (this.board.isDraw()) {
-                    this.gameFinished = true;
-                    this.showChat("The chess game has ended in a draw");
-                    return;
-                } else if (this.board.isStaleMate()) {
+                if (this.board.isStaleMate()) {
                     this.gameFinished = true;
                     this.showChat("The chess game has encountered a stalemate");
+                    return;
+                } else if (this.board.isDraw()) {
+                    this.gameFinished = true;
+                    this.showChat("The chess game has ended in a draw");
                     return;
                 } else if (this.board.isMated()) {
                     this.gameFinished = true;

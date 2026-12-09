@@ -1,12 +1,7 @@
 apply plugin: 'java'
 apply plugin: 'application'
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
-}
-
+// Compile for Java 25 with whatever JDK >= 25 runs Gradle (no toolchain pin, no auto-download)
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = 'UTF-8'
@@ -14,6 +9,8 @@ tasks.withType(JavaCompile).configureEach {
 
 application {
     mainClass = 'org.alexdev.kepler.Kepler'
+    // JDK 25 warns (and will later refuse) when Netty loads its native epoll transport without this
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
 repositories {
@@ -67,7 +64,7 @@ tasks.register('fatJar', Jar) {
     zip64 = true
     duplicatesStrategy = 'exclude'
     manifest {
-        attributes 'Main-Class': application.mainClass
+        attributes 'Main-Class': application.mainClass, 'Enable-Native-Access': 'ALL-UNNAMED'
     }
     archiveBaseName = project.name + '-all'
     from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }

@@ -59,7 +59,7 @@ public class BanDao {
             preparedStatement.setString(2, banType.name());
             preparedStatement.setLong(3, bannedUntil);
             preparedStatement.setString(4, message);
-            preparedStatement.executeQuery();
+            preparedStatement.executeUpdate();
         } catch (Exception e) {
             Storage.logError(e);
         } finally {
