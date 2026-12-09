@@ -98,7 +98,8 @@ Server (`game/…`, DAO, Pakete):
 - [ ] **Sammelobjekte (Collectables)** im Katalog, Tabelle `catalogue_collectables`.
 - [x] **Spieler-Statistiken**: `users_statistics`, `games_played_history`.
   - v14: Tabelle `users_statistics` (eine Zeile pro User, per Upsert angelegt) zählt `online_time` (Sekunden, beim Logout addiert) und `battleball_games_won`/`snowstorm_games_won` (Team mit den meisten Punkten bzw. bester Spieler bei SnowStorm mit einem Team, kein Sieg bei Gleichstand/0 Punkten, nur mit `<game>.increase.points`); nur für DB/CMS, v14 zeigt keine Statistik an. Beendete Spiele landen in `games_played_history` (Teams/Punkte als JSON) und stehen nach einem Neustart wieder in der Lobby-Liste (`INSTANCELIST`, letzte 15 je Spiel, ansehbar per `OBSERVEINSTANCE`); beendete Spiele haben jetzt eindeutige IDs. Punkte bleiben in `users.battleball_points`/`snowstorm_points` (nicht verschoben), die Login-Serie bleibt bei `ACH_Login`. PlayerStatisticManager-Cache, Monats-Scores/XP, Credit-Belohnungen und die übrigen Upstream-Spalten (Guides, Club, Passwort-Codes) nicht portiert (kein v14-Nutzer).
-- [ ] **Account-Alerts** (AccountAlert/AlertType).
+- [x] **Account-Alerts** (AccountAlert/AlertType).
+  - v14: Tabelle `cms_alerts`; alle Zeilen mit `is_disabled` = 0 werden beim Login als ein `ALERT` (139, nach der Willkommensnachricht, getrennt mit `<br><br>`) angezeigt und danach auf `is_disabled` = 1 gesetzt (Zeile bleibt fürs CMS). Schreiben: Website (`HC_EXPIRED`, `PRESENT`, `CREDIT_DONATION`) oder Server (`TUTOR_SCORE`, wenn der Guide beim Gutschreiben offline ist). Upstream-`getOnlineFriends`/`countRequests` nicht portiert (fehlerhaft, ungenutzt).
 - [ ] **Figure-Daten serverseitig** (FigureManager: Sets, Parts, Farben).
 - [ ] **Messenger-Kategorien** (`messenger_categories`).
 - [x] **User-Einstellungen**:

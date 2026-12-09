@@ -2,11 +2,13 @@ package org.alexdev.kepler.game.player;
 
 import io.netty.util.AttributeKey;
 import org.alexdev.kepler.Kepler;
+import org.alexdev.kepler.dao.mysql.AlertsDao;
 import org.alexdev.kepler.dao.mysql.GroupDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.dao.mysql.PlayerStatisticsDao;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.game.GameScheduler;
+import org.alexdev.kepler.game.alerts.AccountAlert;
 import org.alexdev.kepler.game.achievements.user.UserAchievementManager;
 import org.alexdev.kepler.game.badges.BadgeManager;
 import org.alexdev.kepler.game.club.ClubSubscription;
@@ -133,6 +135,22 @@ public class Player extends Entity {
             alertMessage = alertMessage.replace("%username%", this.details.getName());
 
             this.send(new ALERT(alertMessage));
+        }
+
+        // Account alerts written while offline (website or GuideManager), shown once as a single ALERT
+        StringBuilder accountAlerts = new StringBuilder();
+
+        for (AccountAlert accountAlert : AlertsDao.getPendingAlerts(this.details.getId())) {
+            if (!accountAlerts.isEmpty()) {
+                accountAlerts.append("<br><br>");
+            }
+
+            accountAlerts.append(accountAlert.getMessage());
+            AlertsDao.disableAlert(accountAlert.getId());
+        }
+
+        if (!accountAlerts.isEmpty()) {
+            this.send(new ALERT(accountAlerts.toString()));
         }
 
         if (PlayerManager.getInstance().isMaintenance()) {

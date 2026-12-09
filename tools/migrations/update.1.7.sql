@@ -240,3 +240,17 @@ CREATE TABLE IF NOT EXISTS `users_transactions` (
 -- players_guided: how many newbies this guide has completed. Guides are the members of group guides.group.id.
 ALTER TABLE `users_statistics` ADD COLUMN IF NOT EXISTS `guided_by` int(11) NOT NULL DEFAULT 0;
 ALTER TABLE `users_statistics` ADD COLUMN IF NOT EXISTS `players_guided` int(11) NOT NULL DEFAULT 0;
+
+-- ==== update.1.7: Account alerts ====
+-- Messages for a user, written by the website (HC_EXPIRED, PRESENT, CREDIT_DONATION) or the server (TUTOR_SCORE when the
+-- guide is offline). On login all rows with is_disabled = 0 are shown as one v14 ALERT and then set to is_disabled = 1.
+CREATE TABLE IF NOT EXISTS `cms_alerts` (
+  `id` bigint(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `alert_type` enum('HC_EXPIRED','PRESENT','TUTOR_SCORE','CREDIT_DONATION') NOT NULL,
+  `message` text DEFAULT '',
+  `is_disabled` tinyint(11) NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

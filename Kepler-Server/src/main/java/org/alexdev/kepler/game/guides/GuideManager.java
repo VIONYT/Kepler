@@ -1,8 +1,10 @@
 package org.alexdev.kepler.game.guides;
 
+import org.alexdev.kepler.dao.mysql.AlertsDao;
 import org.alexdev.kepler.dao.mysql.PlayerStatisticsDao;
 import org.alexdev.kepler.dao.mysql.TutorialDao;
 import org.alexdev.kepler.game.GameScheduler;
+import org.alexdev.kepler.game.alerts.AlertType;
 import org.alexdev.kepler.game.messenger.MessengerUser;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.player.PlayerManager;
@@ -165,9 +167,13 @@ public class GuideManager {
 
         Player guide = PlayerManager.getInstance().getPlayerById(guideId);
 
+        String message = "You have just completed guiding " + newb.getDetails().getName() + "! You have now guided a total of " +
+                PlayerStatisticsDao.getStatistic(guideId, PlayerStatistic.PLAYERS_GUIDED) + " players.";
+
         if (guide != null) {
-            guide.send(new ALERT("You have just completed guiding " + newb.getDetails().getName() + "! You have now guided a total of " +
-                    PlayerStatisticsDao.getStatistic(guideId, PlayerStatistic.PLAYERS_GUIDED) + " players."));
+            guide.send(new ALERT(message));
+        } else {
+            AlertsDao.createAlert(guideId, AlertType.TUTOR_SCORE, message); // shown on the guide's next login
         }
     }
 
