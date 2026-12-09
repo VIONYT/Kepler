@@ -7006,7 +7006,8 @@ CREATE TABLE IF NOT EXISTS `cms_alerts` (
 -- ==== update.1.7: Collectables ====
 -- Rotating collectable: the catalogue page store_page shows only the active item, which is the visible catalogue item on
 -- admin_page whose sprite equals class_names[current_position] (comma separated). After lifetime seconds (expiry = unix
--- time) the scheduler moves to the next sprite. No rows = feature off. Apply changes with :reload collectables.
+-- time) the scheduler moves to the next sprite; expiry=0 starts the rotation at current_position on the next scheduler
+-- tick. No rows = feature off. Apply changes with :reload collectables.
 CREATE TABLE IF NOT EXISTS `catalogue_collectables` (
   `store_page` int(11) NOT NULL,
   `admin_page` int(11) NOT NULL,

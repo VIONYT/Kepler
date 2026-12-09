@@ -28,6 +28,12 @@ public class CollectableData {
      * The method for checking if the next collectable is due.
      */
     public void checkCycle() {
+        if (this.expiry == 0) { // not started yet: show current_position for a full lifetime first
+            this.expiry = DateUtil.getCurrentTimeSeconds() + this.lifetime;
+            CollectablesDao.saveData(this.collectablesStorePage, this.currentPosition, this.expiry);
+            return;
+        }
+
         if (DateUtil.getCurrentTimeSeconds() <= this.expiry) {
             return;
         }
