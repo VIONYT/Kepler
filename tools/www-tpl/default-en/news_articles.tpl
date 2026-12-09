@@ -79,6 +79,8 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
     <div id="navi2" class="pngbg clearfix">
 		{% set articleLink = "articles" %}
 		<ul>
+    		<li class="">
+				<a href="{{ site.sitePath }}/community">Community</a>    		</li>
     		<li class="selected">
 				News    		</li>
     		<li class="">

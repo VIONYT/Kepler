@@ -1752,3 +1752,15 @@ CREATE TABLE IF NOT EXISTS `cms_forums_read_replies` (
   PRIMARY KEY (`user_id`, `reply_id`),
   KEY `reply_id` (`reply_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.8: Recommended rooms and groups ====
+-- Staff choices for the website (no admin UI yet, insert rows by hand or from the CMS). type ROOM: shown first in
+-- "Recommended Rooms" on /community (only open rooms that are not hidden, padded with the busiest open flats);
+-- is_staff_pick = 1 rooms and groups also appear in the "Staff Picks" box on /me, type GROUP with is_staff_pick = 0
+-- in the "Recommended" box on /me.
+CREATE TABLE IF NOT EXISTS `cms_recommended` (
+  `recommended_id` int(11) NOT NULL,
+  `type` enum('GROUP','ROOM') NOT NULL,
+  `is_staff_pick` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`type`, `recommended_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

@@ -10,7 +10,6 @@
 var andSoItBegins = (new Date()).getTime();
 </script>
     <link rel="shortcut icon" href="{{ site.staticContentPath }}/web-gallery/v2/favicon.ico" type="image/vnd.microsoft.icon" />
-    <link rel="alternate" type="application/rss+xml" title="{{ site.siteName }}: RSS" href="{{ site.sitePath }}/articles/rss.xml" />
 <script src="{{ site.staticContentPath }}/web-gallery/static/js/libs2.js" type="text/javascript"></script>
 <script src="{{ site.staticContentPath }}/web-gallery/static/js/visual.js" type="text/javascript"></script>
 <script src="{{ site.staticContentPath }}/web-gallery/static/js/libs.js" type="text/javascript"></script>
@@ -84,13 +83,9 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
     		<li class="">
 				<a href="{{ site.sitePath }}/articles">News</a>    		</li>
     		<li class="">
-				<a href="{{ site.sitePath }}/tag">Tags</a>    		</li>
-    		<li class="">
-				<a href="{{ site.sitePath }}/community/events">Events</a>    		</li>
+				<a href="{{ site.sitePath }}/articles/category/events">Events</a>    		</li>
     		<li class=" last">
-				<a href="{{ site.sitePath }}/community/fansites">Fansites</a>    		</li>
-    		<!-- <li class=" last">
-				<a href="{{ site.sitePath }}/events/steampunk">Steampunk</a>    		</li> -->
+				<a href="{{ site.sitePath }}/articles/category/fansites">Fansites</a>    		</li>
 		</ul>
     </div>
 </div>
@@ -99,7 +94,7 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 	<div id="content" style="position: relative" class="clearfix">
     <div id="column1" class="column">
 
-				<div class="habblet-container ">		
+				<div class="habblet-container ">
 						<div class="cbb clearfix green ">
 
 <div class="box-tabs-container clearfix">
@@ -110,7 +105,6 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
     </ul>
 </div>
     <div id="tab-0-0-1-content"  style="display: none">
-
     		<div class="progressbar"><img src="{{ site.staticContentPath }}/web-gallery/images/progress_bubbles.gif" alt="" width="29" height="6" /></div>
     		<a href="{{ site.sitePath }}/habblet/proxy?hid=h120" class="tab-ajax"></a>
     </div>
@@ -118,80 +112,17 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 
 <div id="rooms-habblet-list-container-h119" class="recommendedrooms-lite-habblet-list-container">
         <ul class="habblet-list">
-{% autoescape 'html' %}
-{% set num = 0 %}
 {% for room in recommendedRooms %}
-	{% if num % 2 == 0 %}
-	<li class="even">
-	{% else %}
-	<li class="odd">
-	{% endif %}
-	
-	{% set occupancyLevel = 0 %}
-	{% if room.getData().getVisitorsNow() > 0 %}
-	
-	{% set percentage = ((room.getData().getVisitorsNow() * 100) / room.getData().getVisitorsMax()) %}
-	
-	{% if (percentage >= 99) %}
-		{% set occupancyLevel = 5 %}
-	{% elseif (percentage > 65) %}
-		{% set occupancyLevel = 4 %}
-	{% elseif (percentage > 32) %}
-		{% set occupancyLevel = 3 %}
-	{% elseif (percentage > 0) %}
-		{% set occupancyLevel = 2 %}
-	{% endif %}
-	
-	{% endif %}
-	
-    <span class="clearfix enter-room-link room-occupancy-{{ occupancyLevel }}" title="Go to room" roomid="{{ room.getData().getId() }}">
-	    <span class="room-enter">Enter {{ site.siteName }} Hotel</span>
-	    <span class="room-name">{% autoescape 'html' %}{{ room.getData().getName() }}{% endautoescape %}</span>
-	    <span class="room-description">{% autoescape 'html' %}{{ room.getData().getDescription() }}{% endautoescape %}</span>
-		<span class="room-owner">Owner: <a href="{{ site.sitePath }}/home/{{ room.getData().getOwnerName() }}">{{ room.getData().getOwnerName() }}</a></span>
-    </span>
-</li>
-{% set num = num + 1 %}
+	{% include "habblet/community_room.tpl" %}
+{% else %}
+	<li class="even">There are no open rooms right now.</li>
 {% endfor %}
         </ul>
             <div id="room-more-data-h119" style="display: none">
                 <ul class="habblet-list room-more-data">
-
 {% for room in hiddenRecommendedRooms %}
-	{% if num % 2 == 0 %}
-	<li class="even">
-	{% else %}
-	<li class="odd">
-	{% endif %}
-	
-	{% set occupancyLevel = 0 %}
-	{% if room.getData().getVisitorsNow() > 0 %}
-	
-	{% set percentage = ((room.getData().getVisitorsNow() / room.getData().getVisitorsMax()) * 100) %}
-	
-	{% if (percentage >= 99) %}
-		{% set occupancyLevel = 5 %}
-	{% elseif (percentage > 65) %}
-		{% set occupancyLevel = 4 %}
-	{% elseif (percentage > 32) %}
-		{% set occupancyLevel = 3 %}
-	{% elseif (percentage > 0) %}
-		{% set occupancyLevel = 2 %}
-	{% endif %}
-	
-	{% endif %}
-	
-    <span class="clearfix enter-room-link room-occupancy-{{ occupancyLevel }}" title="Go to room" roomid="{{ room.getData().getId() }}">
-	    <span class="room-enter">Enter {{ site.siteName }} Hotel</span>
-	    <span class="room-name">{% autoescape 'html' %}{{ room.getData().getName() }}{% endautoescape %}</span>
-	    <span class="room-description">{% autoescape 'html' %}{{ room.getData().getDescription() }}{% endautoescape %}</span>
-		<span class="room-owner">Owner: <a href="{{ site.sitePath }}/home/{{ room.getData().getOwnerName() }}">{{ room.getData().getOwnerName() }}</a></span>
-    </span>
-</li>
-
-{% set num = num + 1 %}
+	{% include "habblet/community_room.tpl" %}
 {% endfor %}
-{% endautoescape %}
                 </ul>
             </div>
             <div class="clearfix">
@@ -207,8 +138,8 @@ var roomListHabblet_h119 = new RoomListHabblet("rooms-habblet-list-container-h11
 					</div>
 				</div>
 				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
-				
-				<div class="habblet-container ">		
+
+				<div class="habblet-container ">
 						<div class="cbb clearfix blue ">
 <div class="box-tabs-container clearfix">
     <h2>Groups</h2>
@@ -225,68 +156,18 @@ var roomListHabblet_h119 = new RoomListHabblet("rooms-habblet-list-container-h11
     <div id="tab-0-1-2-content" >
 
 <ul class="active-discussions-toplist">
-	{% autoescape 'html' %}
-	{% set num = 1 %}
 	{% for topic in recentTopics %}
-
-	{% if num % 2 == 0 %}
-	<li class="even">
+	{% include "habblet/community_topic.tpl" %}
 	{% else %}
-	<li class="odd">
-	{% endif %}
-	
-	<a href="{{ site.sitePath }}/groups/{{ topic.getGroupId() }}/id/discussions/{{ topic.getId() }}/id" class="topic">
-		<span>{{ topic.getTopicTitle }}</span>
-
-	</a>
-	<div class="topic-info post-icon">
-		<span class="grey">(</span>
-			<a href="{{ site.sitePath }}/groups/{{ topic.getGroupId() }}/id/discussions/{{ topic.getId() }}/id/page/1" class="topiclist-page-link secondary">1</a>
-			{% if topic.getRecentPages()|length > 0 %}
-				...
-			{% for page in topic.getRecentPages() %}
-			<a href="{{ site.sitePath }}/groups/{{ topic.getGroupId() }}/id/discussions/{{ topic.getId() }}/id/page/{{ page }}" class="topiclist-page-link secondary">{{ page }}</a>
-			{% endfor %}
-			{% endif %}
-		<span class="grey">)</span>
-	 </div>
-</li>
-	{% set num = num + 1 %}
+	<li class="odd">There are no discussions yet.</li>
 	{% endfor %}
-	{% endautoescape %}
 </ul>
 
 <div id="active-discussions-toplist-hidden-h121" style="display: none">
     <ul class="active-discussions-toplist">
-	{% autoescape 'html' %}
-	{% set num = 1 %}
 	{% for topic in recentHiddenTopics %}
-
-	{% if num % 2 == 0 %}
-	<li class="even">
-	{% else %}
-	<li class="odd">
-	{% endif %}
-	
-	<a href="{{ site.sitePath }}/groups/{{ topic.getGroupId() }}/id/discussions/{{ topic.getId() }}/id" class="topic">
-		<span>{{ topic.getTopicTitle }}</span>
-
-	</a>
-	<div class="topic-info post-icon">
-		<span class="grey">(</span>
-			<a href="{{ site.sitePath }}/groups/{{ topic.getGroupId() }}/id/discussions/{{ topic.getId() }}/id/page/1" class="topiclist-page-link secondary">1</a>
-			{% if topic.getRecentPages()|length > 0 %}
-				...
-			{% for page in topic.getRecentPages() %}
-			<a href="{{ site.sitePath }}/groups/{{ topic.getGroupId() }}/id/discussions/{{ topic.getId() }}/id/page/{{ page }}" class="topiclist-page-link secondary">{{ page }}</a>
-			{% endfor %}
-			{% endif %}
-		<span class="grey">)</span>
-	 </div>
-</li>
-	{% set num = num + 1 %}
+	{% include "habblet/community_topic.tpl" %}
 	{% endfor %}
-	{% endautoescape %}
 </ul>
 
 </div>
@@ -303,54 +184,29 @@ var discussionMoreDataHelper = new MoreDataHelper("discussions-toggle-more-data-
 					</div>
 				</div>
 				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
-				
-				<div class="habblet-container ">		
+
+				<div class="habblet-container ">
 						<div class="cbb clearfix activehomes ">
-	
+
 							<h2 class="title">Random {{ site.siteName }}s - Click Us!							</h2>
 						<div id="homes-habblet-list-container" class="habblet-list-container">
 	<img class="active-habbo-imagemap" src="{{ site.staticContentPath }}/web-gallery/v2/images/activehomes/transparent_area.gif" width="435px" height="230px" usemap="#habbomap" />
 
-{% set num = 0 %}
 {% for habbo in randomHabbos %}
-        <div id="active-habbo-data-{{ num }}" class="active-habbo-data">
+        <div id="active-habbo-data-{{ loop.index }}" class="active-habbo-data">
                     <div class="active-habbo-data-container">
-						{% if habbo.isOnline() %}
-						<div class="active-name online">{{ habbo.getName() }}</div>
-						{% else %}
-						<div class="active-name offline">{{ habbo.getName() }}</div>
-						{% endif %}
-						
+						<div class="active-name {{ habbo.isOnline() ? 'online' : 'offline' }}">{{ habbo.getName() }}</div>
                         {{ site.siteName }} created on: {{ habbo.getCreatedAt() }}
-												{% autoescape 'html' %}
                             <p class="motto">{{ habbo.getMotto() }}</p>
-												{% endautoescape %}
                     </div>
                 </div>
-                <input type="hidden" id="active-habbo-url-{{ num }}" value="{{ site.sitePath }}/home/{{ habbo.getName() }}"/>
-                <input type="hidden" id="active-habbo-image-{{ num }}" class="active-habbo-image" value="{{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ habbo.getFigure() }}&size=b&direction=4&head_direction=4&crr=0&gesture=sml&frame=1
-" />
-{% set num = num + 1 %}
+                <input type="hidden" id="active-habbo-url-{{ loop.index }}" value="{{ site.sitePath }}/home/{{ habbo.getId() }}/id"/>
+                <input type="hidden" id="active-habbo-image-{{ loop.index }}" class="active-habbo-image" value="{{ site.staticContentPath }}/habbo-imaging/avatarimage?figure={{ habbo.getFigure() | urlencode }}&size=b&direction=4&head_direction=4&crr=0&gesture=sml&frame=1" />
 {% endfor %}
             <div id="placeholder-container">
-                    <div id="active-habbo-image-placeholder-0" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-1" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-2" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-3" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-4" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-5" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-6" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-7" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-8" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-9" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-10" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-11" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-12" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-13" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-14" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-15" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-16" class="active-habbo-image-placeholder"></div>
-                    <div id="active-habbo-image-placeholder-17" class="active-habbo-image-placeholder"></div>
+{% for i in range(0, 17) %}
+                    <div id="active-habbo-image-placeholder-{{ i }}" class="active-habbo-image-placeholder"></div>
+{% endfor %}
             </div>
     </div>
 
@@ -379,7 +235,6 @@ var discussionMoreDataHelper = new MoreDataHelper("discussions-toggle-more-data-
     document.observe("dom:loaded", function() { activeHabbosHabblet.generateRandomImages(); });
 </script>
 
-
 					</div>
 				</div>
 				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
@@ -387,66 +242,13 @@ var discussionMoreDataHelper = new MoreDataHelper("discussions-toggle-more-data-
 </div>
 <div id="column2" class="column">
 
-				<div class="habblet-container news-promo">
-						<div class="cbb clearfix notitle ">
-						<div id="newspromo">
-        <div id="topstories">
-	        <div class="topstory" style="background-image: url({{ article1.getLiveTopStory() }})">
-	            <h4>Latest news </a></h4>
-	            <h3><a href="{{ site.sitePath }}/articles/{{ article1.getUrl() }}">{% if article1.isPublished() == false %}*{% endif %}{{ article1.title }}</a></h3>
-	            <p class="summary">
-	            {{ article1.shortstory }}	            </p>
-	            <p>
-	                <a href="{{ site.sitePath }}/articles/{{ article1.getUrl() }}">Read more &raquo;</a>
-	            </p>
-	        </div>
-	        <div class="topstory" style="background-image: url({{ article2.getLiveTopStory() }}); display: none">
-	            <h4>Latest news</a></h4>
-	            <h3><a href="{{ site.sitePath }}/articles/{{ article2.getUrl() }}">{% if article2.isPublished() == false %}*{% endif %}{{ article2.title }}</a></h3>
-	            <p class="summary">
-	            {{ article2.shortstory }}	            </p>
-	            <p>
-	                <a href="{{ site.sitePath }}/articles/{{ article2.getUrl() }}">Read more &raquo;</a>
-	            </p>
-	        </div>
-	        <div class="topstory" style="background-image: url({{ article3.getLiveTopStory() }}); display: none">
-	            <h4>Latest news</a></h4>
-	            <h3><a href="{{ site.sitePath }}/articles/{{ article3.getUrl() }}">{% if article3.isPublished() == false %}*{% endif %}{{ article3.title }}</a></h3>
-	            <p class="summary">
-	            {{ article3.shortstory }}	            </p>
-	            <p>
-	                <a href="{{ site.sitePath }}/articles/{{ article3.getUrl() }}">Read more &raquo;</a>
-	            </p>
-	        </div>
-            <div id="topstories-nav" style="display: none"><a href="#" class="prev">&laquo; Previous</a><span>1</span> / 3<a href="#" class="next">Next &raquo</a></div>
-        </div>
-        <ul class="widelist">
-            <li class="even">
-                <a href="{{ site.sitePath }}/articles/{{ article4.getUrl() }}">{{ article4.title }}</a><div class="newsitem-date">{{ article4.getDate() }}</div>
-            </li>
-            <li class="odd">
-                <a href="{{ site.sitePath }}/articles/{{ article5.getUrl() }}">{{ article5.title }}</a><div class="newsitem-date">{{ article5.getDate() }}</div>
-            </li>
-            <li class="last"><a href="{{ site.sitePath }}/articles">More news &raquo;</a></li>
-        </ul>
-</div>
-<script type="text/javascript">
-	document.observe("dom:loaded", function() { NewsPromo.init(); });
-</script>
-					</div>
+				{% include "habblet/news_promo.tpl" %}
 
-				</div>
-				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
-
-				<div class="habblet-container ">		
+				<div class="habblet-container ">
 					<div class="cbb clearfix green ">
 						<h2 class="title">Tags							</h2>
 						{% include "habblet/tagList.tpl" %}
 					</div>
-				</div>
-				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
-				<div>
-				<p><iframe src="https://discordapp.com/widget?id=524768066907668521&theme=light" height="280" allowtransparency="true" frameborder="0"></iframe></p>
 				</div>
 				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
 
@@ -472,6 +274,7 @@ HabboView.run();
 Pngfix.doPngImageFix();
 </script>
 <![endif]-->
+    </div>
     </div>
 {% include "base/footer.tpl" %}
 

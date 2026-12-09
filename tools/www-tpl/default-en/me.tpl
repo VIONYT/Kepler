@@ -151,50 +151,7 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
                 <script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
 </div>
 <div id="column2" class="column">
-				<div class="habblet-container news-promo">
-						<div class="cbb clearfix notitle ">
-
-						<div id="newspromo">
-	{% if articles is empty %}
-        <div id="topstories">
-	        <div class="topstory">
-	            <h4>Latest news</h4>
-	            <p class="summary">There is no news.</p>
-	        </div>
-        </div>
-	{% else %}
-        <div id="topstories">
-		{% for article in articles | slice(0, 3) %}
-	        <div class="topstory" style="background-image: url({{ article.getLiveTopStory() }}){% if not loop.first %}; display: none{% endif %}">
-	            <h4>Latest news</h4>
-	            <h3><a href="{{ site.sitePath }}/articles/{{ article.getUrl() }}">{% if not article.isPublished() %}*{% endif %}{{ article.title }}</a></h3>
-	            <p class="summary">
-	            {{ article.shortStory }}	            </p>
-	            <p>
-	                <a href="{{ site.sitePath }}/articles/{{ article.getUrl() }}">Read more &raquo;</a>
-	            </p>
-	        </div>
-		{% endfor %}
-            <div id="topstories-nav" style="display: none"><a href="#" class="prev">&laquo; Previous</a><span>1</span> / {{ articles | slice(0, 3) | length }}<a href="#" class="next">Next &raquo;</a></div>
-        </div>
-	{% endif %}
-        <ul class="widelist">
-		{% if articles | length > 3 %}
-		{% for article in articles | slice(3, articles | length) %}
-            <li class="{{ loop.index is even ? 'even' : 'odd' }}">
-                <a href="{{ site.sitePath }}/articles/{{ article.getUrl() }}">{% if not article.isPublished() %}*{% endif %}{{ article.title }}</a><div class="newsitem-date">{{ article.getDate() }}</div>
-            </li>
-		{% endfor %}
-		{% endif %}
-            <li class="last"><a href="{{ site.sitePath }}/articles">More news &raquo;</a></li>
-        </ul>
-</div>
-<script type="text/javascript">
-	document.observe("dom:loaded", function() { NewsPromo.init(); });
-</script>
-					</div>
-				</div>
-				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+				{% include "habblet/news_promo.tpl" %}
 
 <div class="habblet-container minimail" id="mail">
                         <div class="cbb clearfix blue ">
@@ -288,6 +245,71 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 </div>
 
 <div id="column3" class="column">
+{% if staffPickRooms is not empty or staffPickGroups is not empty %}
+				<div class="habblet-container ">
+						<div class="cbb clearfix red ">
+<div class="box-tabs-container clearfix">
+    <h2>Staff Picks</h2>
+    <ul class="box-tabs">
+        <li id="tab-3-1-1"{% if staffPickRooms is not empty %} class="selected"{% endif %}><a href="#">Rooms</a><span class="tab-spacer"></span></li>
+        <li id="tab-3-1-2"{% if staffPickRooms is empty %} class="selected"{% endif %}><a href="#">Groups</a><span class="tab-spacer"></span></li>
+    </ul>
+</div>
+    <div id="tab-3-1-1-content"{% if staffPickRooms is empty %} style="display: none"{% endif %}>
+<div id="staffpicks-rooms-habblet-list-container" class="habblet-list-container groups-list">
+    <ul class="habblet-list">
+	{% for room in staffPickRooms %}
+        <li class="{{ loop.index is even ? 'even' : 'odd' }} room-occupancy-{{ room.occupancyLevel }}" roomid="{{ room.id }}">
+            <div>
+                <span class="room-name"><a href="{{ site.sitePath }}/client" target="client" onclick="HabboClient.openOrFocus(this); return false;">{{ room.name }}</a></span>
+                {% if room.ownerId > 0 %}<span class="room-owner"><a href="{{ site.sitePath }}/home/{{ room.ownerId }}/id">{{ room.ownerName }}</a></span>{% endif %}
+				<p>{{ room.description }}</p>
+            </div>
+        </li>
+	{% else %}
+		<li class="even">There are no staff picked rooms.</li>
+	{% endfor %}
+    </ul>
+</div>
+    </div>
+    <div id="tab-3-1-2-content"{% if staffPickRooms is not empty %} style="display: none"{% endif %}>
+<div id="staffpicks-groups-habblet-list-container" class="habblet-list-container groups-list">
+    <ul class="habblet-list two-cols clearfix">
+	{% set i = 0 %}
+	{% for group in staffPickGroups %}
+		<li class="{% if (i / 2) % 2 == 0 %}even{% else %}odd{% endif %} {% if i % 2 == 0 %}right{% else %}left{% endif %}" style="background-image: url({{ site.sitePath }}/habbo-imaging/badge/{{ group.getBadge() }}.gif)">
+			<a class="item" href="{{ group.generateClickLink() }}">{{ group.getName() }}</a>
+		</li>
+		{% set i = i + 1 %}
+	{% endfor %}
+    </ul>
+	{% if staffPickGroups is empty %}<p>There are no staff picked groups.</p>{% endif %}
+</div>
+    </div>
+					</div>
+				</div>
+				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+{% endif %}
+{% if recommendedGroups is not empty %}
+				<div class="habblet-container ">
+                        <div class="cbb clearfix blue ">
+						<h2 class="title">Recommended</h2>
+						<div id="promogroups-habblet-list-container" class="habblet-list-container groups-list">
+							<ul class="habblet-list two-cols clearfix">
+							{% set i = 0 %}
+							{% for group in recommendedGroups %}
+								<li class="{% if (i / 2) % 2 == 0 %}even{% else %}odd{% endif %} {% if i % 2 == 0 %}right{% else %}left{% endif %}" style="background-image: url({{ site.sitePath }}/habbo-imaging/badge/{{ group.getBadge() }}.gif)">
+									{% if group.getRoomId() > 0 %}<a href="{{ site.sitePath }}/client" onclick="HabboClient.openOrFocus(this); return false;" target="client" class="group-room"></a>{% endif %}
+									<a class="item" href="{{ group.generateClickLink() }}">{{ group.getName() }}</a>
+								</li>
+								{% set i = i + 1 %}
+							{% endfor %}
+							</ul>
+						</div>
+                    </div>
+                </div>
+                <script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+{% endif %}
 				<div class="habblet-container ">
 						<div class="ad-container">
 						{% include "base/ads_container.tpl" %}

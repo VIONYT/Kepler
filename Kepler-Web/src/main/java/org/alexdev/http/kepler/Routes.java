@@ -14,6 +14,7 @@ import org.alexdev.http.kepler.controllers.homes.WidgetController;
 import org.alexdev.http.kepler.controllers.homes.WidgetHabbletController;
 import org.alexdev.http.kepler.controllers.site.AccountController;
 import org.alexdev.http.kepler.controllers.site.ClientController;
+import org.alexdev.http.kepler.controllers.site.CommunityController;
 import org.alexdev.http.kepler.controllers.site.HomepageController;
 import org.alexdev.http.kepler.controllers.site.MinimailController;
 import org.alexdev.http.kepler.controllers.site.NewsController;
@@ -41,6 +42,10 @@ public class Routes {
 
         // News: /articles, /articles/{id}-{slug}, /articles/archive, /articles/category/{index} (NewsController parses the path)
         RouteManager.addRoute(new String[] { "/articles", "/articles/*" }, NewsController::articles);
+
+        // Community page and its ajax tabs (top rated rooms, hot groups)
+        RouteManager.addRoute("/community", CommunityController::community);
+        RouteManager.addRoute("/habblet/proxy", CommunityController::habbletProxy);
 
         // Minimail (habblet on /me, minimail.js)
         RouteManager.addRoute("/minimail/loadMessages", MinimailController::loadMessages);

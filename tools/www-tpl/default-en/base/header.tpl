@@ -43,6 +43,15 @@
 		</script> 
 		<ul id="navi">
 			<li id="tab-register-now"><a href="{{ site.sitePath }}/register">Register now!</a><span></span></li>
+			{% if session.currentPage == "community" %}
+			<li class="selected">
+				<strong>Community</strong>			<span></span>
+			</li>
+			{% else %}
+			<li>
+				<a href="{{ site.sitePath }}/community">Community</a>			<span></span>
+			</li>
+			{% endif %}
 			{% if session.currentPage == "news" %}
 			<li class="selected">
 				<strong>News</strong>			<span></span>
@@ -94,6 +103,15 @@
 			{% else %}
 			<li>
 				<a href="{{ site.sitePath }}/me">{{ playerDetails.getName() }}</a>			<span></span>
+			</li>
+			{% endif %}
+			{% if session.currentPage == "community" %}
+			<li class="selected">
+				<strong>Community</strong>			<span></span>
+			</li>
+			{% else %}
+			<li>
+				<a href="{{ site.sitePath }}/community">Community</a>			<span></span>
 			</li>
 			{% endif %}
 			{% if session.currentPage == "news" %}

@@ -19,11 +19,13 @@ public class ForumDao {
     private static final String READ = "(r.created_at < NOW() - INTERVAL 7 DAY OR EXISTS (SELECT 1 FROM cms_forums_read_replies rr " +
             "WHERE rr.reply_id = r.id AND rr.user_id = ?)) AS has_read";
 
-    private static final String TOPICS = "SELECT t.*, c.username AS creator_name, u.username AS last_reply_name, r.created_at AS last_message_at, " +
+    private static final String TOPICS_SELECT = "SELECT t.*, c.username AS creator_name, u.username AS last_reply_name, r.created_at AS last_message_at, " +
             "(SELECT COUNT(*) FROM cms_forum_replies x WHERE x.thread_id = t.id) AS reply_count, " + READ + " " +
             "FROM cms_forum_threads t " +
             "INNER JOIN cms_forum_replies r ON r.id = (SELECT MAX(x.id) FROM cms_forum_replies x WHERE x.thread_id = t.id) " +
-            "LEFT JOIN users c ON c.id = t.poster_id LEFT JOIN users u ON u.id = r.poster_id WHERE t.group_id = ? ";
+            "LEFT JOIN users c ON c.id = t.poster_id LEFT JOIN users u ON u.id = r.poster_id ";
+
+    private static final String TOPICS = TOPICS_SELECT + "WHERE t.group_id = ? ";
 
     private static final String REPLIES = "SELECT r.*, u.username, u.figure, u.is_online, u.online_status_visible, u.badge, u.badge_active, " +
             "u.favourite_group, g.badge AS group_badge, (SELECT COUNT(*) FROM cms_forum_replies x WHERE x.poster_id = r.poster_id) AS forum_messages, " +
@@ -39,6 +41,15 @@ public class ForumDao {
      */
     public static List<DiscussionTopic> getTopics(int groupId, int page, int perPage, int userId) {
         return topics(TOPICS + "ORDER BY t.is_stickied DESC, r.id DESC LIMIT ? OFFSET ?", userId, groupId, perPage, (page - 1) * perPage);
+    }
+
+    /**
+     * Threads with the newest posts of all public forums (community page). Private forums are left out, their titles
+     * are for members only.
+     */
+    public static List<DiscussionTopic> getRecentTopics(int limit, int offset, int userId) {
+        return topics(TOPICS_SELECT + "INNER JOIN groups_details g ON g.id = t.group_id WHERE g.forum_type = 0 " +
+                "ORDER BY r.id DESC LIMIT ? OFFSET ?", userId, limit, offset);
     }
 
     public static DiscussionTopic getTopic(int groupId, int topicId, int userId) {

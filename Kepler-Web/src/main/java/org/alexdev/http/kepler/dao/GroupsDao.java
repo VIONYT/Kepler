@@ -418,7 +418,7 @@ public class GroupsDao {
         return tags;
     }
 
-    private static List<CmsGroup> query(String query, Object... params) {
+    static List<CmsGroup> query(String query, Object... params) {
         List<CmsGroup> groups = new ArrayList<>();
         Connection sqlConnection = null;
         PreparedStatement preparedStatement = null;

@@ -1,53 +1,19 @@
-<head>
-<script src="{{ site.staticContentPath }}/web-gallery/static/js/moredata.js" type="text/javascript"></script>
-</head>
 <div id="hotgroups-habblet-list-container" class="habblet-list-container groups-list">
     <ul class="habblet-list two-cols clearfix">
-		{% set position = "right" %}
-						
-		{% set i = 0 %}
-		{% set lefts = 0 %}
-		{% set rights = 0 %}
-		{% for group in hotGroups %}				
-				{% if i % 2 == 0 %}
-					{% set position = "right" %}
-					{% set rights = rights + 1 %}
-				{% else %}
-					{% set position = "left" %}
-					{% set lefts = lefts + 1 %}
-				{% endif %}
-				
-				{% if lefts % 2 == 0 %}
-					{% set status = "odd" %}
-				{% else %}
-					{% set status = "even" %}
-				{% endif %}
-		<li class="{{ status }} {{ position }}" style="background-image: url({{ site.sitePath }}/habbo-imaging/badge/{{ group.badge }}.gif)">
-			<a class="item" href="{{ group.generateClickLink() }}"><span class="index">{{ i + 1}}.</span> {% autoescape 'html' %}{{ group.name }}{% endautoescape %}</a>
+		{% for group in hotGroups %}
+		<li class="{% if (loop.index / 2) % 2 == 0 %}even{% else %}odd{% endif %} {% if loop.index % 2 == 0 %}right{% else %}left{% endif %}" style="background-image: url({{ site.sitePath }}/habbo-imaging/badge/{{ group.getBadge() }}.gif)">
+			<a class="item" href="{{ group.generateClickLink() }}"><span class="index">{{ loop.index + 1 }}.</span> {{ group.getName() }}</a>
 		</li>
-				{% set i = i + 1 %}
+		{% else %}
+		<li class="even left">There are no groups yet.</li>
 		{% endfor %}
 	</ul>
     <div id="hotgroups-list-hidden-h122" style="display: none">
     <ul class="habblet-list two-cols clearfix">
-		{% for group in hotHiddenGroups %}				
-				{% if i % 2 == 0 %}
-					{% set position = "right" %}
-					{% set rights = rights + 1 %}
-				{% else %}
-					{% set position = "left" %}
-					{% set lefts = lefts + 1 %}
-				{% endif %}
-				
-				{% if lefts % 2 == 0 %}
-					{% set status = "odd" %}
-				{% else %}
-					{% set status = "even" %}
-				{% endif %}
-		<li class="{{ status }} {{ position }}" style="background-image: url({{ site.sitePath }}/habbo-imaging/badge/{{ group.badge }}.gif)">
-			<a class="item" href="{{ group.generateClickLink() }}"><span class="index">{{ i + 1 }}.</span> {% autoescape 'html' %}{{ group.name }}{% endautoescape %}</a>
+		{% for group in hotHiddenGroups %}
+		<li class="{% if (loop.index / 2) % 2 == 0 %}even{% else %}odd{% endif %} {% if loop.index % 2 == 0 %}right{% else %}left{% endif %}" style="background-image: url({{ site.sitePath }}/habbo-imaging/badge/{{ group.getBadge() }}.gif)">
+			<a class="item" href="{{ group.generateClickLink() }}"><span class="index">{{ hotGroups | length + loop.index + 1 }}.</span> {{ group.getName() }}</a>
 		</li>
-				{% set i = i + 1 %}
 		{% endfor %}
 	</ul>
 </div>
