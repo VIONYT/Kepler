@@ -12,3 +12,4 @@ README.md
 build/
 Kepler-Server/build/
 Kepler-Server/.gradle/
+Kepler-Web/build/

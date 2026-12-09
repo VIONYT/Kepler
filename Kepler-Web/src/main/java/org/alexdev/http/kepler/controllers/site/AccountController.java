@@ -1,0 +1,125 @@
+package org.alexdev.http.kepler.controllers.site;
+
+import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.util.SessionUtil;
+import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.game.player.PlayerDetails;
+import org.alexdev.kepler.util.DateUtil;
+import org.alexdev.kepler.util.config.GameConfiguration;
+import org.apache.commons.lang3.tuple.Pair;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+
+public class AccountController {
+    private static final int MAX_FAILED_LOGINS = 5;
+    private static final long FAILED_LOGIN_WINDOW = TimeUnit.MINUTES.toSeconds(15);
+
+    // lower case username -> {failed attempts, start of the window}
+    private static final Map<String, long[]> failedLogins = new ConcurrentHashMap<>();
+
+    /**
+     * Login form (POST username, password). Same message for unknown user and wrong password; at most
+     * 5 failed attempts per username in 15 minutes.
+     */
+    public static void submit(WebConnection webConnection) {
+        if (!SessionUtil.isPost(webConnection)) {
+            webConnection.redirect("/");
+            return;
+        }
+
+        String username = webConnection.post().getString("username").trim();
+        String password = SessionUtil.getRawPost(webConnection, "password");
+        String throttleKey = username.toLowerCase();
+        long now = DateUtil.getCurrentTimeSeconds();
+
+        long[] failed = failedLogins.get(throttleKey);
+
+        if (failed != null && failed[0] >= MAX_FAILED_LOGINS && now - failed[1] < FAILED_LOGIN_WINDOW) {
+            loginFailed(webConnection, username, "Too many failed attempts, please try again later");
+            return;
+        }
+
+        PlayerDetails details = new PlayerDetails();
+
+        if (username.isEmpty() || username.length() > 255 || password.isEmpty() || password.length() > 256 ||
+                !PlayerDao.login(details, username, password)) {
+            if (failedLogins.size() > 10000) {
+                failedLogins.values().removeIf(f -> now - f[1] >= FAILED_LOGIN_WINDOW);
+            }
+
+            failedLogins.compute(throttleKey, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] });
+            loginFailed(webConnection, username, "Incorrect username or password");
+            return;
+        }
+
+        failedLogins.remove(throttleKey);
+        var ban = details.isBanned();
+
+        if (ban != null) {
+            showBanned(webConnection, ban);
+            return;
+        }
+
+        SessionUtil.login(webConnection, details.getId());
+        webConnection.redirect("/me");
+    }
+
+    private static void loginFailed(WebConnection webConnection, String username, String message) {
+        webConnection.session().set("alertMessage", message);
+        webConnection.redirect("/?username=" + URLEncoder.encode(username, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Personal start page.
+     */
+    public static void me(WebConnection webConnection) {
+        var template = webConnection.template("me");
+        PlayerDetails playerDetails = SessionUtil.getUser(webConnection, template);
+
+        if (playerDetails == null) {
+            return;
+        }
+
+        webConnection.session().set("page", "me");
+
+        if (playerDetails.hasClubSubscription()) {
+            template.set("hcDays", TimeUnit.SECONDS.toDays(playerDetails.getClubExpiration() - DateUtil.getCurrentTimeSeconds()));
+        }
+
+        template.set("lastOnline", playerDetails.getLastOnline() > 0 ? DateUtil.getDateAsString(playerDetails.getLastOnline()) : "never");
+        template.render();
+    }
+
+    /**
+     * Log out (POST only, the header has a small form for it).
+     */
+    public static void logout(WebConnection webConnection) {
+        if (!SessionUtil.isPost(webConnection)) {
+            webConnection.redirect("/");
+            return;
+        }
+
+        SessionUtil.logout(webConnection);
+        webConnection.session().set("page", "logout");
+        webConnection.template("account/logout").render();
+    }
+
+    /**
+     * Show the ban message and end the session.
+     *
+     * @param webConnection the connection
+     * @param ban the ban reason and expiry (unix time)
+     */
+    public static void showBanned(WebConnection webConnection, Pair<String, Long> ban) {
+        SessionUtil.logout(webConnection);
+
+        var template = webConnection.template("account/banned");
+        template.set("bannedMsg", String.format("You have been banned from %s. The reason for the ban is \"%s\". The ban will expire at %s.",
+                GameConfiguration.getInstance().getString("site.name"), ban.getKey(), DateUtil.getDateAsString(ban.getValue())));
+        template.render();
+    }
+}

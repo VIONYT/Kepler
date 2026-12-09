@@ -1,0 +1,117 @@
+package org.alexdev.http.kepler.util;
+
+import io.netty.handler.codec.http.HttpMethod;
+import io.netty.handler.codec.http.QueryStringDecoder;
+import io.netty.handler.codec.http.cookie.CookieHeaderNames;
+import io.netty.handler.codec.http.cookie.DefaultCookie;
+import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.duckhttpd.session.CookieSessionManager;
+import org.alexdev.duckhttpd.template.Template;
+import org.alexdev.http.kepler.controllers.site.AccountController;
+import org.alexdev.kepler.game.player.PlayerDetails;
+
+import java.io.File;
+import java.util.List;
+
+public class SessionUtil {
+    public static final String USER_ID = "user.id";
+    public static final String LOGGED_IN = "authenticated";
+
+    /**
+     * Log the user in: new session id first (no session fixation), then store the user id.
+     *
+     * @param webConnection the connection
+     * @param userId the user id
+     */
+    public static void login(WebConnection webConnection, int userId) {
+        newSession(webConnection);
+        webConnection.session().set(USER_ID, userId);
+        webConnection.session().set(LOGGED_IN, true);
+    }
+
+    /**
+     * Log the user out: the session data is dropped together with its id.
+     *
+     * @param webConnection the connection
+     */
+    public static void logout(WebConnection webConnection) {
+        newSession(webConnection);
+    }
+
+    /**
+     * Switch to a new, empty session and delete the old session file. Clearing the old file is not enough:
+     * duckHTTPD does not rewrite a session file once its data is empty, so the old login would come back.
+     *
+     * @param webConnection the connection
+     */
+    private static void newSession(WebConnection webConnection) {
+        File oldSession = webConnection.getSessionId().getSessionFile();
+
+        webConnection.getSessionId().generateFingerprint();
+        webConnection.session().getAttributes().clear();
+        setSessionCookie(webConnection);
+
+        if (oldSession != null) {
+            oldSession.delete();
+        }
+    }
+
+    /**
+     * Get the logged in user of a page. Returns null if the response was already handled: redirect to the
+     * frontpage when not logged in (or the account is gone), or the ban page when banned.
+     *
+     * @param webConnection the connection
+     * @param template the page template (its start() loaded "playerDetails")
+     * @return the user, or null
+     */
+    public static PlayerDetails getUser(WebConnection webConnection, Template template) {
+        PlayerDetails playerDetails = (PlayerDetails) template.get("playerDetails");
+
+        if (playerDetails == null) {
+            webConnection.redirect("/");
+            return null;
+        }
+
+        var ban = playerDetails.isBanned();
+
+        if (ban != null) {
+            AccountController.showBanned(webConnection, ban);
+            return null;
+        }
+
+        return playerDetails;
+    }
+
+    /**
+     * Set the session cookie (HttpOnly by duckHTTPD) with SameSite=Lax, so other sites cannot send POSTs with it.
+     *
+     * @param webConnection the connection
+     */
+    public static void setSessionCookie(WebConnection webConnection) {
+        var cookie = (DefaultCookie) webConnection.cookies().set(CookieSessionManager.HTTPSESSID, webConnection.getSessionId().getFingerprint());
+        cookie.setSameSite(CookieHeaderNames.SameSite.Lax);
+    }
+
+    /**
+     * Whether the request is a POST (state-changing actions only accept POST).
+     *
+     * @param webConnection the connection
+     * @return true, if POST
+     */
+    public static boolean isPost(WebConnection webConnection) {
+        return HttpMethod.POST.equals(webConnection.request().method());
+    }
+
+    /**
+     * Read a POST value exactly as sent. duckHTTPD's post() HTML-unescapes values ("&amp;" becomes "&"), which
+     * would change passwords.
+     *
+     * @param webConnection the connection
+     * @param key the form field
+     * @return the value or an empty string
+     */
+    public static String getRawPost(WebConnection webConnection, String key) {
+        List<String> values = new QueryStringDecoder(webConnection.getRequestContent(), false).parameters().get(key);
+        return values == null || values.isEmpty() ? "" : values.get(0);
+    }
+}

@@ -1,0 +1,171 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+        "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+	<meta http-equiv="content-type" content="text/html" />
+	<title>{{ site.siteName }}: Home </title>
+
+<script type="text/javascript">
+var andSoItBegins = (new Date()).getTime();
+</script>
+    <link rel="shortcut icon" href="{{ site.staticContentPath }}/web-gallery/v2/favicon.ico" type="image/vnd.microsoft.icon" />
+    <link rel="alternate" type="application/rss+xml" title="{{ site.siteName }}: RSS" href="{{ site.sitePath }}/articles/rss.xml" />
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/libs2.js" type="text/javascript"></script>
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/visual.js" type="text/javascript"></script>
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/libs.js" type="text/javascript"></script>
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/common.js" type="text/javascript"></script>
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/fullcontent.js" type="text/javascript"></script>
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/style.css" type="text/css" />
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/buttons.css" type="text/css" />
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/boxes.css" type="text/css" />
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/tooltips.css" type="text/css" />
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/styles/local/com.css" type="text/css" />
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/welcome.css" type="text/css" />
+
+<script src="{{ site.staticContentPath }}/web-gallery/js/local/com.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+document.habboLoggedIn = {{ session.loggedIn }};
+var habboName = "{{ session.loggedIn ? playerDetails.getName() : "" }}";
+var ad_keywords = "";
+var habboReqPath = "{{ site.sitePath }}";
+var habboStaticFilePath = "{{ site.staticContentPath }}/web-gallery";
+var habboImagerUrl = "{{ site.staticContentPath }}/habbo-imaging/";
+var habboPartner = "";
+window.name = "habboMain";
+if (typeof HabboClient != "undefined") { HabboClient.windowName = "client"; }
+
+</script>
+
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/personal.css" type="text/css" />
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/habboclub.js" type="text/javascript"></script>	
+							
+								<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/minimail.css" type="text/css" />
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/styles/myhabbo/control.textarea.css" type="text/css" />
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/minimail.js" type="text/javascript"></script>
+
+
+<meta name="description" content="Join the world's largest virtual hangout where you can meet and make friends. Design your own rooms, collect cool furniture, throw parties and so much more! Create your FREE {{ site.siteName }} today!" />
+<meta name="keywords" content="{{ site.siteName }}, virtual, world, join, groups, forums, play, games, online, friends, teens, collecting, social network, create, collect, connect, furniture, virtual, goods, sharing, badges, social, networking, hangout, safe, music, celebrity, celebrity visits, cele" />
+
+<!--[if IE 8]>
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/ie8.css" type="text/css" />
+<![endif]-->
+<!--[if lt IE 8]>
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/ie.css" type="text/css" />
+<![endif]-->
+<!--[if lt IE 7]>
+<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/ie6.css" type="text/css" />
+<script src="{{ site.staticContentPath }}/web-gallery/static/js/pngfix.js" type="text/javascript"></script>
+<script type="text/javascript">
+try { document.execCommand('BackgroundImageCache', false, true); } catch(e) {}
+</script>
+
+<style type="text/css">
+body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); }
+</style>
+<![endif]-->
+<meta name="build" content="HavanaWeb" />
+</head>
+
+{% if session.loggedIn == false %}
+<body id="home" class="anonymous ">
+{% else %}
+<body id="home" class=" ">
+{% endif %}
+
+{% include "base/header.tpl" %}
+
+<div id="content-container">
+	<div id="navi2-container" class="pngbg">
+		<div id="navi2" class="pngbg clearfix">
+			<ul>
+				<li class="selected last">
+					Home			</li>
+			</ul>
+		</div>
+	</div>
+
+<div id="container">
+	<div id="content">
+		<div id="column1" class="column">
+				<div class="habblet-container ">
+						<div id="new-personal-info" style="background-image:url({{ site.staticContentPath }}/web-gallery/v2/images/personal_info/hotel_views/htlview_br.png)" />
+
+	{% if site.serverOnline %}
+    <div class="enter-hotel-btn">
+        <div class="open enter-btn">
+            <a href="{{ site.sitePath }}/client" target="client" onclick="HabboClient.openOrFocus(this); return false;">Enter {{ site.siteName }}<i></i></a>
+            <b></b>
+        </div>
+    </div>
+	{% else %}
+	<div class="enter-hotel-btn">
+		<div class="closed enter-btn">
+			<span>{{ site.siteName }} is offline</span>
+			<b></b>
+		</div>
+	</div>
+	{% endif %}
+
+	<div id="habbo-info">
+		<div id="motto-container" class="clearfix">
+			<strong>{{ playerDetails.getName() }}:</strong>
+			<div>
+				<span>{{ playerDetails.motto }}</span>
+			</div>
+		</div>
+	</div>
+
+	<ul id="link-bar" class="clearfix">
+        <li class="credits">
+            <span>{{ playerDetails.credits }}</span> Credits		</li>
+        <li class="club">
+            {% if playerDetails.hasClubSubscription() %}
+            <span>{{ hcDays }} </span>HC days
+            {% else %}
+            Not a {{ site.siteName }} Club member
+            {% endif %}
+        </li>
+    </ul>
+
+    <div id="habbo-feed">
+        <ul id="feed-items">
+            <li class="small" id="feed-lastlogin">
+                Last signed in:
+                {{ lastOnline }}            </li>
+        </ul>
+    </div>
+
+    <p class="last"></p>
+</div>
+
+                </div>
+                <script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+</div>
+<div id="column2" class="column">
+</div>
+
+<div id="column3" class="column">
+				<div class="habblet-container ">
+						<div class="ad-container">
+						{% include "base/ads_container.tpl" %}
+						</div>
+				</div>
+				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+</div>
+
+<!--[if lt IE 7]>
+<script type="text/javascript">
+Pngfix.doPngImageFix();
+</script>
+<![endif]-->
+    </div>
+    </div>
+{% include "base/footer.tpl" %}
+
+<script type="text/javascript">
+HabboView.run();
+</script>
+</body>
+</html>

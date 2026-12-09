@@ -12,6 +12,7 @@ WORKDIR /kepler
 COPY gradlew settings.gradle ./
 COPY gradle/ gradle/
 COPY Kepler-Server/build.gradle Kepler-Server/build.gradle
+COPY Kepler-Web/build.gradle Kepler-Web/build.gradle
 
 # Fix line endings, make executable, and cache Gradle dependencies
 RUN sed -i 's/\r$//' gradlew && \
@@ -23,7 +24,7 @@ COPY . .
 
 # Build and prepare the distribution
 RUN sed -i 's/\r$//' tools/scripts/run.sh && \
-    ./gradlew --no-daemon distZip && \
+    ./gradlew --no-daemon :Kepler-Server:distZip && \
     unzip -qq ./Kepler-Server/build/distributions/Kepler-Server.zip -d ./release && \
     rm -rf ./release/Kepler-Server/bin && \
     mkdir -p ./build/lib && \

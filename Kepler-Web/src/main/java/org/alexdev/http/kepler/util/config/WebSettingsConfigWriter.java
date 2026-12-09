@@ -1,0 +1,39 @@
+package org.alexdev.http.kepler.util.config;
+
+import org.alexdev.kepler.util.config.writer.ConfigWriter;
+import org.alexdev.kepler.util.config.writer.GameConfigWriter;
+
+import java.io.PrintWriter;
+import java.util.Map;
+
+/**
+ * Defaults for the CMS keys in the DB table settings (inserted when missing), plus all game server keys.
+ */
+public class WebSettingsConfigWriter implements ConfigWriter {
+    @Override
+    public Map<String, String> setConfigurationDefaults() {
+        Map<String, String> config = new GameConfigWriter().setConfigurationDefaults();
+        config.put("site.name", "Habbo");
+        config.put("site.path", "http://localhost:8080");
+        config.put("static.content.path", "http://localhost:8080");
+
+        // Check the RCON port to show the hotel as online/offline
+        config.put("hotel.check.online", "true");
+        config.put("maintenance", "false");
+
+        // v14 Shockwave loader (paths of the Kepler-www gamedata package)
+        config.put("loader.game.ip", "127.0.0.1");
+        config.put("loader.game.port", "12321");
+        config.put("loader.mus.ip", "127.0.0.1");
+        config.put("loader.mus.port", "12322");
+        config.put("loader.dcr", "http://localhost/dcr/14.1_b8/habbo.dcr");
+        config.put("loader.external.variables", "http://localhost/gamedata/external_variables.txt");
+        config.put("loader.external.texts", "http://localhost/gamedata/external_texts.txt");
+        return config;
+    }
+
+    @Override
+    public void setConfigurationData(Map<String, String> config, PrintWriter writer) {
+
+    }
+}

@@ -7,14 +7,15 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 | Bereich | Technologie |
 |---|---|
 | Sprache | Java **25** (`options.release = 25`, Build braucht JDK ≥ 25; Laufzeit/CI/Docker: JDK 25) |
-| Build | Gradle 9.9.3 (Wrapper), Single-Module `Kepler-Server`, Plugins `java` + `application` |
+| Build | Gradle 9.9.3 (Wrapper), Module `Kepler-Server` und `Kepler-Web` (nutzt `Kepler-Server` als Library), Plugins `java` + `application` |
 | Netzwerk | Netty 4.2.22 (`netty-all`, Event-Loops via `MultiThreadIoEventLoopGroup` + Epoll/NIO-`IoHandler`) – drei Server: Game, MUS (Kamera), RCON |
 | Datenbank | MariaDB 11.4 über JDBC (`mariadb-java-client` 4.0) + HikariCP 7, rohes SQL, kein ORM |
 | Logging | SLF4J → reload4j (log4j-1-Fork), `log4j.properties` wird beim Start erzeugt |
 | Konfiguration | Apache commons-configuration2, `server.ini` (auto-generiert), Env-Variablen überschreiben |
 | Passwörter | Spring Security Crypto 7.2 (`Argon2PasswordEncoder`) + BouncyCastle 1.87 |
+| Web (CMS) | `Kepler-Web`: duckHTTPD (`com.github.Quackster:duckHTTPD:master-47407f7f8a-1` via jitpack, ohne Metadaten → keine transitiven Abhängigkeiten) + Pebble 3.2.4 (Auto-Escaping an), Sessions als Dateien in `tmp/`, Port `8080` |
 | Sonstiges | commons-lang3, `chesslib` 1.3.7 (via **jitpack.io**, für Schach); Gson und commons-validator sind deklariert, aber ungenutzt |
-| Deployment | Docker (Alpine, Multi-Stage), `compose.yml` (Kepler + MariaDB), `dev.compose.yml` (+ phpMyAdmin, `compose watch`) |
+| Deployment | Docker (Alpine, Multi-Stage, nur Game-Server), `compose.yml` (Kepler + MariaDB), `dev.compose.yml` (+ phpMyAdmin, `compose watch`) |
 | CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release-ZIP |
 | Tests | **Keine** – es gibt kein `src/test` |
 
@@ -25,11 +26,15 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 ./gradlew distZip          # Distribution (Kepler-Server/build/distributions/Kepler-Server.zip)
 ./gradlew fatJar           # Fat-JAR mit allen Libs (Kepler-Server-all.jar)
 ./gradlew run              # lokal starten (braucht laufende MariaDB)
+./gradlew :Kepler-Web:run      # Web/CMS lokal starten (Arbeitsverzeichnis = Repo-Root, http://localhost:8080)
+./gradlew :Kepler-Web:distZip  # Kepler-Web/build/distributions/Kepler-Web.zip (inkl. tools/www-tpl)
 docker compose up -d --build                     # Prod-ähnlich
 docker compose -f dev.compose.yml watch          # Dev mit Auto-Rebuild
 ```
 
 Start im Release: `tools/scripts/run.sh` (`java --enable-native-access=ALL-UNNAMED -classpath "kepler.jar:lib/*" org.alexdev.kepler.Kepler`). `gradlew run` und das Fat-JAR setzen das Flag selbst.
+
+Web: beim ersten Start entstehen `webserver-config.ini` (Bind-IP/Port, RCON, MySQL – Standard wie der Server, Templates `tools/www-tpl/default-en`, statische Dateien aus `site.directory` = `tools/www`) und `log4j.web.properties`; Env-Override wie beim Server (`bind.port` → `BIND_PORT`). Seiten-Einstellungen (`site.path`, `loader.*` für den v14-Loader, `maintenance`) stehen in der DB-Tabelle `settings`. Die Habbo-web-gallery ist nicht im Repo, der Betreiber legt sie in `site.directory` (ohne sie sind die Seiten nur ungestylt).
 
 ## Projektstruktur
 
@@ -47,10 +52,19 @@ Kepler-Server/src/main/java/org/alexdev/kepler/
   server/mus           MUS-Server (Kamera/Fotos)
   server/rcon          RCON-Server (Fernsteuerung, siehe tools/rcon.php)
   util/                config, encoding (Base64/VL64 – Habbo-Protokoll), Hilfsklassen
+Kepler-Web/src/main/java/org/alexdev/http/kepler/
+  KeplerWeb.java       Einstiegspunkt: Config, DB, GameConfiguration, Watchdog (30 s), Routen, HTTP-Server
+  Routes.java          URL → Controller (duckHTTPD RouteManager); "" = BaseController vor jedem Request
+  controllers/         BaseController (Session-Cookie, Pfad-Check, Wartung), site/* (Login, /me, /client)
+  template/            TwigTemplate (Pebble), binders/ (site, session, alert)
+  util/                SessionUtil (Login/Logout/getUser), HtmlUtil + BBCode (Ausgabe escapen), RconUtil
+  dao/SiteDao          Web-eigene SQL-Abfragen
 tools/
   kepler.sql           komplettes DB-Schema + Daten (Docker importiert es beim ersten Start)
   migrations/          update.<version>.sql für bestehende DBs
-  gamedata/, snowstorm_maps/, www/, www-tpl/   Client-/Spieldaten und Web-Templates
+  gamedata/, snowstorm_maps/   Client-/Spieldaten
+  www/                 statische Web-Dateien (site.directory; web-gallery liefert der Betreiber)
+  www-tpl/default-en/  Pebble-Templates des CMS (*.tpl, Upstream-Kopie)
 ```
 
 ## Konventionen
@@ -115,6 +129,7 @@ Server (`game/…`, DAO, Pakete):
 
 Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Server` als Library):
 - [ ] **Havana-ähnliches CMS**:
+  - Basis fertig: Modul, Config, Sessions (rotierende IDs, HttpOnly + SameSite=Lax), Login (Argon2 über `PlayerDao.login`, gleiche Fehlermeldung, max. 5 Fehlversuche pro Name in 15 Min.), Logout (nur POST), `/me`, `/client` (neues SSO-Ticket in `users.sso_ticket`, v14-Shockwave-Loader aus `settings`), Wartungsmodus, 404. Templates escapen automatisch, Benutzertext mit Markup nur über `BBCode.format(HtmlUtil.escape(...))`. Nicht portiert: Remember-me, Passwort vergessen, Flash-/Beta-Client, Havana-Login-Popups.
   - News/Artikel
   - Foren (Threads und Replies)
   - Gästebuch
@@ -126,6 +141,6 @@ Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Ser
 
 ## Hinweise
 
-- `*.ini`, `log4j.properties`, `.env`, Logs sind in `.gitignore` – werden zur Laufzeit erzeugt.
+- `*.ini`, `log4j.properties`, `log4j.web.properties`, `.env`, Logs, `tmp/` (Web-Sessions) sind in `.gitignore` – werden zur Laufzeit erzeugt.
 - Admin werden: in Tabelle `users` `rank = 7` setzen.
 - Client (v14 DCRs/Loader): https://github.com/Quackster/Kepler-www/

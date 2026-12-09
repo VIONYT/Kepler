@@ -1,0 +1,63 @@
+apply plugin: 'java'
+apply plugin: 'application'
+
+// Compile for Java 25 like Kepler-Server
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = 'org.alexdev.http.kepler.KeplerWeb'
+    // Netty loads its native epoll transport
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
+}
+
+// Run from the repository root so the defaults tools/www-tpl and tools/www are found
+tasks.named('run') {
+    workingDir = rootProject.projectDir
+}
+
+// Ship the templates with the distribution (default template.directory is tools/www-tpl)
+distributions {
+    main {
+        contents {
+            from(rootProject.file('tools/www-tpl')) {
+                into 'tools/www-tpl'
+            }
+        }
+    }
+}
+
+repositories {
+    // jitpack publishes the POM of this commit build as master-SNAPSHOT, which Gradle rejects: take only the jar
+    exclusiveContent {
+        forRepository {
+            maven {
+                url = 'https://jitpack.io'
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule('com.github.Quackster', 'duckHTTPD') }
+    }
+    maven { url = 'https://jitpack.io' }
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':Kepler-Server')
+
+    // https://github.com/Quackster/duckHTTPD (pinned commit, built against Netty 4.2; resolves to the server's Netty)
+    implementation 'com.github.Quackster:duckHTTPD:master-47407f7f8a-1'
+    // (no metadata from jitpack: its runtime dependencies Netty, Gson and commons-text come with Kepler-Server)
+
+    // https://mvnrepository.com/artifact/io.pebbletemplates/pebble
+    implementation 'io.pebbletemplates:pebble:3.2.4'
+
+    // Libraries the web module uses directly (also on the server's classpath)
+    implementation 'io.netty:netty-all:4.2.22.Final'
+    implementation 'org.slf4j:slf4j-api:2.0.20'
+    implementation 'ch.qos.reload4j:reload4j:1.2.27'
+    implementation 'org.apache.commons:commons-lang3:3.22.0'
+    implementation 'org.apache.commons:commons-configuration2:2.15.1'
+}

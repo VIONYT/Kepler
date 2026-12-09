@@ -16,6 +16,8 @@
 gradlew.bat
 /tools/db/schema.sql
 log4j.properties
+log4j.web.properties
+/Kepler-Web/build/
 
 Kepler-Server-all.jar
 
