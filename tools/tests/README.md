@@ -85,3 +85,8 @@ done()
 `V14Client(verbose=True)` gibt jedes Paket aus; Paketnamen kommen aus `MessageHandler.java` und `outgoing/**`.
 Protokoll: Client→Server `B64(len,3) + B64(header,2) + body`, Server→Client `B64(header,2) + body + chr(1)`;
 `writeInt` = VL64, `writeString` = Bytes + `chr(2)`, Zeichensatz ISO-8859-1.
+
+## Manueller Test
+
+Was nur ein echter v14-Client oder die web-gallery zeigt (Guide-Pakete, Mädchen-Figur, Loader/SSO, Gruppenbadge im
+Hotel, Homes/Minimail/Gruppen-Dialoge, HK-CSS), steht als Checkliste in [`MANUELLER_TEST.md`](MANUELLER_TEST.md).
