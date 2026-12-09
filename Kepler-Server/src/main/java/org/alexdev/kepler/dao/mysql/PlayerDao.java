@@ -598,5 +598,6 @@ public class PlayerDao {
                 row.getBoolean("tutorial_finished"), row.getInt("battleball_points"),
                 row.getInt("snowstorm_points"));
         details.setFavouriteGroupId(row.getInt("favourite_group"));
+        details.setWordFilterEnabled(row.getBoolean("wordfilter_enabled"));
     }
 }

@@ -47,6 +47,7 @@ public class PlayerDetails {
     private boolean soundEnabled;
     private boolean tutorialFinished;
     private int favouriteGroupId;
+    private boolean wordFilterEnabled = true;
 
     // Timestamps
     private long nextHandout;
@@ -338,6 +339,14 @@ public class PlayerDetails {
 
     public void setTutorialFinished(boolean tutorialFinished) {
         this.tutorialFinished = tutorialFinished;
+    }
+
+    public boolean isWordFilterEnabled() {
+        return wordFilterEnabled;
+    }
+
+    public void setWordFilterEnabled(boolean wordFilterEnabled) {
+        this.wordFilterEnabled = wordFilterEnabled;
     }
 
     public int getFavouriteGroupId() {

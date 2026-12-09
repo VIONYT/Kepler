@@ -88,10 +88,11 @@ Server (`game/…`, DAO, Pakete):
   - Einlösen im Purse (`REDEEM_VOUCHER` 129) über `VoucherManager`/`VoucherDao` (ex-PurseDao); Einmal-Gutscheine werden erst nach allen Prüfungen gelöscht. Neue Spalte `vouchers.allow_new_users` (0 = Accounts von heute abgelehnt, ALERT). Website-Einlösemodus nicht portiert (v14 hat nur den Purse).
 - [x] **Tags**: HabboTag, `GET_USER_TAGS`/`TAG_LIST`.
   - v14: Info-Stand „Show tags“ fragt `GET_USER_TAGS` (263, Account-ID eines Users im Raum, nur online) ab, Antwort `TAG_LIST` (350). Tags kommen aus Tabelle `users_tags` (nur Zeilen mit `room_id = 0` und `group_id = 0`); v14 kann Tags nicht im Spiel anlegen, das macht das CMS/die Datenbank. HabboTag, Tag-Suche, Raum-/Gruppen-Tags und `ACH_AvatarTags` nicht portiert (kein v14-Paket bzw. Auslöser).
+- [x] **Wortfilter**: WordfilterManager, Tabelle `wordfilter`, pro User abschaltbar.
+  - v14: Raum-Chat/Shout/Whisper und Konsolen-Nachrichten (live und offline) werden beim Empfänger gefiltert, wenn `users.wordfilter_enabled` = 1 (Standard; v14 hat keinen Schalter, nur per DB/CMS). Wörter aus Tabelle `wordfilter` (Groß/Klein egal, auch in Wörtern) werden durch `wordfilter.word.replacement` (Standard `bobba`) ersetzt; global per `wordfilter.enabled` (Standard `true`), neu laden mit `:reload wordfilter`. Gespeichert/geloggt wird der Originaltext. Auto-Bann (`is_bannable`) und Filter für Motto/Gruppennamen nicht portiert (upstream ungenutzt bzw. würde Daten verändern).
 - [ ] **Wardrobe** (gespeicherte Outfits, WardrobeDao).
 - [ ] **Raum-Werbung**: AdManager, Tabelle `rooms_ads`.
 - [ ] **Guides-Programm**: GuideManager, Einladungen für Neulinge.
-- [ ] **Wortfilter**: WordfilterManager, Tabelle `wordfilter`, pro User abschaltbar.
 - [ ] **Sammelobjekte (Collectables)** im Katalog, Tabelle `catalogue_collectables`.
 - [ ] **Spieler-Statistiken**: `users_statistics`, `games_played_history`.
 - [ ] **Account-Alerts** (AccountAlert/AlertType).

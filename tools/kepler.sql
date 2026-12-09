@@ -6885,3 +6885,21 @@ CREATE TABLE IF NOT EXISTS `groups_memberships` (
 ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `favourite_group` int(11) NOT NULL DEFAULT 0 AFTER `tutorial_finished`;
 -- Home room of a group, kept for the website (the server uses groups_details.room_id)
 ALTER TABLE `rooms` ADD COLUMN IF NOT EXISTS `group_id` int(11) NOT NULL DEFAULT 0 AFTER `rating`;
+
+-- ==== update.1.7: Wordfilter ====
+-- Words replaced in room chat/shout/whisper and console messages (case-insensitive, also inside other words) by
+-- the setting wordfilter.word.replacement (default "bobba"). Global switch: setting wordfilter.enabled; reload with ":reload wordfilter".
+-- is_bannable/is_filterable are kept for upstream compatibility and are not used by the server.
+CREATE TABLE IF NOT EXISTS `wordfilter` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `word` varchar(100) NOT NULL,
+  `is_bannable` int(11) NOT NULL DEFAULT 0,
+  `is_filterable` int(11) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `word` (`word`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT IGNORE INTO `wordfilter` (`word`) VALUES ('fuck'), ('shit'), ('bitch'), ('cunt'), ('asshole'), ('bastard');
+
+-- Per receiver: 0 = this user sees chat and console messages unfiltered (v14 has no in-game toggle, set it from the website)
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `wordfilter_enabled` tinyint(1) NOT NULL DEFAULT 1 AFTER `sound_enabled`;

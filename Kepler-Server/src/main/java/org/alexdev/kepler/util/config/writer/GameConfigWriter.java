@@ -87,6 +87,9 @@ public class GameConfigWriter implements ConfigWriter {
 
         config.put("tutorial.enabled", "true");
 
+        config.put("wordfilter.enabled", "true");
+        config.put("wordfilter.word.replacement", "bobba");
+
         config.put("happy.hour.weekday.start", "17:00:00");
         config.put("happy.hour.weekday.end", "18:00:00");
         config.put("happy.hour.weekend.start", "12:00:00");
