@@ -53,6 +53,7 @@ public class PlayerDetails {
     // Timestamps
     private long nextHandout;
     private long lastOnline;
+    private long sessionStart;
 
     // Game points
     private int snowstormPoints;
@@ -266,6 +267,14 @@ public class PlayerDetails {
 
     public void setLastOnline(long lastOnline) {
         this.lastOnline = lastOnline;
+    }
+
+    public long getSessionStart() {
+        return sessionStart;
+    }
+
+    public void setSessionStart(long sessionStart) {
+        this.sessionStart = sessionStart;
     }
 
     public long getFirstClubSubscription() {

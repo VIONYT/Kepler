@@ -424,17 +424,35 @@ public class PlayerDao {
      */
     public static void saveLastOnline(PlayerDetails details, boolean isOnline) {
         long currentTime = DateUtil.getCurrentTimeSeconds();
-        details.setLastOnline(currentTime);
+
+        if (isOnline) {
+            details.setSessionStart(currentTime);
+        }
+
+        // Hidden users keep their last logout time, so friends cannot see when they logged in
+        boolean updateLastOnline = !isOnline || details.isOnlineStatusVisible();
+
+        if (updateLastOnline) {
+            details.setLastOnline(currentTime);
+        }
 
         Connection sqlConnection = null;
         PreparedStatement preparedStatement = null;
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare("UPDATE users SET last_online = ?, is_online = ? WHERE id = ?", sqlConnection);
-            preparedStatement.setLong(1, currentTime);
-            preparedStatement.setBoolean(2, isOnline);
-            preparedStatement.setInt(3, details.getId());
+
+            if (updateLastOnline) {
+                preparedStatement = Storage.getStorage().prepare("UPDATE users SET last_online = ?, is_online = ? WHERE id = ?", sqlConnection);
+                preparedStatement.setLong(1, currentTime);
+                preparedStatement.setBoolean(2, isOnline);
+                preparedStatement.setInt(3, details.getId());
+            } else {
+                preparedStatement = Storage.getStorage().prepare("UPDATE users SET is_online = ? WHERE id = ?", sqlConnection);
+                preparedStatement.setBoolean(1, isOnline);
+                preparedStatement.setInt(2, details.getId());
+            }
+
             preparedStatement.execute();
 
         } catch (Exception e) {

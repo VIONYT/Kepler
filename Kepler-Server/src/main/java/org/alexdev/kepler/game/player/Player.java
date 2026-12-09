@@ -419,8 +419,7 @@ public class Player extends Entity {
 
                 PlayerManager.getInstance().removePlayer(this);
 
-                // last_online still holds the login time here
-                PlayerStatisticsDao.incrementStatistic(this.details.getId(), PlayerStatistic.ONLINE_TIME, Math.max(0, DateUtil.getCurrentTimeSeconds() - this.details.getLastOnline()));
+                PlayerStatisticsDao.incrementStatistic(this.details.getId(), PlayerStatistic.ONLINE_TIME, Math.max(0, DateUtil.getCurrentTimeSeconds() - this.details.getSessionStart()));
                 PlayerDao.saveLastOnline(this.getDetails(), false);
                 SettingsDao.updateSetting("players.online", String.valueOf(PlayerManager.getInstance().getPlayers().size()));
 
