@@ -1,4 +1,4 @@
-{% if widgets.length == 0 %}
+{% if widgets is empty %}
 <div class="webstore-frank">
 	<div class="blackbubble">
 		<div class="blackbubble-body">
@@ -38,10 +38,8 @@
 	</li>
 {% endfor %}
 
-{% if emptyBoxes|length > 0 %}
 {% for box in emptyBoxes %}
 	<li class="webstore-item-empty"></li>
 {% endfor %}
-{% endif %}
 
 </ul>

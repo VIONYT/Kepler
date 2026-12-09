@@ -1,16 +1,16 @@
 <ul class="guestbook-entries">
 	<li id="guestbook-entry--1" class="guestbook-entry">
 		<div class="guestbook-author">
-			<img src="{{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ playerDetails.getFigure() }}&size=s&direction=4&head_direction=4&crr=0&gesture=&frame=1" alt="" title=""/>
+			<img src="{{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ playerDetails.getFigure() }}&amp;size=s&amp;direction=4&amp;head_direction=4" alt="" title=""/>
 		</div>
 		<div class="guestbook-message">
-					<div class="{% if playerDetails.isOnline() %}online{% else %}offline{% endif %}">
-				<a href="{{ site.sitePath }}/home/{{ playerDetails.getName() }}">{{ playerDetails.getName() }}</a>
+					<div class="online">
+				<a href="{{ site.sitePath }}/home/{{ playerDetails.getId() }}/id">{{ playerDetails.getName() }}</a>
 			</div>
-			<p>{{ message }}</p>
+			<p>{{ message | raw }}</p>
 		</div>
 		<div class="guestbook-cleaner">&nbsp;</div>
-		<div class="guestbook-entry-footer metadata">{{ formattedDate }}<!-- Jun 29, 2019 8:48:09 PM --></div>
+		<div class="guestbook-entry-footer metadata">{{ formattedDate }}</div>
 	</li>
 </ul>
 

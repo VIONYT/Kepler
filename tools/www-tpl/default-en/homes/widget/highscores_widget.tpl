@@ -14,9 +14,8 @@ Event.observe("widget-{{ sticker.getId() }}-edit", "click", function(e) { openEd
 	<div class="widget-body">
 		<div class="widget-content">
 	<table>
-				<tr>
-				<td>You do not have any high scores.</td>
-			</tr>
+			<tr><td>Battle Ball:</td><td><b>{{ user.getBattleballPoints() }}</b> points</td></tr>
+			<tr><td>SnowStorm:</td><td><b>{{ user.getSnowStormPoints() }}</b> points</td></tr>
 		</table>
 		<div class="clear"></div>
 		</div>

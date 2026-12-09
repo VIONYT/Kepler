@@ -1,5 +1,3 @@
-<!-- X-JSON: {{ sticker.getId() }} -->
-
 <div class="movable stickie n_skin_{{ sticker.getSkin() }}-c" style="left: {{ sticker.getX() }}px; top: {{ sticker.getY() }}px; z-index: {{ sticker.getZ() }}" id="stickie-{{ sticker.getId() }}">
 	<div class="n_skin_{{ sticker.getSkin() }}" >
 		<div class="stickie-header">
@@ -15,7 +13,7 @@ Event.observe("stickie-{{ sticker.getId() }}-edit", "click", function(e) { openE
 		</div>
 		<div class="stickie-body">
 			<div class="stickie-content">
-				<div class="stickie-markup">{{ sticker.getFormattedText() }}</div>
+				<div class="stickie-markup">{{ sticker.getFormattedText() | raw }}</div>
 				<div class="stickie-footer">
 				</div>
 			</div>

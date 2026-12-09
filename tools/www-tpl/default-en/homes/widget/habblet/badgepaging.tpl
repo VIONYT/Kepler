@@ -1,7 +1,8 @@
+{% set badgeList = sticker.getBadges(currentPage) %}
     <div id="badgelist-content">	
 		<ul class="clearfix">
 		{% for badge in badgeList %}
-			<li style="background-image: url({{ site.staticContentPath }}/c_images/album1584/{{ badge.getBadgeCode() }}.gif)"></li>
+			<li style="background-image: url({{ site.staticContentPath }}/c_images/album1584/{{ badge }}.gif)" title="{{ badge }}"></li>
 		{% endfor %}
 		</ul>
 	
@@ -16,7 +17,7 @@
 	First | &lt;&lt; |
 	{% endif %}
 	
-	{% if showLast %}
+	{% if currentPage < pages %}
 	<a href="#" id="badge-list-search-next">&gt;&gt;</a> |
     <a href="#" id="badge-list-search-last">Last</a>
 	{% else %}
@@ -26,7 +27,7 @@
     <input type="hidden" id="badgeListTotalPages" value="{{ pages }}" />
   <script type="text/javascript">
 	document.observe('dom:loaded', function() {
-	  window.badgesWidget{{ sticker.getId() }} = new BadgesWidget('{{ user.id }}', '{{ sticker.getId() }}');
+	  window.badgesWidget{{ sticker.getId() }} = new BadgesWidget('{{ sticker.getUserId() }}', '{{ sticker.getId() }}');
 	});
   </script>
 	</div>

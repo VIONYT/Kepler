@@ -18,20 +18,13 @@ Event.observe("widget-{{ sticker.getId() }}-edit", "click", function(e) { openEd
 	
 {% set average = sticker.getAverageRating() %}
 {% set px = sticker.getRatingPixels() %}
-{% set canRate = ((session.loggedIn == true) and (editMode == false) and (user.getId() != playerDetails.getId()) and (sticker.hasRated(playerDetails.getId()) == false)) %}
+{% set canRate = session.loggedIn and editMode == false and user.getId() != playerDetails.getId() and sticker.hasRated(playerDetails.getId()) == false %}
 
 <script type="text/javascript">
-{% if canRate %}
 	var ratingWidget;
 	document.observe("dom:loaded", function() { 
-		ratingWidget = new RatingWidget({{ playerDetails.getId() }}, {{ sticker.getId() }});
+		ratingWidget = new RatingWidget({{ session.loggedIn ? playerDetails.getId() : 0 }}, {{ sticker.getId() }});
 	}); 
-{% else %}
-	var ratingWidget;
-	 
-	ratingWidget = new RatingWidget({{ playerDetails.getId() }}, {{ sticker.getId() }});
-
-{% endif %}
 </script><div class="rating-average">
 		<b>Average rating: {{ average }}</b><br/>
 	<div id="rating-stars" class="rating-stars" >

@@ -4,6 +4,7 @@ import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.duckhttpd.template.Template;
 import org.alexdev.http.kepler.dao.MinimailDao;
 import org.alexdev.http.kepler.game.minimail.MinimailMessage;
+import org.alexdev.http.kepler.util.HtmlUtil;
 import org.alexdev.http.kepler.util.SessionUtil;
 import org.alexdev.kepler.dao.mysql.MessengerDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
@@ -113,7 +114,7 @@ public class MinimailController {
 
         for (var friend : MessengerDao.getFriends(user.getId()).values()) {
             json.append(json.isEmpty() ? "" : ",").append("{\"id\":").append(friend.getUserId())
-                    .append(",\"name\":").append(jsonString(friend.getUsername())).append("}");
+                    .append(",\"name\":").append(HtmlUtil.jsonString(friend.getUsername())).append("}");
         }
 
         webConnection.send("/*-secure-\n[" + json + "]\n */");
@@ -336,17 +337,4 @@ public class MinimailController {
         return text.length() > length ? text.substring(0, length) : text;
     }
 
-    private static String jsonString(String s) {
-        StringBuilder sb = new StringBuilder("\"");
-
-        for (char c : s.toCharArray()) {
-            if (c == '"' || c == '\\' || c < 0x20 || c == '<' || c == '>' || c == '&') {
-                sb.append(String.format("\\u%04x", (int) c));
-            } else {
-                sb.append(c);
-            }
-        }
-
-        return sb.append('"').toString();
-    }
 }

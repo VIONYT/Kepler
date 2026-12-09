@@ -9,6 +9,7 @@ import org.alexdev.duckhttpd.server.WebChannelInitializer;
 import org.alexdev.duckhttpd.session.CookieSessionManager;
 import org.alexdev.duckhttpd.util.config.Settings;
 import org.alexdev.http.kepler.server.ServerResponses;
+import org.alexdev.http.kepler.game.stickers.StickerManager;
 import org.alexdev.http.kepler.server.Watchdog;
 import org.alexdev.http.kepler.template.TwigTemplate;
 import org.alexdev.http.kepler.util.config.WebLoggingConfiguration;
@@ -48,6 +49,7 @@ public class KeplerWeb {
         }
 
         GameConfiguration.getInstance(new WebSettingsConfigWriter());
+        StickerManager.reload();
 
         Executors.newSingleThreadScheduledExecutor().scheduleWithFixedDelay(new Watchdog(), 0, 30, TimeUnit.SECONDS);
 

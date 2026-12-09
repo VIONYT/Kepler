@@ -45,4 +45,25 @@ public class HtmlUtil {
 
         return builder.toString();
     }
+
+    /**
+     * A JSON string literal (with quotes) that is also safe inside HTML/X-JSON headers: quotes, backslashes, control
+     * characters, non-ASCII and &lt; &gt; &amp; are escaped as &#92;uXXXX.
+     *
+     * @param s the text
+     * @return the JSON string
+     */
+    public static String jsonString(String s) {
+        StringBuilder sb = new StringBuilder("\"");
+
+        for (char c : s.toCharArray()) {
+            if (c == '"' || c == '\\' || c < 0x20 || c > 0x7e || c == '<' || c == '>' || c == '&') {
+                sb.append(String.format("\\u%04x", (int) c));
+            } else {
+                sb.append(c);
+            }
+        }
+
+        return sb.append('"').toString();
+    }
 }

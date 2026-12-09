@@ -1,5 +1,5 @@
 {% set rooms = sticker.getOwnerRooms() %}
-{% autoescape 'html' %}
+
 
 <div class="movable widget RoomsWidget" id="widget-{{ sticker.getId() }}" style="left: {{ sticker.getX() }}px; top: {{ sticker.getY() }}px; z-index: {{ sticker.getZ() }}">
 <div class="w_skin_{{ sticker.getSkin() }}">
@@ -16,7 +16,7 @@ Event.observe("widget-{{ sticker.getId() }}-edit", "click", function(e) { openEd
 	</div>
 	<div class="widget-body">
 		<div class="widget-content">
-		{% if rooms|length == 0 %}
+		{% if rooms is empty %}
 		You do not have any rooms yet
 		{% else %}
     <div id="room_wrapper">
@@ -42,13 +42,13 @@ Event.observe("widget-{{ sticker.getId() }}-edit", "click", function(e) { openEd
 <td >
         	<div class="room_info">
         		<div class="room_name">
-        			{% autoescape 'html' %}{{ room.getData().getName() }}{% endautoescape %}    		</div>
+        			{{ room.getData().getName() }}    		</div>
 				<div class="clear"></div>
-        		<div>{% autoescape 'html' %}{{ room.getData().getDescription() }}{% endautoescape %}        		</div>
-					<a href="{{ site.sitePath }}/client?forwardId=2&amp;roomId={{ room.getId() }}"
+        		<div>{{ room.getData().getDescription() }}        		</div>
+					<a href="{{ site.sitePath }}/client"
 					   target="client"
-					   id="room-navigation-link_{{ room.getId() }}"
-					   onclick="HabboClient.roomForward(this, '{{ room.getId() }}', 'private', false); return false;">					 enter room					 </a>        	</div>
+					   id="room-navigation-link_{{ room.getData().getId() }}"
+					   onclick="HabboClient.openOrFocus(this); return false;">					 enter hotel					 </a>        	</div>
 		<br class="clear" />
 
 </td>
@@ -62,4 +62,3 @@ Event.observe("widget-{{ sticker.getId() }}-edit", "click", function(e) { openEd
 	</div>
 </div>
 </div>
-{% endautoescape %}

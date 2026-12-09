@@ -13,7 +13,7 @@ Event.observe("stickie--1-edit", "click", function(e) { openEditMenu(e, -1, "sti
 		</div>
 		<div class="stickie-body">
 			<div class="stickie-content">
-				<div class="stickie-markup">{{ noteText }}</div>
+				<div class="stickie-markup">{{ noteText | raw }}</div>
 				<div class="stickie-footer">
 				</div>
 			</div>

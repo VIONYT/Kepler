@@ -80,8 +80,10 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 	<div id="navi2-container" class="pngbg">
 		<div id="navi2" class="pngbg clearfix">
 			<ul>
-				<li class="selected last">
+				<li class="selected">
 					Home			</li>
+				<li class="last">
+					<a href="{{ site.sitePath }}/home/{{ playerDetails.id }}/id">My Page</a>			</li>
 			</ul>
 		</div>
 	</div>

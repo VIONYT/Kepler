@@ -1,12 +1,5 @@
-{% set badgeList = sticker.getFirstBadges() %}
-{% set pages = sticker.getBadgeList().size() %}
-
+{% set pages = sticker.getBadgePages() %}
 {% set currentPage = 1 %}
-{% set showLast = false %}
-
-{% if pages > 1 %}
-	{% set showLast = true %}
-{% endif %}
 
 <div class="movable widget BadgesWidget" id="widget-{{ sticker.getId() }}" style="left: {{ sticker.getX() }}px; top: {{ sticker.getY() }}px; z-index: {{ sticker.getZ() }}">
 <div class="w_skin_{{ sticker.getSkin() }}">
@@ -18,7 +11,7 @@
 Event.observe("widget-{{ sticker.getId() }}-edit", "click", function(e) { openEditMenu(e, {{ sticker.getId() }}, "widget", "widget-{{ sticker.getId() }}-edit"); }, false);
 </script>
 {% endif %}
-		<span class="header-left">&nbsp;</span><span class="header-middle">Badges & Achievements</span><span class="header-right">&nbsp;</span></h3>
+		<span class="header-left">&nbsp;</span><span class="header-middle">Badges</span><span class="header-right">&nbsp;</span></h3>
 		</div>	
 	</div>
 	<div class="widget-body">

@@ -10,7 +10,7 @@
 	</li>
 {% endfor %}
 	
-{% for i in [1..emptyProducts] %}
+{% for box in emptyBoxes %}
 	<li class="webstore-item-empty"></li>
 {% endfor %}
 

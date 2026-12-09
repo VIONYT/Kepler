@@ -102,7 +102,7 @@
 		<h4>Select an item by clicking it</h4>
 		<div id="inventory-items">
 		
-		{% if widgets|length == 0 %}
+		{% if widgets is empty %}
 <div class="webstore-frank">
 	<div class="blackbubble">
 		<div class="blackbubble-body">
@@ -125,7 +125,7 @@
 		<ul id="inventory-item-list">
 
 {% for widget in widgets %}
-	<li id="inventory-item-{{ widget.getId() }}" title="{{ widget.getName() }}">
+	<li id="inventory-item-{{ widget.getId() }}" title="{{ widget.getProduct().getName() }}">
 		<div class="webstore-item-preview {{ widget.getProduct().getCssClass() }}">
 			<div class="webstore-item-mask">
 			{% if widget.getAmount() > 1 %}
@@ -148,9 +148,9 @@
 		<div id="inventory-preview">
 		<h4>&nbsp;</h4>
 
-<div id="inventory-preview-box" {% if widgets|length == 0 %}style="display:none"{% endif %}></div>
+<div id="inventory-preview-box" {% if widgets is empty %}style="display:none"{% endif %}></div>
 
-		{% if widgets.length != 0 %}
+		{% if widgets is not empty %}
 <div id="inventory-preview-place" class="clearfix">
 	<div class="clearfix">
 		<a href="#" class="new-button" id="inventory-place"><b>Place</b><i></i></a>

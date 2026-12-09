@@ -1,6 +1,4 @@
-{% set friendsList = sticker.getFirstFriendsList() %}
-{% set friends = sticker.getFriendsAmount() %}
-{% set pages = sticker.getFriendsPages() %}
+{% set search = "" %}
 {% set currentPage = 1 %}
 
 <div class="movable widget FriendsWidget" id="widget-{{ sticker.getId() }}" style="left: {{ sticker.getX() }}px; top: {{ sticker.getY() }}px; z-index: {{ sticker.getZ() }}">
@@ -14,7 +12,7 @@ Event.observe("widget-{{ sticker.getId() }}-edit", "click", function(e) { openEd
 </script>
 {% endif %}
 		<span class="header-left">&nbsp;</span><span class="header-middle">My Friends (<span id="avatar-list-size"
->{{ friends }}</span>)</span><span class="header-right">&nbsp;</span></h3>
+>{{ sticker.getFriendsAmount() }}</span>)</span><span class="header-right">&nbsp;</span></h3>
 		</div>	
 	</div>
 	<div class="widget-body">
