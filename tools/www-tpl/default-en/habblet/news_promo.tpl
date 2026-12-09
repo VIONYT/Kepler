@@ -12,7 +12,7 @@
         </div>
 	{% else %}
         <div id="topstories">
-		{% for article in articles | slice(0, 3) %}
+		{% for article in articles | slice(0, min(3, articles | length)) %}
 	        <div class="topstory" style="background-image: url({{ article.getLiveTopStory() }}){% if not loop.first %}; display: none{% endif %}">
 	            <h4>Latest news</h4>
 	            <h3><a href="{{ site.sitePath }}/articles/{{ article.getUrl() }}">{% if not article.isPublished() %}*{% endif %}{{ article.title }}</a></h3>
@@ -23,7 +23,7 @@
 	            </p>
 	        </div>
 		{% endfor %}
-            <div id="topstories-nav" style="display: none"><a href="#" class="prev">&laquo; Previous</a><span>1</span> / {{ articles | slice(0, 3) | length }}<a href="#" class="next">Next &raquo;</a></div>
+            <div id="topstories-nav" style="display: none"><a href="#" class="prev">&laquo; Previous</a><span>1</span> / {{ articles | slice(0, min(3, articles | length)) | length }}<a href="#" class="next">Next &raquo;</a></div>
         </div>
 	{% endif %}
         <ul class="widelist">
