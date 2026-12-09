@@ -15,25 +15,6 @@
         </div>
     </li>
 </ul>
-<ul>
 <div id="purse-redeem-result">
-				{% if voucherResult == 'error' %}
-        <div class="redeem-error"> 
-            <div class="rounded rounded-red"> 
-                Your redeem code could not be found. Please try again.            
-						</div> 
-        </div>
-				{% elseif voucherResult == 'too_new' %}
-				<div class="redeem-error"> 
-            <div class="rounded rounded-red"> 
-                Sorry, your account is too new and cannot redeeem this voucher.            
-						</div> 
-        </div>
-				{% else %}
-				<div class="redeem-success"> 
-            <div class="rounded rounded-green"> 
-                Voucher redemption success         
-						</div> 
-        </div>
-				{% endif %}
+{% include "habblet/redeemvoucher_result.tpl" %}
 </div>

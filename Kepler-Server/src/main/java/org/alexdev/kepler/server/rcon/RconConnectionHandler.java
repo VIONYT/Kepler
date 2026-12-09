@@ -7,11 +7,13 @@ import org.alexdev.kepler.dao.mysql.CurrencyDao;
 import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.ads.AdManager;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.game.messenger.MessengerUser;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.game.player.PlayerManager;
 import org.alexdev.kepler.game.room.RoomManager;
 import org.alexdev.kepler.log.Log;
+import org.alexdev.kepler.messages.outgoing.messenger.REMOVE_FRIEND;
 import org.alexdev.kepler.messages.outgoing.moderation.USER_BANNED;
 import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.outgoing.user.currencies.CREDIT_BALANCE;
@@ -130,6 +132,37 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                             GameScheduler.getInstance().getService().schedule(online::kickFromServer, 1, TimeUnit.SECONDS);
                         } else {
                             online.kickFromServer();
+                        }
+                    }
+
+                    break;
+                case REMOVE_FRIEND:
+                    // Website removed the friendship (both rows are already deleted): update the consoles of online users
+                    int userId = Integer.parseInt(message.getValues().get("userId"));
+                    int friendId = Integer.parseInt(message.getValues().get("friendId"));
+
+                    for (int[] pair : new int[][] { { userId, friendId }, { friendId, userId } }) {
+                        online = PlayerManager.getInstance().getPlayerById(pair[0]);
+
+                        if (online == null || !online.getMessenger().hasFriend(pair[1])) {
+                            continue;
+                        }
+
+                        MessengerUser removed = online.getMessenger().getFriend(pair[1]);
+                        online.getMessenger().removeFriend(pair[1]);
+                        online.send(new REMOVE_FRIEND(removed));
+                    }
+
+                    break;
+                case FRIEND_REQUEST:
+                    // Website stored a friend request from userId to friendId: show it in the online console
+                    online = PlayerManager.getInstance().getPlayerById(Integer.parseInt(message.getValues().get("friendId")));
+
+                    if (online != null) {
+                        PlayerDetails requester = PlayerDao.getDetails(Integer.parseInt(message.getValues().get("userId")));
+
+                        if (requester != null) {
+                            online.getMessenger().receiveRequest(new MessengerUser(requester));
                         }
                     }
 

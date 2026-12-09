@@ -75,96 +75,52 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 
 <div id="content-container">
 
-<div id="navi2-container" class="pngbg">
-    <div id="navi2" class="pngbg clearfix">
-		<ul>
-			<li class="">
-				<a href="{{ site.sitePath }}/credits">Coins</a>			</li>
-			<li class="">
-				<a href="{{ site.sitePath }}/credits/club">{{ site.siteName }} Club</a>			</li>
-			<li class="selected">
-				Collectables			</li>
-    		<li class=" last">
-				<a href="{{ site.sitePath }}/credits/pixels">Pixels</a>    		</li>
-		</ul>
-    </div>
-</div>
+{% set creditsTab = "collectables" %}
+{% include "base/credits_navi.tpl" %}
 <div id="container">
 	<div id="content" style="position: relative" class="clearfix">
     <div id="column1" class="column">
+{% for c in collectables %}
 				<div class="habblet-container " id="collectible-current">
 						<div class="cbb clearfix gray ">
-
 							<h2 class="title">Current Collectable							</h2>
-
 						<div id="collectible-current-content" class="clearfix">
-{% if hasCollectable %}
-		<div id="collectibles-current-img" style="background-image: url({{ site.sitePath }}/habbo-imaging/furni?sprite={{ collectableSprite }}&direction=2&canvas=transparent)"></div>
-		<h4>{{ collectableName }}</h4>
-		<p>March 2019</p>
-			<p class="last">{{ collectableDescription }}</p>
-						<p id="collectibles-purchase">
-
-{% if session.loggedIn %}
-				<a href="#" class="new-button collectibles-purchase-current"><b>Purchase</b><i></i></a>
-{% endif %}
-				<span class="collectibles-timeleft">Available Until: <span id="collectibles-timeleft-value"></span></span>
-			</p>
-{% else %}
-		<div id="collectibles-current-img" style="background-image: url()"></div>
-		<h4>No collectable</h4>
-		<p>March 2019</p>
-			<p class="last">There is currently no collectable</p>
-						<p id="collectibles-purchase">
-
-			</p>
-{% endif %}
+		<div id="collectibles-current-img" style="background-image: url({{ site.sitePath }}/habbo-imaging/furni?sprite={{ c.sprite | urlencode }}&amp;direction=2&amp;canvas=transparent)"></div>
+		<h4>{{ c.name }}</h4>
+		<p>{{ c.price }} Coins</p>
+		<p class="last">{{ c.description }}</p>
+		<p id="collectibles-purchase">
+				Buy it in the catalogue in the hotel.
+				{% if c.expiryDate is not empty %}<span class="collectibles-timeleft">Available Until: {{ c.expiryDate }}</span>{% endif %}
+		</p>
 				</div>
-
-
-
 					</div>
 				</div>
-				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
-
-
 				<div class="habblet-container ">
 						<div class="cbb clearfix red ">
-
 							<h2 class="title">Collectable Showroom							</h2>
 						<ul id="collectibles-list">
-{% set num = 0 %}
-{% for entry in collectablesShowroom %}
-	{% if num % 2 == 0 %}
-	<li class="even clearfix">
-	{% else %}
-	<li class="odd clearfix">
-	{% endif %}
-	
-	<div class="collectibles-prodimg" style="background-image: url({{ site.sitePath }}/habbo-imaging/furni?sprite={{ entry.getSprite() }}&direction=2&icon=1&canvas=transparent);"></div>
-	<h4>{{ entry.getName() }}</h4>
-	<p class="collectibles-proddesc last">{{ entry.getDescription() }}</p>
-	
+{% for entry in c.showroom %}
+	<li class="{% if loop.index % 2 == 0 %}even{% else %}odd{% endif %} clearfix">
+	<div class="collectibles-prodimg" style="background-image: url({{ site.sitePath }}/habbo-imaging/furni?sprite={{ entry.sprite | urlencode }}&amp;direction=2&amp;icon=1&amp;canvas=transparent);"></div>
+	<h4>{{ entry.name }}</h4>
+	<p class="collectibles-proddesc last">{{ entry.description }}</p>
 	</li>
-{% set num = num + 1 %}
 {% endfor %}
 		</ul>
-
-{% if hasCollectable %}
-<script type="text/javascript">
-L10N.put("collectibles.purchase.title", "Confirm purchase");
-L10N.put("time.days", "{0}d");
-L10N.put("time.hours", "{0}h");
-L10N.put("time.minutes", "{0}min");
-L10N.put("time.seconds", "{0}s");
-Collectibles.init({{ expireSeconds }});
-</script>
-{% endif %}
-
 					</div>
 				</div>
-				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
-
+{% else %}
+				<div class="habblet-container " id="collectible-current">
+						<div class="cbb clearfix gray ">
+							<h2 class="title">Current Collectable							</h2>
+						<div id="collectible-current-content" class="clearfix">
+		<h4>No collectable</h4>
+		<p class="last">There is currently no collectable</p>
+				</div>
+					</div>
+				</div>
+{% endfor %}
 </div>
 <div id="column2" class="column">
 				<div class="habblet-container ">
@@ -174,7 +130,7 @@ Collectibles.init({{ expireSeconds }});
 
 						<div id="collectibles-instructions" class="box-content">
 
-Collectables are special furniture sold only for a limited and set period of time. Experienced {{ site.siteName }}s would know them as rares. They always cost the same - 200 Credits.
+Collectables are special furniture sold only for a limited and set period of time. Experienced {{ site.siteName }}s would know them as rares. You buy them in the catalogue in the hotel.
 </div>
 
 

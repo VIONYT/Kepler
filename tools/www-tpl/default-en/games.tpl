@@ -89,26 +89,10 @@ body { behavior: url(/js/csshover.htc); }
 <div id="navi2-container" class="pngbg">
     <div id="navi2" class="pngbg clearfix">
 	<ul>
-			<li class="selected">
-				Games
-				
-			</li>
-    		<li class="">
-				<a href="/groups/battleball_rebound">BattleBall: Rebound!</a>
-    		</li>
-    		<li class="">
-				<a href="/groups/snow_storm">SnowStorm</a>
-    		</li>
-    		<li class="">
-				<a href="/groups/wobble_squabble">Wobble Squabble</a>
-    		</li>
-    		<li class=" last">
-				<a href="/groups/lido">Lido Diving</a>
-    		</li>
+			<li class="selected last">Games</li>
 	</ul>
     </div>
 </div>
-
 <div id="container">
 	<div id="content" style="position: relative" class="clearfix">
     <div id="column1" class="column">
@@ -117,17 +101,10 @@ body { behavior: url(/js/csshover.htc); }
 	
 							<h2 class="title">Recommended Games
 							</h2>
-						<div class="game-links-top">
-<div><a href="/groups/battleball_rebound"><img src="{{ site.staticContentPath }}/web-gallery/v2/images/games/battleball.png" alt="BattleBall: Rebound! »" width="450" height="99" /></a></div>
-<div><a href="/groups/snow_storm"><img src="{{ site.staticContentPath }}/web-gallery/v2/images/games/snowstorm.png" alt="SnowStorm »" width="450" height="99" /></a></div>
+						<div class="box-content">
+<p>Play BattleBall and SnowStorm in their game lobbies in the hotel navigator. Every game you play earns points for the high scores.</p>
+<p>Wobble Squabble and Lido Diving are waiting for you in the public rooms.</p>
 </div>
-
-<ul class="game-links">
-	<li><a href="/groups/battleball_rebound">BattleBall: Rebound! »</a></li>
-	<li><a href="/groups/snow_storm">SnowStorm »</a></li>
-	<li><a href="/groups/wobble_squabble">Wobble Squabble »</a></li>
-	<li><a href="/groups/lido">Lido Diving »</a></li>
-</ul>
 	
 						
 					</div>
@@ -159,7 +136,7 @@ new HighscoreHabblet("h116");
 							</h2>
 						<div class="box-content">
 	<div id="game-promo">
-		Game tickets cost 1 Coin for 2, or you can purchase 20 Tickets for 6 Coins.
+		You need game tickets to play. Buy them in the hotel at the game lobbies.
 	</div>
 </div>
 	
@@ -168,28 +145,7 @@ new HighscoreHabblet("h116");
 				</div>
 				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
 				
-			<div class="habblet-container ">		
-				<div class="cbb clearfix">
-					<h2 class="title" style="background-color: lightblue">Scoring</h2>
-					<div class="habblet-text">							</h2>
-						<div class="row">
-							<div class="column" style="width: 100px; margin-top:10px; margin-bottom:10px; margin-right:6px">
-								<img class="credits-image" src="https://i.imgur.com/AOd2pRV.gif" alt="">
-							</div>
-							<div class="column" style="width: 170px;">
-								{% if viewMonthlyScores %}
-								<p style="margin-top: 10px">The following results are scores earned month to month.</p>
-								<p>To view scores earned all time since game scoring has been collected, please click <a href="{{ site.sitePath }}/games/score_all_time">here</a>.</p>
-								{% else %}
-								<p style="margin-top: 10px">The following results are scores earned all time.</p>
-								<p>To view scores earned month to month since game scoring has been collected, please click <a href="{{ site.sitePath }}/games">here</a>.</p>								
-								{% endif %}
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-				<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+
 			 
 </div>
 <script type="text/javascript">

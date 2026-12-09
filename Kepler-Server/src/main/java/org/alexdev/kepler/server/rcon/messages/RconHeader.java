@@ -11,7 +11,9 @@ public enum RconHeader {
     REFRESH_GROUP("refreshgroup"),
     GROUP_DELETED("groupdeleted"),
     REFRESH_ADS("refreshads"),
-    DISCONNECT_USER("disconnect_user");
+    DISCONNECT_USER("disconnect_user"),
+    REMOVE_FRIEND("remove_friend"),
+    FRIEND_REQUEST("friend_request");
 
     private final String rawHeader;
 

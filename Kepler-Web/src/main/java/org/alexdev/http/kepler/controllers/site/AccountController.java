@@ -108,6 +108,7 @@ public class AccountController {
             template.set("hcDays", TimeUnit.SECONDS.toDays(playerDetails.getClubExpiration() - DateUtil.getCurrentTimeSeconds()));
         }
 
+        template.set("mottoLength", ProfileController.MOTTO_LENGTH);
         template.set("lastOnline", playerDetails.getLastOnline() > 0 ? DateUtil.getDateAsString(playerDetails.getLastOnline()) : "never");
         template.set("articles", NewsDao.getArticles(NewsController.canSeeDrafts(playerDetails), 0, 5));
 

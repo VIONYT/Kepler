@@ -16,9 +16,13 @@ import org.alexdev.http.kepler.controllers.homes.WidgetHabbletController;
 import org.alexdev.http.kepler.controllers.site.AccountController;
 import org.alexdev.http.kepler.controllers.site.ClientController;
 import org.alexdev.http.kepler.controllers.site.CommunityController;
+import org.alexdev.http.kepler.controllers.site.CreditsController;
+import org.alexdev.http.kepler.controllers.site.FriendsController;
 import org.alexdev.http.kepler.controllers.site.HomepageController;
 import org.alexdev.http.kepler.controllers.site.MinimailController;
 import org.alexdev.http.kepler.controllers.site.NewsController;
+import org.alexdev.http.kepler.controllers.site.PagesController;
+import org.alexdev.http.kepler.controllers.site.ProfileController;
 import org.alexdev.http.kepler.controllers.site.RegisterController;
 
 public class Routes {
@@ -35,6 +39,41 @@ public class Routes {
         RouteManager.addRoute("/account/submit", AccountController::submit);
         RouteManager.addRoute("/account/logout", AccountController::logout);
         RouteManager.addRoute("/me", AccountController::me);
+
+        // Account settings (/profile?tab=...), motto habblet on /me, friend management
+        RouteManager.addRoute("/profile", ProfileController::profile);
+        RouteManager.addRoute("/profile/profileupdate", ProfileController::profileUpdate);
+        RouteManager.addRoute("/profile/emailupdate", ProfileController::emailUpdate);
+        RouteManager.addRoute("/profile/passwordupdate", ProfileController::passwordUpdate);
+        RouteManager.addRoute("/profile/securitysettingupdate", ProfileController::tradeUpdate);
+        RouteManager.addRoute("/habblet/ajax/updatemotto", ProfileController::updateMotto);
+        RouteManager.addRoute("/friendmanagement/ajax/viewcategory", ProfileController::viewFriends);
+        RouteManager.addRoute("/friendmanagement/ajax/deletefriends", ProfileController::deleteFriends);
+
+        // Header quickmenu and the "Search Habbos" habblet (friend requests)
+        RouteManager.addRoute("/quickmenu/friends_all", FriendsController::quickmenuFriends);
+        RouteManager.addRoute("/quickmenu/groups", FriendsController::quickmenuGroups);
+        RouteManager.addRoute("/quickmenu/rooms", FriendsController::quickmenuRooms);
+        RouteManager.addRoute("/habblet/habbosearchcontent", FriendsController::search);
+        RouteManager.addRoute("/habblet/ajax/confirmAddFriend", FriendsController::confirmAddFriend);
+        RouteManager.addRoute("/habblet/ajax/addFriend", FriendsController::addFriend);
+
+        // Credits: purse + vouchers, history, Habbo Club, collectables
+        RouteManager.addRoute("/credits", CreditsController::credits);
+        RouteManager.addRoute("/habblet/ajax/redeemvoucher", CreditsController::redeemVoucher);
+        RouteManager.addRoute("/credits/history", CreditsController::history);
+        RouteManager.addRoute(new String[] { "/club", "/credits/club" }, CreditsController::club);
+        RouteManager.addRoute("/habboclub/habboclub_confirm", CreditsController::clubConfirm);
+        RouteManager.addRoute("/habboclub/habboclub_subscribe", CreditsController::clubSubscribe);
+        RouteManager.addRoute("/habblet/ajax/habboclub_enddate", CreditsController::clubEndDate);
+        RouteManager.addRoute("/credits/collectables", CreditsController::collectables);
+
+        // Games, FAQ, tags
+        RouteManager.addRoute("/games", PagesController::games);
+        RouteManager.addRoute("/habblet/personalhighscores", PagesController::highscores);
+        RouteManager.addRoute(new String[] { "/help", "/help/*" }, PagesController::faq);
+        RouteManager.addRoute(new String[] { "/tag", "/tag/*" }, PagesController::tag);
+        RouteManager.addRoute("/habblet/ajax/tagfight", PagesController::tagFight);
 
         // Register
         RouteManager.addRoute("/register", RegisterController::register);

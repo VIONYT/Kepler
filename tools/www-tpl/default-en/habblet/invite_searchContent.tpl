@@ -1,25 +1,23 @@
 				{% if searchResults|length > 0 %}
 <ul class="habblet-list">
-				{% set num = 0 %}
 					{% for details in searchResults %}
-						{% if num % 2 == 0 %}<li class="even {% else %}<li class="odd{% endif %} offline" homeurl="{{ site.sitePath }}/home/{{ details.getName() }}" style="background-image: url({{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ details.figure }}&size=s&direction=2&head_direction=2&crr=0&gesture=sml&frame=1)">
+						<li class="{% if loop.index % 2 == 0 %}even{% else %}odd{% endif %} offline" homeurl="{{ site.sitePath }}/home/{{ details.id }}/id" style="background-image: url({{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ details.figure | urlencode }}&amp;size=s&amp;direction=2&amp;head_direction=2&amp;crr=0&amp;gesture=sml&amp;frame=1)">
 	            	    <div class="item">
-	            		    <b>{{ details.getName() }}</b><br />
+	            		    <b>{{ details.name }}</b><br />
 
 	            	    </div>
 						
 	            	    <div class="lastlogin">
-	            	    	<b>Last visit</b><br />
-	            	    		<span title="{{ details.getFormattedLastOnline().toUpperCase() }}">{{ details.getFormattedLastOnline().toUpperCase() }}</span>
+	            	    	<b>Motto</b><br />
+	            	    		<span>{{ details.motto }}</span>
 	            	    </div>
 	            	    <div class="tools">
-							{% if messenger.hasFriend(details.id) == false %}
+							{% if not (friendIds contains details.id) %}
 	            	    		<a href="#" class="add" avatarid="{{ details.id }}" title="Send friend request"></a>
 							{% endif %}
 	            	    </div>
 	            	    <div class="clear"></div>
 	                </li>
-					{% set num = num + 1 %}
 					{% endfor %}
 </ul>
 <div id="habblet-paging-avatar-habblet-list-container">

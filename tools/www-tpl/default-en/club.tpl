@@ -73,45 +73,12 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 <div id="content-container">
 
 {% if session.currentPage == "credits" %}
-<div id="navi2-container" class="pngbg">
-    <div id="navi2" class="pngbg clearfix">
-		<ul>
-			<li class="">
-				<a href="{{ site.sitePath }}/credits">Coins</a>			</li>
-			<li class="selected">
-				{{ site.siteName }} Club			</li>
-			<li class="">
-				<a href="{{ site.sitePath }}/credits/collectables">Collectables</a>			</li>
-    		<li class=" last">
-				<a href="{{ site.sitePath }}/credits/pixels">Pixels</a>    		</li>
-		</ul>
-    </div>
-</div>
+{% set creditsTab = "club" %}
+{% include "base/credits_navi.tpl" %}
+{% else %}
+{% set meTab = "club" %}
+{% include "base/me_navi.tpl" %}
 {% endif %}
-
-{% if session.currentPage == "me" %}
-<div id="navi2-container" class="pngbg">
-    <div id="navi2" class="pngbg clearfix">
-		<ul>
-			<li class="">
-				<a href="{{ site.sitePath }}/me">Home</a>			</li>
-    		<li class="">
-				<a href="{{ site.sitePath }}/home/{{ playerDetails.getName() }}">My Page</a>    		</li>
-			<li class="">
-				<a href="{{ site.sitePath }}/profile">Account Settings</a>			</li>
-				<li class="selected{% if gameConfig.getInteger('guides.group.id') == 0 %} last{% endif %}">
-			<a href="{{ site.sitePath }}/club">{{ site.siteName }} Club</a>
-				</li>
-				{% if gameConfig.getInteger('guides.group.id') > 0 %}
-				<li class=" last">
-					<a href="{{ site.sitePath }}/groups/officialhabboguides">Habbo Guides</a>
-				</li>
-				{% endif %}
-		</ul>
-    </div>
-</div>
-{% endif %}
-
 <div id="container">
 	<div id="content" style="position: relative" class="clearfix">
     <div id="column1" class="column">
@@ -147,7 +114,7 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 						<div id="habboclub-info" class="box-content">
     <p>{{ site.siteName }} Club is our VIP members-only club - absolutely no riff-raff admitted! Members enjoy a wide range of benefits, including exclusive clothes, free gifts and an extended Friends List. See below for all the sparkly, attractive reasons to join.</p>
     <h3 class="heading">1. Extra Clothes &amp; Accessories</h3>
-    <p class="content habboclub-clothing">Show off your new status with a variety of extra clothes and accessories, along with special hairstyles and colors.        <br /><br /><a href="{{ site.sitePath }}/credits/club/tryout">Try out {{ site.siteName }} Club clothes for yourself!</a>
+    <p class="content habboclub-clothing">Show off your new status with a variety of extra clothes and accessories, along with special hairstyles and colors.
 
     </p>
     <h3 class="heading">2. Free Furni</h3>
@@ -198,8 +165,9 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 							<h2 class="title">Monthly Gifts
 							</h2>
 						<script src="{{ site.staticContentPath }}/web-gallery/static/js/habboclub.js" type="text/javascript"></script>
-<div id="hc-gift-catalog">
-  {% include "habblet/habboclubgift.tpl" %}
+<div id="hc-gift-catalog" class="box-content">
+  <p>Every month of membership you get an exclusive {{ site.siteName }} Club furni gift. The hotel offers it to you after you log in; accept it there.</p>
+  <p>New members get a Club sofa as their first gift.</p>
 </div>
 	
 						

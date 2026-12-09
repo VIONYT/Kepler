@@ -77,16 +77,8 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 {% include "base/header.tpl" %}
 
 <div id="content-container">
-	<div id="navi2-container" class="pngbg">
-		<div id="navi2" class="pngbg clearfix">
-			<ul>
-				<li class="selected">
-					Home			</li>
-				<li class="last">
-					<a href="{{ site.sitePath }}/home/{{ playerDetails.id }}/id">My Page</a>			</li>
-			</ul>
-		</div>
-	</div>
+{% set meTab = "home" %}
+{% include "base/me_navi.tpl" %}
 
 <div id="container">
 	<div id="content">
@@ -114,19 +106,25 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 		<div id="motto-container" class="clearfix">
 			<strong>{{ playerDetails.getName() }}:</strong>
 			<div>
-				<span>{{ playerDetails.motto }}</span>
+				{% if playerDetails.motto is empty %}
+				<span title="Click to enter your motto/ status">Click to enter your motto/ status</span>
+				{% else %}
+				<span title="Click to enter your motto/ status">{{ playerDetails.motto }}</span>
+				{% endif %}
+				<p style="display: none"><input type="text" maxlength="{{ mottoLength }}" name="motto" value=""/></p>
 			</div>
 		</div>
+		<div id="motto-links" style="display: none"><a href="#" id="motto-cancel">Cancel</a></div>
 	</div>
 
 	<ul id="link-bar" class="clearfix">
         <li class="credits">
-            <span>{{ playerDetails.credits }}</span> Credits		</li>
+            <a href="{{ site.sitePath }}/credits">{{ playerDetails.credits }}</a> Credits		</li>
         <li class="club">
             {% if playerDetails.hasClubSubscription() %}
-            <span>{{ hcDays }} </span>HC days
+            <a href="{{ site.sitePath }}/club">{{ hcDays }} </a>HC days
             {% else %}
-            Not a {{ site.siteName }} Club member
+            <a href="{{ site.sitePath }}/club">Join {{ site.siteName }} club &raquo;</a>
             {% endif %}
         </li>
     </ul>
@@ -239,6 +237,34 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 			L10N.put("purchase.group.title", "Create a Group");
 			$("purchase-group-button").observe("click", function(e) { Event.stop(e); GroupPurchase.open(); });
 		</script>
+	</div>
+</div>
+<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+
+<div class="habblet-container ">
+	<div class="cbb clearfix default ">
+		<h2 class="title">Search {{ site.siteName }}s</h2>
+		<div class="habblet-content-info">
+			<a name="habbo-search">Type in the first characters of the name to search for other {{ site.siteName }}s.</a>
+		</div>
+		<div id="habbo-search-error-container" style="display: none;"><div id="habbo-search-error" class="rounded rounded-red"></div></div>
+		<br clear="all"/>
+		<div id="avatar-habblet-list-search">
+			<input type="text" id="avatar-habblet-search-string"/>
+			<a href="#" id="avatar-habblet-search-button" class="new-button"><b>Search</b><i></i></a>
+		</div>
+		<br clear="all"/>
+		<div id="avatar-habblet-content">
+			<div id="avatar-habblet-list-container" class="habblet-list-container">
+				<ul class="habblet-list"></ul>
+			</div>
+			<script type="text/javascript">
+				L10N.put("habblet.search.error.search_string_too_long", "The search keyword was too long. Maximum length is 30 characters.");
+				L10N.put("habblet.search.error.search_string_too_short", "The search keyword was too short. 2 characters required.");
+				L10N.put("habblet.search.add_friend.title", "Add to friend list");
+				new HabboSearchHabblet(2, 30);
+			</script>
+		</div>
 	</div>
 </div>
 <script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>

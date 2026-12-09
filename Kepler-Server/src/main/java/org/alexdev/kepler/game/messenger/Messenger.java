@@ -110,6 +110,23 @@ public class Messenger {
         }
     }
 
+    /**
+     * Show a friend request that is already stored in the database (sent from the website).
+     *
+     * @param requester the user who sent the request
+     */
+    public void receiveRequest(MessengerUser requester) {
+        if (this.friends.containsKey(requester.getUserId()) || this.requests.putIfAbsent(requester.getUserId(), requester) != null) {
+            return;
+        }
+
+        Player requested = PlayerManager.getInstance().getPlayerById(this.user.getUserId());
+
+        if (requested != null) {
+            requested.send(new FRIEND_REQUEST(requester));
+        }
+    }
+
     public void declineRequest(MessengerUser requester) {
         MessengerDao.removeRequest(requester, this.user);
         this.requests.remove(requester);

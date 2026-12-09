@@ -4,7 +4,6 @@
 	<ul id="highscores-habblet-games-h116" class="highscores-habblet-games">
 		<li{% if gameId == 1 %} class="selected"{% endif %}><a href="#" id="highscores-habblet-games-h116-1" class="highscores-habblet-game-link">BattleBall: Rebound!</a></li>
 		<li{% if gameId == 2 %} class="selected"{% endif %}><a href="#" id="highscores-habblet-games-h116-2" class="highscores-habblet-game-link">SnowStorm</a></li>
-		<li{% if gameId == 0 %} class="selected"{% endif %}><a href="#" id="highscores-habblet-games-h116-0" class="highscores-habblet-game-link">Wobble Squabble</a></li>
 	</ul>
 </div>
 
@@ -24,20 +23,18 @@
 There are no scores recorded for this game!
 </div>
 {% else %}
-{% set num = 1 %}
 {% for scoreEntry in scoreEntries %}
-	{% if num % 2 == 0 %}
+	{% if loop.index % 2 == 0 %}
 	<tr class="even">
 	{% else %}
 	<tr class="odd">
 	{% endif %}
 
-		<td class="scores-position">{{ scoreEntry.getPosition() }}.</td>
-		<td class="scores-name"><a href="/home/{{ scoreEntry.getPlayerName() }}">{{ scoreEntry.getPlayerName() }}</a></td>
-		<td class="scores-points">{{ scoreEntry.getScore() }}</td>
+		<td class="scores-position">{{ scoreEntry.position }}.</td>
+		<td class="scores-name"><a href="{{ site.sitePath }}/home/{{ scoreEntry.name | urlencode }}">{{ scoreEntry.name }}</a></td>
+		<td class="scores-points">{{ scoreEntry.score }}</td>
 	</tr>
 	
-{% set num = num + 1 %}
 {% endfor %}
 {% endif %}
 </tbody>

@@ -72,20 +72,8 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 
 <div id="content-container">
 
-<div id="navi2-container" class="pngbg">
-    <div id="navi2" class="pngbg clearfix">
-		<ul>
-			<li class="selected">
-				Coins			</li>
-			<li class="">
-				<a href="{{ site.sitePath }}/credits/club">{{ site.siteName }} Club</a>			</li>
-			<li class="">
-				<a href="{{ site.sitePath }}/credits/collectables">Collectables</a>			</li>
-    		<li class=" last">
-				<a href="{{ site.sitePath }}/credits/pixels">Pixels</a>    		</li>
-		</ul>
-    </div>
-</div>
+{% set creditsTab = "coins" %}
+{% include "base/credits_navi.tpl" %}
 <div id="container">
 	<div id="content" style="position: relative" class="clearfix">
     <div id="column1" class="column">
@@ -112,8 +100,7 @@ The good thing about this server is that credits a free, yes, free. You won't ha
 						<p class="credits-read-more" id="method-show-3" style="display: none">Read more</p>
 					</div>
 					<div id="method-full-3" class="credits-method-full">
-							<p><b>Receive coins by being online</b><br/>You need to be in a room but every day, if you wait 5 minutes, you will recieve 120 credits just by being active.</p>
-							<p>This happens once every 24 hours, so if you do the same thing tomorrow, you'll get another 120 credits!</p>
+							<p><b>Receive coins by being online</b><br/>Spend time in the hotel and you will regularly receive free coins.</p>
 					</div>
 					<script type="text/javascript">
 					$("method-show-3").show();
@@ -143,76 +130,6 @@ The good thing about this server is that credits a free, yes, free. You won't ha
 				</div></li>
 		</ul>
 	</li>
-	 <li id="credits-type-other">
-		<h4 class="credits-category-quick_and_easy">Other Ways</h4>
-		<ul>
-				
-<li class="clearfix odd"><div id="method-2" class="credits-method-container">
-					<div class="credits-summary" style="background-image: url({{ site.staticContentPath }}/c_images/album2705/byesw_hand.png)">
-						<div class="credits-tools">
-								<a  class="new-button" id="warn-clear-hand-button" href="#" onclick="warnClearHand()"><b>Reset Hand</b><i></i></a>
-							
-						</div>
-						<h3>Reset Hand</h3>
-						<p>Virtual hand too full of furniture? Click here to reset it.</p>
-						
-						<!-- <p class="credits-read-more" id="method-show-2" style="display: none">Read more</p>
-					</div>
-					<div id="method-full-2" class="credits-method-full">
-							<p>Simply click the button to reset your hand.</p>
-							<p><strong>Warning: </strong> This action cannot be undone.</p>
-					</div> -->
-					{% if session.loggedIn %}
-					<script type="text/javascript">
-					var responseName = "wiped-hand";
-					var responseWarnName = "warn-wiped-hand";
-						
-						
-					function clearHand() {
-						const http = new XMLHttpRequest();
-						http.open("GET", habboReqPath + "/habblet/ajax/clear_hand");
-						http.send();
-						
-						var responseName = "wiped-hand";
-						
-						if (document.getElementById(responseName) == null) {
-							document.getElementById('method-2').insertAdjacentHTML('afterbegin', '<div id="' + responseName + '" style="border-radius:5px; background: #3ba800; padding: 8px; color: #FFFFFF;">The hand has been reset.</br></div><br />');
-							document.getElementById(responseWarnName).remove();
-						}
-					}
-					
-					function warnClearHand() {
-						var responseName = "warn-wiped-hand";
-						
-						if (document.getElementById(responseWarnName) == null) {
-							document.getElementById('method-2').insertAdjacentHTML('afterbegin', '<div id="' + responseWarnName + '" style="border-radius:5px; background: #f29400; padding: 8px; color: #FFFFFF;">Are you sure? <strong>This  cannot be undone!</strong><a class="new-button" id="confirm-clear-hand-button" href="#" onclick="clearHand()"><b>Yes, clear it now!</b><i></i></a><br /><br /></div><br />');
-							document.getElementById("warn-clear-hand-button").remove();
-						}
-					}
-					
-					$("method-show-2").show();
-					$("method-full-2").hide();
-					</script>
-					{% else %}
-					<script type="text/javascript">
-					var responseWarnName = "warn-wiped-hand";
-					
-					function warnClearHand() {
-						var responseName = "warn-wiped-hand";
-						
-						if (document.getElementById(responseWarnName) == null) {
-							document.getElementById('method-2').insertAdjacentHTML('afterbegin', '<div id="' + responseWarnName + '" style="border-radius:5px; background: red; padding: 8px; color: #FFFFFF;">You must be logged in to do this<br /></div><br />');
-							document.getElementById("warn-clear-hand-button").remove();
-						}
-					}
-					
-					$("method-show-2").show();
-					$("method-full-2").hide();
-					</script>
-					{% endif %}
-				</div></li>
-		</ul>
-	</li> 
 </ul>
 
 <script type="text/javascript">
@@ -259,7 +176,10 @@ PaymentMethodHabblet.init();
 			</li>
 			</ul>
 			<div id="purse-redeem-result">
-			</div>	</form>
+			{% if voucherResult is not empty %}{% include "habblet/redeemvoucher_result.tpl" %}{% endif %}
+			</div>
+			<noscript><input type="submit" value="Redeem" class="submit" /></noscript>
+			</form>
 		</div>
 		{% endif %}
 

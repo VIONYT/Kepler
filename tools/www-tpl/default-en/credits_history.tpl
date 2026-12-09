@@ -72,24 +72,8 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 
 <div id="content-container">
 
-<div id="navi2-container" class="pngbg">
-    <div id="navi2" class="pngbg clearfix">
-		<ul>
-      <li class="">
-         <a href="{{ site.sitePath }}/credits">Coins</a>			
-      </li>
-      <li class="">
-         <a href="{{ site.sitePath }}/credits/club">{{ site.siteName }} Club</a>			
-      </li>
-      <li class="">
-         <a href="{{ site.sitePath }}/credits/collectables">Collectables</a>			
-      </li>
-      <li class=" last">
-         <a href="{{ site.sitePath }}/credits/pixels">Pixels</a>    		
-      </li>
-		</ul>
-    </div>
-</div>
+{% set creditsTab = "" %}
+{% include "base/credits_navi.tpl" %}
 <div id="container">
 	<div id="content" style="position: relative" class="clearfix">
 
@@ -128,22 +112,18 @@ This is an overview of your credit transaction history. They are updated as soon
 </thead>
 <tbody>
 
-{% autoescape 'html' %}
-{% set num = 0 %}
 {% for transaction in transactions %}
-	{% if num % 2 == 0 %}
+	{% if loop.index % 2 == 0 %}
 	<tr class="odd">
 	{% else %}
 	<tr class="even">
 	{% endif %}
 	
-		<td class="tx-date">{{ transaction.getFormattedDate() }}</td>
-		<td class="tx-amount">{{ transaction.getCostCoins() }}</td>
-		<td class="tx-description">{{ transaction.getDescription() }}</td>
+		<td class="tx-date">{{ transaction.createdAt }}</td>
+		<td class="tx-amount">{{ transaction.credits }}</td>
+		<td class="tx-description">{{ transaction.description }}</td>
 	</tr>
-	{% set num = num + 1 %}
 {% endfor %}
-{% endautoescape %}
 {% else %}
 No transactions found.
 {% endif %}

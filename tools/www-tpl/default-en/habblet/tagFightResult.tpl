@@ -1,4 +1,4 @@
-{% autoescape 'html' %}
+
 <div id="fightResultCount" class="fight-result-count">
 	{{ result }}<br />
 	{{ resultTag1 }}
@@ -12,4 +12,3 @@
 	<a id="tag-fight-button-new" href="#" class="new-button" onclick="TagFight.newFight(); return false;"><b>New Fight</b><i></i></a>
 	<a id="tag-fight-button" href="#" style="display:none" class="new-button" onclick="TagFight.init(); return false;"><b>Fight</b><i></i></a>
 </div>
-{% endautoescape %}

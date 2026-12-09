@@ -7,16 +7,14 @@
 {% else %}
 
 <ul id="online-friends">
-{% set num = 0 %}
 {% for friend in onlineFriends %}
-	{% if num % 2 == 0 %}
+	{% if loop.index % 2 == 0 %}
 	<li class="even">
 	{% else %}
 	<li class="odd">
 	{% endif %}
-	<a href="{{ site.sitePath }}/home/{{ friend.getUsername() }}">{{ friend.getUsername() }}</a>
+	<a href="{{ site.sitePath }}/home/{{ friend.id }}/id">{{ friend.username }}</a>
 </li>
-{% set num = num + 1 %}
 {% endfor %}
 
 </ul>
@@ -24,14 +22,13 @@
 <ul id="offline-friends">
 
 {% for friend in offlineFriends %}
-	{% if num % 2 == 0 %}
+	{% if loop.index % 2 == 0 %}
 	<li class="even">
 	{% else %}
 	<li class="odd">
 	{% endif %}
-	<a href="{{ site.sitePath }}/home/{{ friend.getUsername() }}">{{ friend.getUsername() }}</a>
+	<a href="{{ site.sitePath }}/home/{{ friend.id }}/id">{{ friend.username }}</a>
 </li>
-{% set num = num + 1 %}
 {% endfor %}
 
 </ul>

@@ -13,7 +13,7 @@
 			
 		<li class="{{ status }}">
 			{% if group.getRoomId() > 0 %}
-			<a href="{{ site.sitePath }}/client?forwardId=2&amp;roomId={{ group.getRoomId() }}" onclick="HabboClient.roomForward(this, '{{ group.getRoomId() }}', 'private'); return false;" target="client" class="group-room" title=""></a>
+			<a href="{{ site.sitePath }}/client" onclick="HabboClient.openOrFocus(this); return false;" target="client" class="group-room" title=""></a>
 			{% endif %}
 			{% if group.isMember(playerDetails.id) %}
 				{% set member = group.getMember(playerDetails.id) %}
@@ -30,7 +30,7 @@
 			<div class="favourite-group" title="Favorite"></div>
 			{% endif %}
 			
-			<a href="{{ group.generateClickLink() }}">{% autoescape 'html' %}{{ group.name }}{% endautoescape %}</a>
+			<a href="{{ group.generateClickLink() }}">{{ group.name }}</a>
 		</li>
 
 		{% set i = i + 1 %}

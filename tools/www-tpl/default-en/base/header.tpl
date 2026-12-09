@@ -61,6 +61,24 @@
 				<a href="{{ site.sitePath }}/articles">News</a>			<span></span>
 			</li>
 			{% endif %}
+			{% if session.currentPage == "credits" %}
+			<li class="selected">
+				<strong>Coins</strong>			<span></span>
+			</li>
+			{% else %}
+			<li>
+				<a href="{{ site.sitePath }}/credits">Coins</a>			<span></span>
+			</li>
+			{% endif %}
+			{% if session.currentPage == "games" %}
+			<li class="selected">
+				<strong>Games</strong>			<span></span>
+			</li>
+			{% else %}
+			<li>
+				<a href="{{ site.sitePath }}/games">Games</a>			<span></span>
+			</li>
+			{% endif %}
 			
 			
 		</ul>
@@ -77,6 +95,11 @@
 		<h1><a href="{{ site.sitePath }}/"></a></h1>
        <div id="subnavi">
 			<div id="subnavi-user">
+				<ul>
+					<li id="myfriends"><a href="#"><span>My Friends</span></a><span class="r"></span></li>
+					<li id="mygroups"><a href="#"><span>My Groups</span></a><span class="r"></span></li>
+					<li id="myrooms"><a href="#"><span>My Rooms</span></a><span class="r"></span></li>
+				</ul>
 				 {% if site.serverOnline %}
 				<a href="{{ site.sitePath }}/client" id="enter-hotel-open-medium-link" target="client" onclick="HabboClient.openOrFocus(this); return false;">Enter {{ site.siteName }}</a>
 				                        {% else %}
@@ -90,6 +113,8 @@
             <div id="subnavi-search">
                 <div id="subnavi-search-upper">
                 <ul id="subnavi-search-links">
+					<li><a href="{{ site.sitePath }}/help">Help</a></li>
+					<li><a href="{{ site.sitePath }}/profile">Settings</a></li>
 					<li><form action="{{ site.sitePath }}/account/logout" method="post" style="display: inline; margin: 0"><input type="submit" value="Sign Out" class="userlink" style="background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer" /></form></li>
 				</ul>
                 </div>
@@ -121,6 +146,24 @@
 			{% else %}
 			<li>
 				<a href="{{ site.sitePath }}/articles">News</a>			<span></span>
+			</li>
+			{% endif %}
+			{% if session.currentPage == "credits" %}
+			<li class="selected">
+				<strong>Coins</strong>			<span></span>
+			</li>
+			{% else %}
+			<li>
+				<a href="{{ site.sitePath }}/credits">Coins</a>			<span></span>
+			</li>
+			{% endif %}
+			{% if session.currentPage == "games" %}
+			<li class="selected">
+				<strong>Games</strong>			<span></span>
+			</li>
+			{% else %}
+			<li>
+				<a href="{{ site.sitePath }}/games">Games</a>			<span></span>
 			</li>
 			{% endif %}
 			{% if playerDetails.getRank().getRankId() >= gameConfig.getInteger("housekeeping.min.rank") %}
