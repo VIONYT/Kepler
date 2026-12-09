@@ -17,7 +17,7 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 | Sonstiges | commons-lang3, `chesslib` 1.3.7 (via **jitpack.io**, für Schach); Gson und commons-validator sind deklariert, aber ungenutzt |
 | Deployment | Docker (Alpine, Multi-Stage, ein Image mit Game-Server in `/kepler` und Kepler-Web in `/kepler/web`, Schriftarten für das Captcha), `compose.yml` (Kepler + Kepler-Web + MariaDB), `dev.compose.yml` (+ phpMyAdmin auf 8081, `compose watch`) |
 | CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release mit `Kepler-<tag>.zip` und `Kepler-Web-<tag>.zip` |
-| Tests | **Keine** – es gibt kein `src/test` |
+| Tests | Keine Unit-Tests (`src/test` fehlt); Integrationstests in `tools/tests/` (Python 3 stdlib: v14-Client, HTTP-Client, je Szenario eigene DB `kepler_t_*`), siehe `tools/tests/README.md` |
 
 ## Befehle
 
@@ -30,7 +30,11 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 ./gradlew :Kepler-Web:distZip  # Kepler-Web/build/distributions/Kepler-Web.zip (inkl. tools/www-tpl und tools/www)
 docker compose up -d --build                     # Prod-ähnlich (kepler, kepler-web auf BIND_PORT/8080, mariadb)
 docker compose -f dev.compose.yml watch          # Dev mit Auto-Rebuild
+python3 tools/tests/run_all.py                   # Integrationstests (baut distZip; --no-build, -j N, Auswahl per Name/Glob)
 ```
+
+Tests brauchen JDK 25, eine lokale MariaDB mit Admin-Zugang (Standard `root` ohne Passwort über die CLI, sonst
+`KEPLER_TEST_MYSQL_USER/_PASSWORD/_HOST`) und Python 3. Sie fassen nur DBs `kepler_t_*` an und löschen sie wieder.
 
 Start im Release: `tools/scripts/run.sh` (`java --enable-native-access=ALL-UNNAMED -classpath "kepler.jar:lib/*" org.alexdev.kepler.Kepler`). `gradlew run` und das Fat-JAR setzen das Flag selbst. Web im Release: `tools/scripts/run-web.sh`/`.bat` im entpackten Kepler-Web-Ordner (`-classpath "lib/*" org.alexdev.http.kepler.KeplerWeb`), im Gradle-Zip `bin/Kepler-Web`.
 
@@ -64,6 +68,7 @@ Kepler-Web/src/main/java/org/alexdev/http/kepler/
 tools/
   kepler.sql           komplettes DB-Schema + Daten (Docker importiert es beim ersten Start)
   migrations/          update.<version>.sql für bestehende DBs
+  tests/               Integrationstests: harness/ (v14- + HTTP-Client, DB/Server-Runner), server/, web/, run_all.py
   gamedata/, snowstorm_maps/   Client-/Spieldaten
   www/                 statische Web-Dateien (site.directory; web-gallery liefert der Betreiber)
   www-tpl/default-en/  Pebble-Templates des CMS (*.tpl, Upstream-Kopie)
@@ -102,7 +107,7 @@ Server (`game/…`, DAO, Pakete):
 - [x] **Badge-Manager**: Badges als eigenes Objekt, Befehle `:givebadge`/`:removebadge`, `GETAVAILABLEBADGES`/`GETSELECTEDBADGES`, Raum-Eintritts-Badges (`rooms_entry_badges`).
   - v14: `player.getBadgeManager()` (hasBadge/tryAddBadge/removeBadge, Client und Raum sehen Änderungen sofort), `:givebadge`/`:removebadge <user> <badge>` (Admin, auch offline), Tabelle `rooms_entry_badges` (Badge beim Betreten von Raum `room_id`, neu laden per RCON `refreshroombadges`). Auswahl bleibt in `users.badge`/`badge_active` (v14 kennt nur ein Badge), `GETSELECTEDBADGES` und das Badge-Objekt mit Slots nicht portiert (erst ab v26, Header 159 ist in v14 `GETINSTANCELIST`).
 - [x] **Voucher-System neu**: VoucherManager mit Einlöse-Modi und Status (`VOUCHER_REDEEM_OK`/`_ERROR`).
-  - Einlösen im Purse (`REDEEM_VOUCHER` 129) über `VoucherManager`/`VoucherDao` (ex-PurseDao); Einmal-Gutscheine werden erst nach allen Prüfungen gelöscht. Neue Spalte `vouchers.allow_new_users` (0 = Accounts von heute abgelehnt, ALERT). Website-Einlösemodus nicht portiert (v14 hat nur den Purse).
+  - Einlösen im Purse (`REDEEM_VOUCHER` 129) über `VoucherManager`/`VoucherDao` (ex-PurseDao); Einmal-Gutscheine werden erst nach allen Prüfungen gelöscht. Neue Spalte `vouchers.allow_new_users` (0 = Accounts von heute abgelehnt, `VOUCHER_REDEEM_ERROR` 213, v14 hat dafür keinen Text). Website-Einlösemodus nicht portiert (v14 hat nur den Purse).
 - [x] **Tags**: HabboTag, `GET_USER_TAGS`/`TAG_LIST`.
   - v14: Info-Stand „Show tags“ fragt `GET_USER_TAGS` (263, Account-ID eines Users im Raum, nur online) ab, Antwort `TAG_LIST` (350). Tags kommen aus Tabelle `users_tags` (nur Zeilen mit `room_id = 0` und `group_id = 0`); v14 kann Tags nicht im Spiel anlegen, das macht das CMS/die Datenbank. HabboTag, Tag-Suche, Raum-/Gruppen-Tags und `ACH_AvatarTags` nicht portiert (kein v14-Paket bzw. Auslöser).
 - [x] **Wortfilter**: WordfilterManager, Tabelle `wordfilter`, pro User abschaltbar.

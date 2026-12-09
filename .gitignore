@@ -28,3 +28,4 @@ Kepler-Server/src/main/java/META-INF/MANIFEST.MF
 *.log
 .env
 .vscode
+__pycache__/
