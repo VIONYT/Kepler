@@ -153,7 +153,7 @@ public class GameChess extends GamehallGame {
                 isLegalMove = moveList.contains(move);
 
                 // Add pawn -> promotion
-                if (!isLegalMove && Board.isPromoRank(this.board.getSideToMove(), move)) { // if the move is not legal, check if pawn promotion is legal
+                if (!isLegalMove) { // not legal as-is: try it as a pawn promotion (only listed if it really is one)
                     move = new Move(fromSquare, toSquare, Piece.make(this.board.getSideToMove(), PieceType.QUEEN));
                     isLegalMove = moveList.contains(move);
                 }
