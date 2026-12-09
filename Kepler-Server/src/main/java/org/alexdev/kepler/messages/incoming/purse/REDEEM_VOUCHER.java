@@ -4,7 +4,6 @@ import org.alexdev.kepler.game.catalogue.CatalogueItem;
 import org.alexdev.kepler.game.catalogue.voucher.VoucherManager;
 import org.alexdev.kepler.game.catalogue.voucher.VoucherRedeemStatus;
 import org.alexdev.kepler.game.player.Player;
-import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.outgoing.purse.VOUCHER_REDEEM_ERROR;
 import org.alexdev.kepler.messages.outgoing.purse.VOUCHER_REDEEM_ERROR.RedeemError;
 import org.alexdev.kepler.messages.outgoing.purse.VOUCHER_REDEEM_OK;
@@ -30,13 +29,9 @@ public class REDEEM_VOUCHER implements MessageEvent {
 
         var status = VoucherManager.getInstance().redeem(player, reader.readString(), redeemedItems, redeemedCredits);
 
-        if (status == VoucherRedeemStatus.FAILURE) {
+        // v14 has no "account too new" text; 213 is needed to unlock the voucher input
+        if (status == VoucherRedeemStatus.FAILURE || status == VoucherRedeemStatus.FAILURE_NEW_ACCOUNT) {
             player.send(new VOUCHER_REDEEM_ERROR(RedeemError.INVALID));
-            return;
-        }
-
-        if (status == VoucherRedeemStatus.FAILURE_NEW_ACCOUNT) {
-            player.send(new ALERT("Sorry, your account is too new and cannot redeem this voucher"));
             return;
         }
 
