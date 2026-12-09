@@ -127,17 +127,17 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 			{% if (group.isPendingMember(playerDetails.getId()) == false) %}
 				{% if (group.isMember(playerDetails.getId()) == false) %}
 					{% if group.getGroupType() == 0 or group.getGroupType() == 3 %}
-					<a href="{{ site.sitePath }}/groups/actions/join?groupId=101" id="join-group-button">Join</a>
+					<a href="{{ site.sitePath }}/groups/actions/join?groupId={{ group.id }}" id="join-group-button">Join</a>
 					{% elseif group.getGroupType() == 1 %}
-					<a href="{{ site.sitePath }}/groups/actions/join?groupId=101" id="join-group-button">Request membership</a>	
+					<a href="{{ site.sitePath }}/groups/actions/join?groupId={{ group.id }}" id="join-group-button">Request membership</a>	
 					{% endif %}
 					<a href="#" id="reporting-button" style="display: none;">Show report buttons</a>
 				{% else %}
 					{% if group.getOwnerId() != playerDetails.getId() %}
-					<a href="{{ site.sitePath }}/groups/actions/leave?groupId=101" id="leave-group-button">Leave group</a>
+					<a href="{{ site.sitePath }}/groups/actions/leave?groupId={{ group.id }}" id="leave-group-button">Leave group</a>
 					{% endif %}
 					
-					{% if groupMember.isFavourite(group.id) %}
+					{% if isFavourite %}
 					<a href="#" id="deselect-favorite-button">Remove favorite</a>
 					{% else %}
 					<a href="#" id="select-favorite-button">Make favorite</a>
@@ -155,7 +155,7 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 		{% if group.getGroupType() == 1 %}<img src="{{ site.staticContentPath }}/web-gallery/images/groups/status_exclusive_big.gif" width="18" height="16" alt="Exclusive group" title="Exclusive group" class="header-bar-group-status" />{% elseif group.getGroupType() == 2%}<img src="{{ site.staticContentPath }}/web-gallery/images/groups/status_closed_big.gif" width="18" height="16" alt="myhabbo.headerbar.closed_group" title="myhabbo.headerbar.closed_group" class="header-bar-group-status" />{% endif %}   				    </h2>
     <ul class="box-tabs">
         <li><a href="{{ group.generateClickLink() }}">Front Page</a><span class="tab-spacer"></span></li>
-        <li class="selected"><a href="{{ group.generateClickLink() }}/discussions">Discussion Forum {% if ((group.getForumType().getId() == 1) or (group.getForumPermission().getId() >= 1)) %}<img src="{{ site.staticContentPath }}/web-gallery/images/grouptabs/privatekey.png" title="Private Forum" alt="Private Forum" />{% endif %}</a><span class="tab-spacer"></span></li>
+        <li class="selected"><a href="{{ group.generateClickLink() }}/discussions">Discussion Forum {% if ((group.getForumType() == 1) or (group.getForumPermission() >= 1)) %}<img src="{{ site.staticContentPath }}/web-gallery/images/grouptabs/privatekey.png" title="Private Forum" alt="Private Forum" />{% endif %}</a><span class="tab-spacer"></span></li>
     </ul>
 </div>
 <div id="mypage-content">
@@ -459,7 +459,7 @@ Discussions.captchaUrl = "{{ site.sitePath }}/captcha.jpg?t=";
 
 <ul>
 	{% if (hasMember and groupMember.getMemberRank().getRankId() >= 2) %}
-	<li><a href="{{ site.sitePath }}/groups/actions/startEditingSession/{{ group.id }}" id="group-tools-style">Modify page</a></li>
+	<li><form method="post" action="{{ site.sitePath }}/groups/actions/startEditingSession/{{ group.id }}" id="start-editing-form"></form><a href="#" onclick="$('start-editing-form').submit(); return false;" id="group-tools-style">Modify page</a></li>
 	{% endif %}
 	{% if (hasMember and groupMember.getMemberRank().getRankId() == 3) %}
 	<li><a href="#" id="group-tools-settings">Settings</a></li>	<li><a href="#" id="group-tools-badge">Badge</a></li>

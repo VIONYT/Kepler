@@ -2,8 +2,11 @@ package org.alexdev.http.kepler.game.homes;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.duckhttpd.template.Template;
+import org.alexdev.http.kepler.dao.GroupsDao;
 import org.alexdev.http.kepler.dao.GuestbookDao;
 import org.alexdev.http.kepler.dao.HomesDao;
+import org.alexdev.http.kepler.game.groups.CmsGroup;
+import org.alexdev.http.kepler.game.groups.GroupMemberEntry;
 import org.alexdev.http.kepler.game.stickers.StickerManager;
 import org.alexdev.http.kepler.game.stickers.StickerProduct;
 import org.alexdev.http.kepler.game.stickers.StickerType;
@@ -26,11 +29,13 @@ import java.util.Map;
 
 /**
  * A sticker, note, background or widget a user owns (cms_stickers). Placed items are shown on the user's home,
- * the rest is the inventory. The getters below are used by the widget templates.
+ * the rest is the inventory. Items with a group id belong to a group page: group widgets (user id 0) and stickers or
+ * notes a group admin placed there. The getters below are used by the widget templates.
  */
 public class Widget {
     public static final int FRIENDS_PER_PAGE = 32;
     public static final int BADGES_PER_PAGE = 16;
+    public static final int MEMBERS_PER_PAGE = 16;
 
     private final int id;
     private final int userId;
@@ -43,6 +48,7 @@ public class Widget {
     private boolean isPlaced;
     private String extraData;
     private int amount = 1;
+    private int groupId;
 
     // loaded once per render (the templates ask several times)
     private Map<Integer, Integer> ratings;
@@ -94,6 +100,8 @@ public class Widget {
             case "badgeswidget" -> "homes/widget/badges_widget";
             case "friendswidget" -> "homes/widget/friends_widget";
             case "ratingwidget" -> "homes/widget/rating_widget";
+            case "groupinfowidget" -> "homes/widget/group_info_widget";
+            case "memberwidget" -> "homes/widget/member_widget";
             default -> "homes/widget/sticker";
         };
     }
@@ -104,7 +112,7 @@ public class Widget {
     }
 
     public boolean isWidget(String data) {
-        return this.isType(StickerType.HOME_WIDGET) && this.getProduct().getData().equalsIgnoreCase(data);
+        return (this.isType(StickerType.HOME_WIDGET) || this.isType(StickerType.GROUP_WIDGET)) && this.getProduct().getData().equalsIgnoreCase(data);
     }
 
     // Badges widget: all badges of the owner, 16 per page
@@ -173,28 +181,69 @@ public class Widget {
         return GroupDao.getJoinedGroups(this.userId).stream().filter(group -> group.getId() == owner.getFavouriteGroupId()).findFirst().orElse(null);
     }
 
-    // Guestbook widget: extra_data "private" = only the owner and friends may post
+    // Guestbook widget: extra_data "private" = only the owner and friends (group: members) may post
 
     public String getGuestbookState() {
         return "private".equalsIgnoreCase(this.extraData) ? "private" : "public";
     }
 
     public boolean isPostingAllowed(int userId) {
+        if (this.groupId > 0) {
+            CmsGroup group = GroupsDao.get(this.groupId);
+            return group != null && ("public".equals(this.getGuestbookState()) || group.isMember(userId));
+        }
+
         return "public".equals(this.getGuestbookState()) || userId == this.userId
                 || this.getFriendMap().containsKey(userId);
     }
 
     /**
-     * Entries of the owner's guestbook, newest first. The wordfilter is applied for guests and viewers who have it on.
+     * Whether the user may delete every entry and switch the guestbook (home owner, group owner/admins).
+     */
+    public boolean isGuestbookAdmin(int userId) {
+        if (this.groupId > 0) {
+            CmsGroup group = GroupsDao.get(this.groupId);
+            return group != null && group.hasAdministrator(userId);
+        }
+
+        return userId == this.userId;
+    }
+
+    /**
+     * Entries of the owner's (or group's) guestbook, newest first. The wordfilter is applied for guests and viewers who have it on.
      */
     public List<GuestbookEntry> getGuestbookEntries(PlayerDetails viewer) {
-        List<GuestbookEntry> entries = GuestbookDao.getEntries(this.userId);
+        List<GuestbookEntry> entries = GuestbookDao.getEntries(this.groupId > 0 ? 0 : this.userId, this.groupId);
 
         if (viewer == null || viewer.isWordFilterEnabled()) {
             entries.forEach(GuestbookEntry::applyWordfilter);
         }
 
         return entries;
+    }
+
+    // Member widget of group pages: members with the owner, 16 per page, optional name search
+
+    public List<GroupMemberEntry> getMembers(String search, Number page) {
+        CmsGroup group = GroupsDao.get(this.groupId);
+        return group == null ? List.of() : GroupsDao.getMembers(group, false, search, page.intValue(), MEMBERS_PER_PAGE);
+    }
+
+    public List<GroupMemberEntry> getFirstMembersList() {
+        return this.getMembers("", 1);
+    }
+
+    public int getMembersAmount() {
+        return this.countMembers("");
+    }
+
+    public int countMembers(String search) {
+        CmsGroup group = GroupsDao.get(this.groupId);
+        return group == null ? 0 : GroupsDao.countMembers(group, false, search);
+    }
+
+    public int getMembersPages() {
+        return pages(this.getMembersAmount(), MEMBERS_PER_PAGE);
     }
 
     // Rooms widget: rooms of the owner, without rooms hidden by staff
@@ -254,6 +303,14 @@ public class Widget {
 
     public int getUserId() {
         return userId;
+    }
+
+    public int getGroupId() {
+        return groupId;
+    }
+
+    public void setGroupId(int groupId) {
+        this.groupId = groupId;
     }
 
     public int getX() {

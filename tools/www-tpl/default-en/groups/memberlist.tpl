@@ -58,13 +58,13 @@
 			<input type="checkbox" disabled="disabled" style="margin: 0; padding: 0; vertical-align: middle" />
 			{% else %}
 				{% if member.getMemberRank().getRankId() == 2 %}
-				<input type="checkbox" id="group-memberlist-a-{{ member.getUser().getId() }}" style="margin: 0; padding: 0; vertical-align: middle"/>
+				<input type="checkbox" id="group-memberlist-a-{{ member.getId() }}" style="margin: 0; padding: 0; vertical-align: middle"/>
 				{% elseif member.getMemberRank().getRankId() == 1 %}
-				<input type="checkbox" id="group-memberlist-m-{{ member.getUser().getId() }}" style="margin: 0; padding: 0; vertical-align: middle"/>
+				<input type="checkbox" id="group-memberlist-m-{{ member.getId() }}" style="margin: 0; padding: 0; vertical-align: middle"/>
 				{% endif %}
 			{% endif %}
 			
-			<a class="home-page-link" href="{{ site.sitePath }}/home/{{ member.getUser().getName() }}"><span>{{ member.getUser().getName() }}</span></a>
+			<a class="home-page-link" href="{{ site.sitePath }}/home/{{ member.getId() }}/id"><span>{{ member.getName() }}</span></a>
         </div>
     </li>
 

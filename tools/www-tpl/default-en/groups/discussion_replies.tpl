@@ -6,7 +6,7 @@
 				{% if canReplyForum %}
                     <a href="#" id="create-post-message" class="create-post-link verify-email">Post Reply</a>
 										{% endif %}
-					{% if (session.loggedIn) and ((playerDetails.id == discussionTopic.getCreatorId()) or hasTopicAdmin) %}
+					{% if hasTopicAdmin %}
                 <a href="#" id="edit-topic-settings" class="edit-topic-settings-link">Edit Thread &raquo;</a>
 								{% endif %}
                 <input type="hidden" id="settings_dialog_header" value="Edit Thread Settings"/>
@@ -149,7 +149,7 @@
 			<span class="post-list-message-edited">Last edited: {{ reply.getEditedDate('MMM dd, yyyy') }} ({{ reply.getEditedDate('h:mm a') }})</span>
 			<br/>
 			{% endif %}
-			            {%if reply.isDeleted() %}[Post deleted]{% else %}{{ reply.getFormattedMessage() }}{% endif %}                <input type="hidden" id="{{ reply.getId() }}-message" value="{% autoescape 'html' %}{{ reply.getMessage() }}{% endautoescape %}" />
+			            {%if reply.isDeleted() %}[Post deleted]{% else %}{{ reply.getFormattedMessage() | raw }}{% endif %}                <input type="hidden" id="{{ reply.getId() }}-message" value="{% autoescape 'html' %}{{ reply.getMessage() }}{% endautoescape %}" />
         </div>
         <div>
         </div>
@@ -213,6 +213,7 @@
     </script>
 </div>
 
+{% if gameConfig.getBoolean("registration.captcha") %}
 	    <div id="discussion-captcha">
 <h3>
 <label for="bean_captcha" class="registration-text">Type in the security code shown in the image below.</label>
@@ -243,6 +244,7 @@ document.observe("dom:loaded", function() {
 </p>
 </div>
 
+{% endif %}
         <div class="button-area">
             <a id="post-form-cancel" class="new-button red-button cancel-icon" href="#"><b><span></span>Cancel</b><i></i></a>
             <a id="post-form-save" class="new-button green-button save-icon" href="#"><b><span></span>Save</b><i></i></a>
@@ -326,6 +328,6 @@ L10N.put("myhabbo.discussion.error.topic_name_empty", "Topic name cannot be empt
 L10N.put("register.error.security_code", "The security code was invalid, please try again.");
 Discussions.initialize("{{ group.getId() }}", "", "{{ discussionTopic.getId() }}");
 Discussions.captchaPublicKey = "1567252727";
-Discussions.captchaUrl = "{{ site.siteContentPath }}/captcha.jpg?t=";
+Discussions.captchaUrl = "{{ site.sitePath }}/captcha.jpg?t=";
 </script>
 {% endif %}

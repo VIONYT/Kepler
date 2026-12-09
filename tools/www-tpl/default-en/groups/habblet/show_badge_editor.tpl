@@ -1,4 +1,10 @@
 <div id="badge-editor-flash">
+ <form method="post" action="{{ site.sitePath }}/groups/actions/update_group_badge" id="badge-editor-form">
+  <input type="hidden" name="groupId" value="{{ group.getId() }}" />
+  <p><label for="badge-editor-code">Badge code (letters and numbers):</label><br />
+  <input type="text" name="code" id="badge-editor-code" maxlength="100" value="{{ group.getBadge() }}" />
+  <input type="submit" value="Save" /></p>
+ </form>
  <p>Adobe Flash player is required.</p>
  <p><a href="http://www.adobe.com/go/getflashplayer">Click here to install Adobe Flash player</a>.</p>
 </div>

@@ -3,6 +3,8 @@ package org.alexdev.http.kepler.controllers.homes;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.duckhttpd.util.config.Settings;
+import org.alexdev.http.kepler.controllers.groups.GroupEditController;
+import org.alexdev.http.kepler.dao.GroupsDao;
 import org.alexdev.http.kepler.dao.HomesDao;
 import org.alexdev.http.kepler.dao.WidgetDao;
 import org.alexdev.http.kepler.game.homes.HomeProfile;
@@ -118,6 +120,7 @@ public class HomesController {
             createDefaultHome(user.getId());
         }
 
+        GroupsDao.endEditSession(user.getId());
         HomesDao.startEditSession(user.getId());
         webConnection.redirect(homeUrl(user));
     }
@@ -220,8 +223,8 @@ public class HomesController {
 
         if (type == StickerType.HOME_WIDGET) {
             template.set("widgetMode", true);
-            template.set("widgets", WidgetDao.getWidgets(user.getId()).stream()
-                    .filter(w -> w.isType(StickerType.HOME_WIDGET) && !w.isWidget("profilewidget")).toList());
+            template.set("widgets", GroupEditController.isEditing(webConnection) ? GroupEditController.getInventoryWidgets(user)
+                    : WidgetDao.getWidgets(user.getId()).stream().filter(w -> w.isType(StickerType.HOME_WIDGET) && !w.isWidget("profilewidget")).toList());
             template.set("emptyBoxes", List.of());
         } else {
             List<Widget> widgets = type == null ? List.of() : getInventory(user, type);
@@ -245,8 +248,11 @@ public class HomesController {
 
         int itemId = HomeUtil.intParam(webConnection, "itemId");
         StickerType type = getInventoryType(HomeUtil.param(webConnection, "type"));
-        Widget widget = WidgetDao.getWidgets(user.getId()).stream()
-                .filter(w -> w.getId() == itemId && type != null && w.isType(type) && (type == StickerType.HOME_WIDGET || !w.isPlaced()))
+        List<Widget> items = type == StickerType.HOME_WIDGET && GroupEditController.isEditing(webConnection)
+                ? GroupEditController.getInventoryWidgets(user) : WidgetDao.getWidgets(user.getId());
+        Widget widget = items.stream()
+                .filter(w -> w.getId() == itemId && type != null && (w.isType(type) || type == StickerType.HOME_WIDGET && w.isType(StickerType.GROUP_WIDGET))
+                        && (type == StickerType.HOME_WIDGET || !w.isPlaced()))
                 .findFirst().orElse(null);
 
         String json = "[\"\",\"\",\"\",\"Sticker\",null,1]";

@@ -1,5 +1,5 @@
 {% set entries = sticker.getGuestbookEntries(playerDetails) %}
-{% set hasDeletePermission = session.loggedIn and playerDetails.id == sticker.getUserId() %}
+{% set hasDeletePermission = session.loggedIn and sticker.isGuestbookAdmin(playerDetails.id) %}
 
 <div class="movable widget GuestbookWidget" id="widget-{{ sticker.getId() }}" style=" left: {{ sticker.getX() }}px; top: {{ sticker.getY() }}px; z-index: {{ sticker.getZ() }};">
 <div class="w_skin_{{ sticker.getSkin() }}">

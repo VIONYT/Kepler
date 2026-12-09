@@ -1,7 +1,7 @@
 package org.alexdev.http.kepler.game.stickers;
 
 /**
- * cms_stickers_catalogue.type. Group widgets (5) are in the catalogue but group pages are not ported.
+ * cms_stickers_catalogue.type. Group widgets (5) belong to group pages (cms_stickers.user_id 0, group_id set).
  */
 public enum StickerType {
     STICKER(1),

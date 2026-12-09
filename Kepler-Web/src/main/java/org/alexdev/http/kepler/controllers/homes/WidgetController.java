@@ -1,6 +1,7 @@
 package org.alexdev.http.kepler.controllers.homes;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.controllers.groups.GroupEditController;
 import org.alexdev.http.kepler.dao.WidgetDao;
 import org.alexdev.http.kepler.game.homes.Widget;
 import org.alexdev.http.kepler.game.stickers.StickerManager;
@@ -22,7 +23,8 @@ import java.util.Map;
 
 /**
  * Edit mode of the own home: place/remove stickers and widgets, skins, notes (note editor) and the link tool.
- * Every action needs a POST, a login and an active edit session, and only touches the user's own items.
+ * Every action needs a POST, a login and an active edit session, and only touches the user's own items. While the
+ * user edits a group page the actions go to {@link GroupEditController}.
  */
 public class WidgetController {
     public static final int NOTE_MAX_LENGTH = 500;
@@ -31,6 +33,11 @@ public class WidgetController {
      * POST selectedStickerId, zindex: place a sticker from the inventory.
      */
     public static void placeSticker(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.placeSticker(webConnection);
+            return;
+        }
+
         place(webConnection, HomeUtil.intParam(webConnection, "selectedStickerId"), StickerType.STICKER, 20, 30);
     }
 
@@ -38,6 +45,11 @@ public class WidgetController {
      * POST widgetId, zindex: place a home widget from the inventory.
      */
     public static void placeWidget(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.placeWidget(webConnection);
+            return;
+        }
+
         place(webConnection, HomeUtil.intParam(webConnection, "widgetId"), StickerType.HOME_WIDGET, 10, 10);
     }
 
@@ -68,6 +80,11 @@ public class WidgetController {
      * POST stickerId: put a placed sticker back into the inventory.
      */
     public static void removeSticker(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.removeSticker(webConnection);
+            return;
+        }
+
         remove(webConnection, HomeUtil.intParam(webConnection, "stickerId"), StickerType.STICKER);
     }
 
@@ -75,6 +92,11 @@ public class WidgetController {
      * POST widgetId: put a placed widget back into the inventory (not the profile widget).
      */
     public static void removeWidget(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.removeWidget(webConnection);
+            return;
+        }
+
         remove(webConnection, HomeUtil.intParam(webConnection, "widgetId"), StickerType.HOME_WIDGET);
     }
 
@@ -102,6 +124,11 @@ public class WidgetController {
      * POST widgetId, skinId: change the skin of a placed widget.
      */
     public static void editWidget(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.setSkin(webConnection, "widgetId", "widget", "w_skin_");
+            return;
+        }
+
         setSkin(webConnection, HomeUtil.intParam(webConnection, "widgetId"), "widget", "w_skin_");
     }
 
@@ -109,6 +136,11 @@ public class WidgetController {
      * POST stickieId, skinId: change the skin of a placed note.
      */
     public static void editNote(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.setSkin(webConnection, "stickieId", "stickie", "n_skin_");
+            return;
+        }
+
         setSkin(webConnection, HomeUtil.intParam(webConnection, "stickieId"), "stickie", "n_skin_");
     }
 
@@ -169,6 +201,11 @@ public class WidgetController {
      * POST noteText, skin: place a note from the inventory with this text (max 500 characters).
      */
     public static void placeNote(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.placeNote(webConnection);
+            return;
+        }
+
         PlayerDetails user = HomeUtil.getEditor(webConnection);
 
         if (user == null) {
@@ -181,7 +218,7 @@ public class WidgetController {
         Widget note = widgets.stream().filter(w -> !w.isPlaced() && w.isType(StickerType.NOTE)).findFirst().orElse(null);
 
         if (note == null || text.length() > NOTE_MAX_LENGTH || isLimitReached(user, widgets)
-                || !WidgetDao.placeNote(note.getId(), user.getId(), text, skin, 20, 30, 1)) {
+                || !WidgetDao.placeNote(note.getId(), user.getId(), 0, text, skin, 20, 30, 1)) {
             webConnection.send("");
             return;
         }
@@ -194,6 +231,11 @@ public class WidgetController {
      * POST stickieId: delete a placed note (notes do not go back to the inventory).
      */
     public static void deleteNote(WebConnection webConnection) {
+        if (GroupEditController.isEditing(webConnection)) {
+            GroupEditController.deleteNote(webConnection);
+            return;
+        }
+
         PlayerDetails user = HomeUtil.getEditor(webConnection);
 
         if (user == null) {
@@ -254,7 +296,7 @@ public class WidgetController {
     /**
      * Skins 1-6 for everyone, 7/8 (HC) for club members, 9 (no skin) for rank 5+.
      */
-    private static int allowedSkin(PlayerDetails user, int skin) {
+    public static int allowedSkin(PlayerDetails user, int skin) {
         if (skin < 1 || skin > 9 || ((skin == 7 || skin == 8) && !user.hasClubSubscription())
                 || (skin == 9 && user.getRank().getRankId() < PlayerRank.SUPERHOBBA.getRankId())) {
             return 1;

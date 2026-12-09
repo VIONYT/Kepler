@@ -1,6 +1,7 @@
 package org.alexdev.http.kepler.controllers.site;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.dao.GroupsDao;
 import org.alexdev.http.kepler.dao.NewsDao;
 import org.alexdev.http.kepler.util.SessionUtil;
 import org.alexdev.kepler.dao.mysql.MessengerDao;
@@ -99,6 +100,7 @@ public class AccountController {
         MinimailController.appendMessages(webConnection, template, playerDetails);
         template.set("unreadMinimail", MinimailController.countUnread(playerDetails));
         template.set("friendCount", MessengerDao.getFriends(playerDetails.getId()).size());
+        template.set("groups", GroupsDao.getJoinedGroups(playerDetails.getId()));
         template.render();
     }
 

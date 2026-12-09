@@ -68,6 +68,7 @@
     </script>
 </div>
 
+{% if gameConfig.getBoolean("registration.captcha") %}
 	    <div id="discussion-captcha">
 <h3>
 <label for="bean_captcha" class="registration-text">Type in the security code shown in the image below.</label>
@@ -97,6 +98,7 @@ document.observe("dom:loaded", function() {
 <input type="text" name="captcha" id="captcha-code" value="" class="registration-text required-captcha" />
 </p>
 </div>
+{% endif %}
 
         <div class="button-area">
             <a id="topic-form-cancel" class="new-button red-button cancel-icon" href="#"><b><span></span>Cancel</b><i></i></a>

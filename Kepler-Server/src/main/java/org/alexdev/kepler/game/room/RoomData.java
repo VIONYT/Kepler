@@ -77,6 +77,10 @@ public class RoomData {
         }
     }
 
+    public int getGroupId() {
+        return groupId;
+    }
+
     public boolean isNavigatorHide() {
         if (GameConfiguration.getInstance().getBoolean("navigator.show.hidden.rooms")) {
             return false;

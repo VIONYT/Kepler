@@ -2,6 +2,7 @@ package org.alexdev.http.kepler.controllers.homes;
 
 import org.alexdev.duckhttpd.response.ResponseBuilder;
 import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.dao.GroupsDao;
 import org.alexdev.http.kepler.dao.GuestbookDao;
 import org.alexdev.http.kepler.dao.HomesDao;
 import org.alexdev.http.kepler.dao.WidgetDao;
@@ -16,8 +17,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Guestbook widget: every logged in user may post on a public guestbook (owner and friends on a private one),
- * the owner and the author may delete an entry.
+ * Guestbook widget: every logged in user may post on a public guestbook (owner and friends on a private one, members
+ * on a private group guestbook), the owner (group owner/admins) and the author may delete an entry.
  */
 public class GuestbookController {
     public static final int MAX_LENGTH = 200;
@@ -56,7 +57,7 @@ public class GuestbookController {
             return;
         }
 
-        GuestbookEntry entry = GuestbookDao.getEntry(GuestbookDao.create(user.getId(), widget.getUserId(), message));
+        GuestbookEntry entry = GuestbookDao.getEntry(GuestbookDao.create(user.getId(), homeId(widget), widget.getGroupId(), message));
 
         if (entry == null) {
             webConnection.send("");
@@ -87,16 +88,17 @@ public class GuestbookController {
         Widget widget = getGuestbook(webConnection, user);
         GuestbookEntry entry = GuestbookDao.getEntry(HomeUtil.intParam(webConnection, "entryId"));
 
-        if (widget == null || entry == null || entry.getHomeId() != widget.getUserId()
-                || (user.getId() != widget.getUserId() && user.getId() != entry.getUserId())) {
+        if (widget == null || entry == null || entry.getHomeId() != homeId(widget) || entry.getGroupId() != widget.getGroupId()
+                || (!widget.isGuestbookAdmin(user.getId()) && user.getId() != entry.getUserId())) {
             webConnection.send("");
             return;
         }
 
-        GuestbookDao.delete(entry.getId(), widget.getUserId());
+        GuestbookDao.delete(entry.getId(), homeId(widget), widget.getGroupId());
 
         var template = webConnection.template("homes/widget/guestbook_widget");
-        template.set("editMode", user.getId() == widget.getUserId() && HomesDao.hasEditSession(user.getId()));
+        template.set("editMode", widget.getGroupId() > 0 ? GroupsDao.getEditGroup(user.getId()) == widget.getGroupId()
+                : user.getId() == widget.getUserId() && HomesDao.hasEditSession(user.getId()));
         template.set("sticker", widget);
         template.render();
     }
@@ -113,13 +115,18 @@ public class GuestbookController {
 
         Widget widget = getGuestbook(webConnection, user);
 
-        if (widget == null || widget.getUserId() != user.getId()) {
+        if (widget == null || !widget.isGuestbookAdmin(user.getId())) {
             webConnection.send("");
             return;
         }
 
         widget.setExtraData(widget.getGuestbookState().equals("private") ? "public" : "private");
-        WidgetDao.save(widget);
+
+        if (widget.getGroupId() > 0) {
+            WidgetDao.saveGroupItem(widget);
+        } else {
+            WidgetDao.save(widget);
+        }
 
         webConnection.send(ResponseBuilder.create("text/javascript", """
                 var el = $("guestbook-type");
@@ -134,8 +141,19 @@ public class GuestbookController {
     }
 
     private static Widget getGuestbook(WebConnection webConnection, PlayerDetails user) {
-        Widget widget = WidgetDao.getWidget(HomeUtil.intParam(webConnection, "widgetId"));
+        int widgetId = HomeUtil.intParam(webConnection, "widgetId");
+        Widget widget = WidgetDao.getWidget(widgetId);
+
+        if (widget == null) {
+            widget = WidgetDao.getGroupWidget(widgetId);
+        }
+
         return widget != null && widget.isWidget("guestbookwidget") && HomeUtil.isVisible(widget, user) ? widget : null;
+    }
+
+    // Group guestbooks have home_id 0
+    private static int homeId(Widget widget) {
+        return widget.getGroupId() > 0 ? 0 : widget.getUserId();
     }
 
     private static String getMessage(WebConnection webConnection) {

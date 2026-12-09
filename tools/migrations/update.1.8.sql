@@ -1701,3 +1701,54 @@ INSERT IGNORE INTO `cms_stickers_catalogue` (`id`, `name`, `description`, `type`
 	(11335, 'Childline Background 2', 'desc', '4', 'bg_NSPCC_num2_bg', 3, 1, 104, 1, 0),
 	(11336, 'Childline Background 3', 'desc', '4', 'group_nspcc2_928x136_bg', 3, 1, 104, 1, 0),
 	(11337, 'Childline Background 4', 'desc', '4', 'bg_nspcc_birthday_bg', 3, 1, 104, 1, 0);
+
+-- ==== update.1.8: Groups and discussions ====
+-- Group pages (/groups/<alias> or /groups/<id>/id) use groups_details/groups_memberships from update.1.7. Their items
+-- are cms_stickers rows with group_id = <group>: group widgets (type 5) have user_id 0, stickers and notes placed by a
+-- group admin keep the admin as user_id and go back to that user's inventory when removed. groups_edit_sessions is
+-- the running edit mode of a group page (one per user, expire = Unix time, 30 minutes); guestbook entries of groups
+-- use cms_guestbook_entries.group_id. Discussion forums: cms_forum_threads (topic_title max 32 characters,
+-- is_open = 0 closed, is_stickied = 1 on top), cms_forum_replies (BBCode text, is_deleted = deleted by its author,
+-- the first reply is the opening post) and cms_forums_read_replies (replies a user has read, for the "new" marks).
+CREATE TABLE IF NOT EXISTS `groups_edit_sessions` (
+  `user_id` int(11) NOT NULL,
+  `group_id` int(11) NOT NULL,
+  `expire` bigint(20) NOT NULL,
+  PRIMARY KEY (`user_id`),
+  KEY `group_id` (`group_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `cms_forum_threads` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `topic_title` varchar(32) NOT NULL,
+  `poster_id` int(11) NOT NULL,
+  `is_open` tinyint(1) NOT NULL DEFAULT 1,
+  `is_stickied` tinyint(1) NOT NULL DEFAULT 0,
+  `views` int(11) NOT NULL DEFAULT 0,
+  `group_id` int(11) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `group_id` (`group_id`),
+  KEY `poster_id` (`poster_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `cms_forum_replies` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `thread_id` int(11) NOT NULL,
+  `message` text NOT NULL,
+  `poster_id` int(11) NOT NULL,
+  `is_edited` tinyint(1) NOT NULL DEFAULT 0,
+  `is_deleted` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `modified_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `thread_id` (`thread_id`),
+  KEY `poster_id` (`poster_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `cms_forums_read_replies` (
+  `user_id` int(11) NOT NULL,
+  `reply_id` int(11) NOT NULL,
+  PRIMARY KEY (`user_id`, `reply_id`),
+  KEY `reply_id` (`reply_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

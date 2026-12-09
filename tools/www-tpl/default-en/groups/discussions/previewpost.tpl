@@ -32,7 +32,7 @@
         <div class="post-list-report-element">
         </div>
         <div class="post-list-content-element">
-            {{ postMessage }}        </div>
+            {{ postMessage | raw }}        </div>
         <div>
                 <div id="discussion-captcha-preview"></div>                <div class="button-area">
   		            <a id="post-form-cancel-preview" class="new-button red-button cancel-icon" href="#"><b><span></span>Cancel</b><i></i></a>

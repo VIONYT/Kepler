@@ -1,6 +1,7 @@
 package org.alexdev.http.kepler.util;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
+import org.alexdev.http.kepler.dao.GroupsDao;
 import org.alexdev.http.kepler.dao.HomesDao;
 import org.alexdev.http.kepler.game.homes.HomeProfile;
 import org.alexdev.http.kepler.game.homes.Widget;
@@ -28,11 +29,15 @@ public class HomeUtil {
     }
 
     /**
-     * Whether the viewer may see the widget's data: it is placed and the owner's home is visible.
+     * Whether the viewer may see the widget's data: it is placed and the owner's home is visible (group page: the group exists).
      */
     public static boolean isVisible(Widget widget, PlayerDetails viewer) {
         if (widget == null || !widget.isPlaced()) {
             return false;
+        }
+
+        if (widget.getGroupId() > 0) {
+            return GroupsDao.get(widget.getGroupId()) != null;
         }
 
         if (isStaff(viewer) || (viewer != null && viewer.getId() == widget.getUserId())) {

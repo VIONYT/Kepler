@@ -35,6 +35,11 @@ public class WebSettingsConfigWriter implements ConfigWriter {
         config.put("registration.captcha", "true");
         config.put("registration.figure.male", "1000118001270012900121001");
         config.put("registration.figure.female", "5150160001700017250163001");
+
+        // Groups (price in credits) and their discussion forums (topics/replies per page)
+        config.put("group.purchase.cost", "20");
+        config.put("discussions.per.page", "10");
+        config.put("discussions.replies.per.page", "10");
         return config;
     }
 

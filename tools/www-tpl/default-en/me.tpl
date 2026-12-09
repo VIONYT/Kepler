@@ -259,6 +259,32 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 	</div></div>
 
     <script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
+
+<div class="habblet-container " id="groups-habblet">
+	<div class="cbb clearfix green ">
+		<h2 class="title">My Groups</h2>
+		<div id="groups-habblet-info" class="habblet-content-info">View the groups you are in or create your own group.</div>
+		<div id="groups-habblet-list-container" class="habblet-list-container groups-list">
+			<ul class="habblet-list two-cols clearfix">
+			{% set i = 0 %}
+			{% for group in groups %}
+				<li class="{% if (i / 2) % 2 == 0 %}even{% else %}odd{% endif %} {% if i % 2 == 0 %}right{% else %}left{% endif %}" style="background-image: url({{ site.sitePath }}/habbo-imaging/badge/{{ group.getBadge() }}.gif)">
+					<a class="item" href="{{ group.generateClickLink() }}">{{ group.getName() }}</a>
+				</li>
+				{% set i = i + 1 %}
+			{% endfor %}
+			</ul>
+			{% if groups is empty %}<p>You are not a member of any group yet.</p>{% endif %}
+			<div class="habblet-button-row clearfix"><a class="new-button" id="purchase-group-button" href="#"><b>Create/buy a Group</b><i></i></a></div>
+		</div>
+		<div id="groups-habblet-group-purchase-button" class="habblet-list-container"></div>
+		<script type="text/javascript">
+			L10N.put("purchase.group.title", "Create a Group");
+			$("purchase-group-button").observe("click", function(e) { Event.stop(e); GroupPurchase.open(); });
+		</script>
+	</div>
+</div>
+<script type="text/javascript">if (!$(document.body).hasClassName('process-template')) { Rounder.init(); }</script>
 </div>
 
 <div id="column3" class="column">

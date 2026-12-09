@@ -52,9 +52,6 @@ if (typeof HabboClient != "undefined") { HabboClient.windowName = "client"; }
 <script src="{{ site.staticContentPath }}/web-gallery/static/js/homeauth.js" type="text/javascript"></script>
 <link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/group.css" type="text/css" />
 
-<!-- HTML5 trax player -->
-<script src="{{ site.staticContentPath }}/web-gallery/static/js/webbanditten/traxplayer.js" type="text/javascript"></script>
-<link rel="stylesheet" href="{{ site.staticContentPath }}/web-gallery/v2/styles/webbanditten/traxplayer.css" type="text/css" />
 
 <style type="text/css">
     #playground, #playground-outer {
@@ -76,7 +73,7 @@ function isElementLimitReached() {
 }
 
 function cancelEditing(expired) {
-	location.replace("{{ site.sitePath }}/groups/actions/cancelEditingSession" + (expired ? "?expired=true" : ""));
+	$("cancel-editing-form").submit();
 }
 
 function getSaveEditingActionName(){
@@ -161,31 +158,6 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 
 <div id="content-container">
 
-{% if session.currentPage == "games" %}
-<div id="navi2-container" class="pngbg">
-    <div id="navi2" class="pngbg clearfix">
-	<ul>
-			<li class="">
-				<a href="/games">Games</a>
-			</li>
-    		<li class="{% if group.getAlias() == 'battleball_rebound' %}selected{% endif %}">
-				<a href="/groups/battleball_rebound">BattleBall: Rebound!</a>
-    		</li>
-    		<li class="{% if group.getAlias() == 'snow_storm' %}selected{% endif %}">
-				<a href="/groups/snow_storm">SnowStorm</a>
-    		</li>
-    		<li class="{% if group.getAlias() == 'wobble_squabble' %}selected{% endif %}">
-				<a href="/groups/wobble_squabble">Wobble Squabble</a>
-    		</li>
-    		<li class="{% if group.getAlias() == 'lido' %}selected{% endif %} last">
-				<a href="/groups/lido">Lido Diving</a>
-    		</li>
-	</ul>
-    </div>
-</div>
-{% endif %}
-
-{% if session.currentPage == "community" %}
 <div id="navi2-container" class="pngbg">
     <div id="navi2" class="pngbg clearfix">
 		<ul>
@@ -193,18 +165,11 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 				<a href="{{ site.sitePath }}/community">Community</a>    		</li>
     		<li class="">
 				<a href="{{ site.sitePath }}/articles">News</a>    		</li>
-    		<li class="">
-				<a href="{{ site.sitePath }}/tag">Tags</a>    		</li>
-    		<li class="">
-				<a href="{{ site.sitePath }}/community/photos">Photos</a>    		</li>
-    		<li class="">
-				<a href="{{ site.sitePath }}/community/events">Events</a>    		</li>
     		<li class=" last">
-				<a href="{{ site.sitePath }}/community/fansites">Fansites</a>    		</li>
+				<a href="{{ site.sitePath }}/tag">Tags</a>    		</li>
 		</ul>
     </div>
 </div>
-{% endif %}
 
 <div id="container">
 	<div id="content" style="position: relative" class="clearfix">
@@ -223,17 +188,17 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 			{% if (group.isPendingMember(playerDetails.getId()) == false) %}
 				{% if (group.isMember(playerDetails.getId()) == false) %}
 					{% if group.getGroupType() == 0 or group.getGroupType() == 3 %}
-					<a href="{{ site.sitePath }}/groups/actions/join?groupId=101" id="join-group-button">Join</a>
+					<a href="{{ site.sitePath }}/groups/actions/join?groupId={{ group.id }}" id="join-group-button">Join</a>
 					{% elseif group.getGroupType() == 1 %}
-					<a href="{{ site.sitePath }}/groups/actions/join?groupId=101" id="join-group-button">Request membership</a>	
+					<a href="{{ site.sitePath }}/groups/actions/join?groupId={{ group.id }}" id="join-group-button">Request membership</a>	
 					{% endif %}
 					<a href="#" id="reporting-button" style="display: none;">Show report buttons</a>
 				{% else %}
 					{% if group.getOwnerId() != playerDetails.getId() %}
-					<a href="{{ site.sitePath }}/groups/actions/leave?groupId=101" id="leave-group-button">Leave group</a>
+					<a href="{{ site.sitePath }}/groups/actions/leave?groupId={{ group.id }}" id="leave-group-button">Leave group</a>
 					{% endif %}
 					
-					{% if groupMember.isFavourite(group.id) %}
+					{% if isFavourite %}
 					<a href="#" id="deselect-favorite-button">Remove favorite</a>
 					{% else %}
 					<a href="#" id="select-favorite-button">Make favorite</a>
@@ -251,7 +216,7 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 		{% if group.getGroupType() == 1 %}<img src="{{ site.staticContentPath }}/web-gallery/images/groups/status_exclusive_big.gif" width="18" height="16" alt="Exclusive group" title="Exclusive group" class="header-bar-group-status" />{% elseif group.getGroupType() == 2%}<img src="{{ site.staticContentPath }}/web-gallery/images/groups/status_closed_big.gif" width="18" height="16" alt="myhabbo.headerbar.closed_group" title="myhabbo.headerbar.closed_group" class="header-bar-group-status" />{% endif %}   				    </h2>
     <ul class="box-tabs">
         <li class="selected"><a href="{{ group.generateClickLink() }}">Front Page</a><span class="tab-spacer"></span></li>
-        <li><a href="{{ group.generateClickLink() }}/discussions">Discussion Forum {% if ((group.getForumType().getId() == 1) or (group.getForumPermission().getId() >= 1)) %}<img src="{{ site.staticContentPath }}/web-gallery/images/grouptabs/privatekey.png" title="Private Forum" alt="Private Forum" />{% endif %}</a><span class="tab-spacer"></span></li>
+        <li><a href="{{ group.generateClickLink() }}/discussions">Discussion Forum {% if ((group.getForumType() == 1) or (group.getForumPermission() >= 1)) %}<img src="{{ site.staticContentPath }}/web-gallery/images/grouptabs/privatekey.png" title="Private Forum" alt="Private Forum" />{% endif %}</a><span class="tab-spacer"></span></li>
     </ul>
 </div>
 	<div id="mypage-content">
@@ -263,6 +228,7 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 		<li><a href="#" id="webstore-button">Web Store</a></li>
 	</ul>
 	
+	<form method="post" action="{{ site.sitePath }}/groups/actions/cancelEditingSession" id="cancel-editing-form"></form>
 	<form action="#" method="get" style="width: 50%">
 		<a id="cancel-button" class="new-button red-button cancel-icon" href="#"><b><span></span>Cancel editing</b><i></i></a>
 		<a id="save-button" class="new-button green-button save-icon" href="#"><b><span></span>Save changes</b><i></i></a>
@@ -278,19 +244,7 @@ body { behavior: url({{ site.staticContentPath }}/web-gallery/js/csshover.htc); 
 				{% endif %}
 
 				{% for sticker in stickers %}
-					{% if sticker.getProduct().data == "groupinfowidget" %}
-						{% include "homes/widget/group_info_widget.tpl" with {"sticker": sticker} %}
-					{% elseif sticker.getProduct().data == "guestbookwidget" %}
-						{% include "homes/widget/guestbook_widget.tpl" with {"sticker": sticker} %}
-					{% elseif sticker.getProduct().data == "stickienote" %}
-						{% include "homes/widget/note.tpl" with {"sticker": sticker} %}
-					{% elseif sticker.getProduct().data == "memberwidget" %}
-						{% include "homes/widget/member_widget.tpl" with {"sticker": sticker} %}
-					{% elseif sticker.getProduct().data == "traxplayerwidget" %}
-						{% include "homes/widget/trax_player_widget.tpl" with {"sticker": sticker} %}
-					{% else %}
-						{% include "homes/widget/sticker.tpl" with {"sticker": sticker} %}
-					{% endif %}
+					{% include sticker.getTemplateName() ~ ".tpl" %}
 				{% endfor %}
 
 				</div>		
@@ -501,7 +455,7 @@ HabboView.run();
 
 <ul>
 	{% if (hasMember and groupMember.getMemberRank().getRankId() >= 2) %}
-	<li><a href="{{ site.sitePath }}/groups/actions/startEditingSession/{{ group.id }}" id="group-tools-style">Modify page</a></li>
+	<li><form method="post" action="{{ site.sitePath }}/groups/actions/startEditingSession/{{ group.id }}" id="start-editing-form"></form><a href="#" onclick="$('start-editing-form').submit(); return false;" id="group-tools-style">Modify page</a></li>
 	{% endif %}
 	{% if (hasMember and groupMember.getMemberRank().getRankId() == 3) %}
 	<li><a href="#" id="group-tools-settings">Settings</a></li>	<li><a href="#" id="group-tools-badge">Badge</a></li>

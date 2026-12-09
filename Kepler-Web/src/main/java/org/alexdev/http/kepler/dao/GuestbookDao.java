@@ -13,30 +13,32 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Guestbook entries of homes (cms_guestbook_entries, home_id = owner id, group_id = 0).
+ * Guestbook entries of homes (cms_guestbook_entries, home_id = owner id, group_id = 0) and of group pages
+ * (home_id = 0, group_id = group id).
  */
 public class GuestbookDao {
     public static final int MAX_ENTRIES = 500;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MMM d, yyyy h:mm:ss a", Locale.ENGLISH);
     private static final String SELECT = "SELECT e.*, u.username, u.figure, u.is_online, u.online_status_visible FROM cms_guestbook_entries e " +
-            "INNER JOIN users u ON u.id = e.user_id WHERE e.group_id = 0 AND ";
+            "INNER JOIN users u ON u.id = e.user_id WHERE ";
 
     /**
      * Add an entry.
      *
      * @return the new entry id, or -1 on error
      */
-    public static int create(int userId, int homeId, String message) {
+    public static int create(int userId, int homeId, int groupId, String message) {
         Connection sqlConnection = null;
         PreparedStatement preparedStatement = null;
         ResultSet resultSet = null;
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare("INSERT INTO cms_guestbook_entries (user_id, home_id, message) VALUES (?, ?, ?)", sqlConnection);
+            preparedStatement = Storage.getStorage().prepare("INSERT INTO cms_guestbook_entries (user_id, home_id, group_id, message) VALUES (?, ?, ?, ?)", sqlConnection);
             preparedStatement.setInt(1, userId);
             preparedStatement.setInt(2, homeId);
-            preparedStatement.setString(3, message);
+            preparedStatement.setInt(3, groupId);
+            preparedStatement.setString(4, message);
             preparedStatement.executeUpdate();
             resultSet = preparedStatement.getGeneratedKeys();
 
@@ -57,7 +59,7 @@ public class GuestbookDao {
     /**
      * Entries of a home, newest first (at most 500).
      */
-    public static List<GuestbookEntry> getEntries(int homeId) {
+    public static List<GuestbookEntry> getEntries(int homeId, int groupId) {
         List<GuestbookEntry> entries = new ArrayList<>();
 
         Connection sqlConnection = null;
@@ -66,8 +68,9 @@ public class GuestbookDao {
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare(SELECT + "e.home_id = ? ORDER BY e.id DESC LIMIT " + MAX_ENTRIES, sqlConnection);
+            preparedStatement = Storage.getStorage().prepare(SELECT + "e.home_id = ? AND e.group_id = ? ORDER BY e.id DESC LIMIT " + MAX_ENTRIES, sqlConnection);
             preparedStatement.setInt(1, homeId);
+            preparedStatement.setInt(2, groupId);
             resultSet = preparedStatement.executeQuery();
 
             while (resultSet.next()) {
@@ -112,15 +115,16 @@ public class GuestbookDao {
         return null;
     }
 
-    public static void delete(int id, int homeId) {
+    public static void delete(int id, int homeId, int groupId) {
         Connection sqlConnection = null;
         PreparedStatement preparedStatement = null;
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare("DELETE FROM cms_guestbook_entries WHERE id = ? AND home_id = ? AND group_id = 0", sqlConnection);
+            preparedStatement = Storage.getStorage().prepare("DELETE FROM cms_guestbook_entries WHERE id = ? AND home_id = ? AND group_id = ?", sqlConnection);
             preparedStatement.setInt(1, id);
             preparedStatement.setInt(2, homeId);
+            preparedStatement.setInt(3, groupId);
             preparedStatement.executeUpdate();
         } catch (Exception e) {
             Storage.logError(e);
@@ -131,7 +135,7 @@ public class GuestbookDao {
     }
 
     private static GuestbookEntry fill(ResultSet resultSet) throws SQLException {
-        return new GuestbookEntry(resultSet.getInt("id"), resultSet.getInt("user_id"), resultSet.getInt("home_id"),
+        return new GuestbookEntry(resultSet.getInt("id"), resultSet.getInt("user_id"), resultSet.getInt("home_id"), resultSet.getInt("group_id"),
                 resultSet.getString("message"), resultSet.getTimestamp("created_at").toLocalDateTime().format(DATE_FORMAT),
                 resultSet.getString("username"), resultSet.getString("figure"),
                 resultSet.getBoolean("is_online") && resultSet.getBoolean("online_status_visible"));

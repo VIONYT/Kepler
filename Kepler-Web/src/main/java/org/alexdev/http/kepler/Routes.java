@@ -2,6 +2,11 @@ package org.alexdev.http.kepler;
 
 import org.alexdev.duckhttpd.routes.RouteManager;
 import org.alexdev.http.kepler.controllers.BaseController;
+import org.alexdev.http.kepler.controllers.groups.DiscussionController;
+import org.alexdev.http.kepler.controllers.groups.GroupController;
+import org.alexdev.http.kepler.controllers.groups.GroupEditController;
+import org.alexdev.http.kepler.controllers.groups.GroupHabbletController;
+import org.alexdev.http.kepler.controllers.groups.GroupMemberController;
 import org.alexdev.http.kepler.controllers.homes.GuestbookController;
 import org.alexdev.http.kepler.controllers.homes.HomesController;
 import org.alexdev.http.kepler.controllers.homes.StoreController;
@@ -87,6 +92,57 @@ public class Routes {
         RouteManager.addRoute("/myhabbo/avatarlist/avatarinfo", WidgetHabbletController::avatarInfo);
         RouteManager.addRoute("/myhabbo/rating/rate", WidgetHabbletController::rate);
         RouteManager.addRoute("/myhabbo/rating/reset_ratings", WidgetHabbletController::resetRatings);
+
+        // Groups: /groups/{alias} or /groups/{id}/id, with /discussions[/page/{n}] and /discussions/{topic}/id[/page/{n}]
+        // (GroupController parses the path; the exact /groups/actions/... routes are matched first)
+        RouteManager.addRoute("/groups/*", GroupController::route);
+        RouteManager.addRoute("/groups/actions/startEditingSession/*", GroupController::startEditing);
+        RouteManager.addRoute("/groups/actions/cancelEditingSession", GroupController::cancelEditing);
+        RouteManager.addRoute("/groups/actions/saveEditingSession", GroupEditController::save);
+        RouteManager.addRoute("/myhabbo/avatarlist/membersearchpaging", GroupController::memberPaging);
+        RouteManager.addRoute("/myhabbo/groups/groupinfo", GroupController::groupInfo);
+        RouteManager.addRoute("/grouppurchase/group_create_form", GroupHabbletController::createForm);
+        RouteManager.addRoute("/grouppurchase/purchase_confirmation", GroupHabbletController::purchaseConfirmation);
+        RouteManager.addRoute("/grouppurchase/purchase_ajax", GroupHabbletController::purchase);
+        RouteManager.addRoute("/groups/actions/group_settings", GroupHabbletController::settings);
+        RouteManager.addRoute("/groups/actions/update_group_settings", GroupHabbletController::updateSettings);
+        RouteManager.addRoute("/groups/actions/check_group_url", GroupHabbletController::checkUrl);
+        RouteManager.addRoute("/groups/actions/show_badge_editor", GroupHabbletController::showBadgeEditor);
+        RouteManager.addRoute("/groups/actions/update_group_badge", GroupHabbletController::updateBadge);
+        RouteManager.addRoute("/groups/actions/confirm_delete_group", GroupHabbletController::confirmDelete);
+        RouteManager.addRoute("/groups/actions/delete_group", GroupHabbletController::delete);
+        RouteManager.addRoute("/groups/actions/join", GroupMemberController::join);
+        RouteManager.addRoute("/groups/actions/confirm_leave", GroupMemberController::confirmLeave);
+        RouteManager.addRoute("/groups/actions/leave", GroupMemberController::leave);
+        RouteManager.addRoute("/groups/actions/confirm_select_favorite", GroupMemberController::confirmSelectFavourite);
+        RouteManager.addRoute("/groups/actions/select_favorite", GroupMemberController::selectFavourite);
+        RouteManager.addRoute("/groups/actions/confirm_deselect_favorite", GroupMemberController::confirmDeselectFavourite);
+        RouteManager.addRoute("/groups/actions/deselect_favorite", GroupMemberController::deselectFavourite);
+        RouteManager.addRoute("/myhabbo/groups/memberlist", GroupMemberController::memberlist);
+        RouteManager.addRoute("/myhabbo/groups/batch/confirm_give_rights", GroupMemberController::confirmGiveRights);
+        RouteManager.addRoute("/myhabbo/groups/batch/give_rights", GroupMemberController::giveRights);
+        RouteManager.addRoute("/myhabbo/groups/batch/confirm_revoke_rights", GroupMemberController::confirmRevokeRights);
+        RouteManager.addRoute("/myhabbo/groups/batch/revoke_rights", GroupMemberController::revokeRights);
+        RouteManager.addRoute("/myhabbo/groups/batch/confirm_remove", GroupMemberController::confirmRemove);
+        RouteManager.addRoute("/myhabbo/groups/batch/remove", GroupMemberController::remove);
+        RouteManager.addRoute("/myhabbo/groups/batch/confirm_accept", GroupMemberController::confirmAccept);
+        RouteManager.addRoute("/myhabbo/groups/batch/accept", GroupMemberController::accept);
+        RouteManager.addRoute("/myhabbo/groups/batch/confirm_decline", GroupMemberController::confirmDecline);
+        RouteManager.addRoute("/myhabbo/groups/batch/decline", GroupMemberController::decline);
+
+        // Group discussion forums
+        RouteManager.addRoute("/discussions/actions/pingsession", DiscussionController::pingSession);
+        RouteManager.addRoute("/discussions/actions/newtopic", DiscussionController::newTopic);
+        RouteManager.addRoute("/discussions/actions/savetopic", DiscussionController::saveTopic);
+        RouteManager.addRoute("/discussions/actions/previewtopic", DiscussionController::previewTopic);
+        RouteManager.addRoute("/discussions/actions/previewpost", DiscussionController::previewPost);
+        RouteManager.addRoute("/discussions/actions/opentopicsettings", DiscussionController::openTopicSettings);
+        RouteManager.addRoute("/discussions/actions/confirm_delete_topic", DiscussionController::confirmDeleteTopic);
+        RouteManager.addRoute("/discussions/actions/deletetopic", DiscussionController::deleteTopic);
+        RouteManager.addRoute("/discussions/actions/savetopicsettings", DiscussionController::saveTopicSettings);
+        RouteManager.addRoute("/discussions/actions/updatepost", DiscussionController::updatePost);
+        RouteManager.addRoute("/discussions/actions/deletepost", DiscussionController::deletePost);
+        RouteManager.addRoute("/discussions/actions/savepost", DiscussionController::savePost);
 
         // Client
         RouteManager.addRoute("/client", ClientController::client);

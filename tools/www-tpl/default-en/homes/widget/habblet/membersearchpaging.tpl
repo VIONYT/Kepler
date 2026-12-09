@@ -24,10 +24,10 @@
 					<ul id="avatar-list-list" class="avatar-widget-list">
 					{% if members > 0 %}
 						{% for member in membersList %}
-						<li id="avatar-list-{{ sticker.getId() }}-{{ member.getUser().getId() }}" title="{{ member.getUser().getName() }}"><div class="avatar-list-open"><a href="#" id="avatar-list-open-link-{{ sticker.getId() }}-{{ member.getUser().getId() }}" class="avatar-list-open-link"></a></div>
-						<div class="avatar-list-avatar"><img src="{{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ member.getUser().getFigure() }}&size=s&direction=4&head_direction=4&crr=0&gesture=&frame=1" alt="" /></div>
-						<h4><a href="{{ site.sitePath }}/home/{{ member.getUser().getName() }}">{{ member.getUser().getName() }}</a></h4>
-						<p class="avatar-list-birthday">{{ member.getUser().getCreatedAt() }}</p>
+						<li id="avatar-list-{{ sticker.getId() }}-{{ member.getId() }}" title="{{ member.getName() }}"><div class="avatar-list-open"><a href="#" id="avatar-list-open-link-{{ sticker.getId() }}-{{ member.getId() }}" class="avatar-list-open-link"></a></div>
+						<div class="avatar-list-avatar"><img src="{{ site.sitePath }}/habbo-imaging/avatarimage?figure={{ member.getFigure() }}&size=s&direction=4&head_direction=4&crr=0&gesture=&frame=1" alt="" /></div>
+						<h4><a href="{{ site.sitePath }}/home/{{ member.getId() }}/id">{{ member.getName() }}</a></h4>
+						<p class="avatar-list-birthday">{{ member.getCreatedAt() }}</p>
 						
 						{% if member.getMemberRank().getRankId() == 3 %}
 							<p><img src="{{ site.staticContentPath }}/web-gallery/images/groups/owner_icon.gif" alt="" class="avatar-list-groupstatus" />
@@ -35,7 +35,7 @@
 						{% if member.getMemberRank().getRankId() == 2 %}
 							<p><img src="{{ site.staticContentPath }}/web-gallery/images/groups/administrator_icon.gif" alt="" class="avatar-list-groupstatus" />
 						{% endif %}
-						{% if member.isFavourite(group.id) %}
+						{% if member.isFavourite() %}
 							<img src="{{ site.staticContentPath }}/web-gallery/images/groups/favourite_group_icon.gif" alt="" class="avatar-list-groupstatus" />
 						{% endif %}
 						</p>
