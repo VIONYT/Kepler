@@ -323,7 +323,9 @@ def import_sql(db, data):
 
 def drop_db(db):
     _check_db_name(db)
-    subprocess.run(_mysql_cmd() + ['-e', 'DROP DATABASE IF EXISTS `%s`' % db], env=_mysql_env())
+    # DROP keeps the grant from create_db; REVOKE errors when already revoked (drop_db runs twice in web scenarios)
+    subprocess.run(_mysql_cmd() + ['-e', "DROP DATABASE IF EXISTS `%s`; REVOKE ALL PRIVILEGES ON `%s`.* FROM 'kepler'@'localhost'"
+                                   % (db, db)], env=_mysql_env(), stderr=subprocess.DEVNULL)
 
 _created = set()
 
@@ -413,6 +415,7 @@ class Process:
         self.out = open(os.path.join(self.dir, 'out.log'), 'w')
         self.proc = subprocess.Popen(['bin/' + module], cwd=self.dir, env=java_env(**env), stdout=self.out,
                                      stderr=subprocess.STDOUT, start_new_session=True)
+        atexit.register(self.stop)  # own session: signals to the scenario never reach it, even mid-boot
         end = time.time() + boot_timeout
         while self.ready not in self.log():
             if self.proc.poll() is not None or time.time() > end:

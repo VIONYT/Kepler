@@ -33,7 +33,8 @@ alles). Ein Szenario gibt jede Prüfung als `OK`/`FAIL` aus, endet mit einer Zus
 ## Sicherheit
 
 - Test-DBs heißen immer `kepler_t_<szenario>`; andere Namen (vor allem `kepler`) lehnt der Harness ab.
-- Jede DB wird am Ende gelöscht, auch bei Fehlern, Exceptions und SIGTERM (Timeout in `run_all.py`).
+- Jede DB wird am Ende gelöscht (samt Grant für `kepler@localhost`), auch bei Fehlern, Exceptions und SIGTERM (Timeout in
+  `run_all.py`); gestartete Server werden dann ebenfalls beendet, auch mitten im Hochfahren.
 - Laufverzeichnisse der Server (entpackte Distribution, `server.ini`, Logs) liegen in `/tmp/kepler-test.*` und werden am
   Ende gelöscht; `KEPLER_TEST_KEEP=1` behält sie zur Fehlersuche. Ins Repo wird nichts geschrieben.
 
