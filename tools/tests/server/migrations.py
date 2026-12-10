@@ -1,23 +1,35 @@
 #!/usr/bin/env python3
 """Migrations: tools/kepler.sql of the last upstream state before the feature ports (commit e572db7) plus every
-tools/migrations/update.*.sql added since then, applied twice (idempotent), must give the same tables, columns, keys
-and rows as a fresh import of tools/kepler.sql. update.1.9 (unique keys) must fail on existing duplicates without
-deleting anything; update.1.10 starts users.last_login at last_online. Skipped (exit 77) without git history."""
+tools/migrations/update.*.sql added since then and update.1.5.sql (upstream pet food, never in upstream's kepler.sql),
+applied twice (idempotent), must give the same tables, columns, keys and rows as a fresh import of tools/kepler.sql.
+update.1.9 (unique keys) must fail on existing duplicates without deleting anything; update.1.10 starts
+users.last_login at last_online. tools/kepler.sql must have every change folded into its table definitions (no appended
+ALTER TABLE or "-- ==== update." sections). Skipped (exit 77) without git history, except the kepler.sql check."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from v14client import *
+
+# a fresh hotel imports only tools/kepler.sql: schema changes go into its CREATE TABLEs, not appended ALTERs
+schema = open(os.path.join(REPO, 'tools/kepler.sql')).read()
+stray = [l for l in schema.splitlines() if 'ALTER TABLE' in l.upper()
+         and not re.fullmatch(r'/\*!40000 ALTER TABLE `\w+` (DIS|EN)ABLE KEYS \*/;', l)]
+check('kepler.sql has no ALTER TABLE besides DISABLE/ENABLE KEYS', not stray, stray[:5])
+check('kepler.sql has no appended "-- ==== update." sections', '-- ==== update.' not in schema)
 
 BASE = 'e572db7'
 git = lambda *a: subprocess.run(['git', '-C', REPO] + list(a), capture_output=True)
 base_sql = git('show', BASE + ':tools/kepler.sql')
 if base_sql.returncode:
+    if FAILS:
+        done()
     print('SKIP: commit %s not available (no git checkout or shallow clone)' % BASE)
     sys.exit(77)
 old = set(git('ls-tree', '--name-only', BASE, 'tools/migrations/').stdout.decode().split())
 new = sorted((f for f in os.listdir(os.path.join(REPO, 'tools/migrations')) if 'tools/migrations/' + f not in old),
              key=lambda f: [int(x) for x in re.findall(r'\d+', f)])
-print('migrations since %s: %s' % (BASE, ', '.join(new)))
 check('there are migrations to test', bool(new))
+new.insert(0, 'update.1.5.sql')  # upstream 2024, folded into kepler.sql here (upstream never did)
+print('migrations since %s (plus update.1.5.sql): %s' % (BASE, ', '.join(new)))
 
 mig, fresh = DB_PREFIX + 'migrations_old', DB_PREFIX + 'migrations_fresh'
 create_db(mig, schema=os.devnull)

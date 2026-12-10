@@ -241,8 +241,10 @@ Schema und Daten importieren:
 mariadb -u kepler -p kepler < tools/kepler.sql
 ```
 
-`tools/kepler.sql` enthält das vollständige Schema und bereits alle Migrationen außer `update.1.34.sql`; eine neue
-Installation braucht nichts weiter. Es werden keine Accounts angelegt.
+`tools/kepler.sql` enthält das vollständige aktuelle Schema mit allen Grunddaten: Jede Schemaänderung steht direkt in
+der jeweiligen Tabellendefinition. Eine neue Installation importiert nur diese Datei; die Dateien in `tools/migrations`
+dienen nur zum Aktualisieren bestehender Datenbanken, `update.1.34.sql` wird gar nicht verwendet. Es werden keine
+Accounts angelegt.
 
 ### 3. Server und Website bauen
 
@@ -510,25 +512,27 @@ darf daher nie aus nicht vertrauenswürdigen Netzen erreichbar sein. Befehle: `h
 
 Die Dateinummern spiegeln nicht die Reihenfolge wider, und `update.1.34.sql` passt nicht zum Schema in
 `tools/kepler.sql`; nicht einspielen. Eine Datenbank, die aus `tools/kepler.sql` der letzten Upstream-Version angelegt
-wurde, braucht nur die Migrationen des Forks:
+wurde, braucht `update.1.5.sql` (Upstream hat sie nie in sein `tools/kepler.sql` übernommen) und die Migrationen des
+Forks:
 
 | Migration | Inhalt |
 |---|---|
+| `update.1.5.sql` | Tierfutter, Wassernäpfe und Spielzeug (Upstream) |
 | `update.1.7.sql` | Tabellen und Spalten der portierten Serverfunktionen |
 | `update.1.8.sql` | Tabellen von Kepler-Web |
 | `update.1.9.sql` | Unique-Keys auf `users.username` und `vouchers_history` |
 | `update.1.10.sql` | Begrenzung von Login-Fehlversuchen (`users_login_attempts`) und `users.last_login` |
 
-Sie sind idempotent: Alle vier ausführen, bereits eingespielte ändern nichts (eine Passwortabfrage pro Datei).
+Sie sind idempotent: Alle fünf ausführen, bereits eingespielte ändern nichts (eine Passwortabfrage pro Datei).
 
 ```bash
-for v in 7 8 9 10; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
 ```
 
 Mit Docker:
 
 ```bash
-for v in 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
 ```
 
 `update.1.9.sql` bricht mit `Duplicate entry` ab, wenn das Hotel bereits doppelte Benutzernamen (Groß-/Kleinschreibung
@@ -599,7 +603,9 @@ tools/
 ```
 
 Konventionen und die Notizen zu jeder Funktion stehen in den Entwicklernotizen in [CLAUDE.md](CLAUDE.md).
-Schemaänderungen brauchen eine neue Datei in `tools/migrations/` und dieselbe Änderung in `tools/kepler.sql`.
+Schemaänderungen brauchen eine neue Datei in `tools/migrations/` (für bestehende Datenbanken) und dieselbe Änderung in
+`tools/kepler.sql`, und zwar direkt im `CREATE TABLE` der Tabelle und in ihren Grunddaten an der passenden Stelle, nicht
+als angehängtes `ALTER TABLE` (der Test `migrations` prüft beides).
 
 ### Docker-Entwicklungsumgebung
 

@@ -66,7 +66,7 @@ Kepler-Web/src/main/java/org/alexdev/http/kepler/
   util/                SessionUtil (Login/Logout/getUser), HtmlUtil + BBCode (Ausgabe escapen), RconUtil
   dao/*Dao             Web-eigene SQL-Abfragen (SiteDao, NewsDao, MinimailDao, HomesDao, GroupsDao, ForumDao, ...)
 tools/
-  kepler.sql           komplettes DB-Schema + Daten (Docker importiert es beim ersten Start)
+  kepler.sql           komplettes aktuelles DB-Schema + Grunddaten (alle Migrationen eingearbeitet außer update.1.34; Docker importiert es beim ersten Start)
   migrations/          update.<version>.sql für bestehende DBs
   tests/               Integrationstests: harness/ (v14- + HTTP-Client, DB/Server-Runner), server/, web/, run_all.py
   gamedata/, snowstorm_maps/   Client-/Spieldaten
@@ -86,7 +86,7 @@ tools/
 - **Chat-Befehle**: `extends Command` (`addPermissions`, `handleCommand`, `getDescription`), registriert in `CommandManager` (`commands.put(new String[]{"alias"}, ...)`). Rechte über Fuserights.
 - **Konfiguration**: `server.ini` (Netzwerk, MySQL, Logging) via `ServerConfiguration`; Spieleinstellungen in der DB-Tabelle `settings` via `GameConfiguration`. Env-Override: Key mit `.`→`_` und Großbuchstaben (`mysql.hostname` → `MYSQL_HOSTNAME`), siehe `.env.example`; ausgenommen Boolean-Keys (`log.received.packets`, `log.sent.packets`): nur aus der Datei.
 - Standard-Ports: Game `12321`, MUS `12322`, RCON `12309`, Web `8080`.
-- DB-Schemaänderungen: neue Datei in `tools/migrations/` **und** `tools/kepler.sql` anpassen.
+- DB-Schemaänderungen: neue Datei in `tools/migrations/` (nur für bestehende DBs) **und** dieselbe Änderung in `tools/kepler.sql`, und zwar direkt im `CREATE TABLE` der Tabelle (neue Tabellen samt Grunddaten alphabetisch einsortiert im HeidiSQL-Stil), nicht als angehängtes `ALTER TABLE`; eine neue Installation importiert nur `kepler.sql`. Der Test `server/migrations` prüft das und vergleicht `kepler.sql` mit Upstream-Stand + Migrationen.
 - `update.1.9.sql` (Unique-Keys `users.username`, Groß/Klein egal über die Spalten-Collation, und `vouchers_history` (`voucher_code`, `user_id`)) bricht mit „Duplicate entry“ ab, wenn ein bestehendes Hotel schon Duplikate hat; die fehlgeschlagene Anweisung ändert nichts, gelöscht wird nie etwas. Dann: Duplikate mit den Abfragen oben in der Migration suchen, überzählige Accounts umbenennen (`UPDATE users SET username = … WHERE id = …`) bzw. überzählige `vouchers_history`-Zeilen je Gutschein/User löschen (eine behalten) und die Migration erneut ausführen (idempotent).
 - Javadoc-Kommentare auf öffentlichen Methoden sind üblich; 4 Spaces Einrückung.
 

@@ -234,9 +234,9 @@ Import the schema and data:
 mariadb -u kepler -p kepler < tools/kepler.sql
 ```
 
-`tools/kepler.sql` contains the complete schema including all applicable migrations (everything except
-`update.1.34.sql`); a new installation needs nothing else. It
-creates no accounts.
+`tools/kepler.sql` contains the complete current schema and seed data: every schema change is part of its table
+definitions. A new installation imports only this file; the files in `tools/migrations` are only for upgrading existing
+databases, and `update.1.34.sql` is not used at all. It creates no accounts.
 
 ### 3. Build the server and the website
 
@@ -497,25 +497,27 @@ must never be reachable from untrusted networks. Commands: `hotel_alert`, `refre
    `docker compose up -d --build`.
 
 The file numbers do not reflect the order, and `update.1.34.sql` does not match the schema in `tools/kepler.sql`; do
-not apply it. A database created from `tools/kepler.sql` of the last upstream version needs only the fork migrations:
+not apply it. A database created from `tools/kepler.sql` of the last upstream version needs `update.1.5.sql` (upstream
+never added it to its `tools/kepler.sql`) and the fork migrations:
 
 | Migration | Content |
 |---|---|
+| `update.1.5.sql` | Pet food, water bowls and toys (upstream) |
 | `update.1.7.sql` | Tables and columns of the ported server features |
 | `update.1.8.sql` | Kepler-Web tables |
 | `update.1.9.sql` | Unique keys on `users.username` and `vouchers_history` |
 | `update.1.10.sql` | Login throttling (`users_login_attempts`) and `users.last_login` |
 
-They are idempotent: run all four, already applied ones change nothing (one password prompt per file).
+They are idempotent: run all five, already applied ones change nothing (one password prompt per file).
 
 ```bash
-for v in 7 8 9 10; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
 ```
 
 With Docker:
 
 ```bash
-for v in 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
 ```
 
 `update.1.9.sql` aborts with `Duplicate entry` if the hotel already has duplicate usernames (case-insensitive) or
@@ -583,7 +585,9 @@ tools/
 ```
 
 Conventions and the per-feature notes are in the German maintainer notes in [CLAUDE.md](CLAUDE.md). Schema changes
-need a new file in `tools/migrations/` and the same change in `tools/kepler.sql`.
+need a new file in `tools/migrations/` (for existing databases) and the same change in `tools/kepler.sql`, written into
+the table's `CREATE TABLE` and seed data at its place, not appended as `ALTER TABLE` (the `migrations` test checks
+both).
 
 ### Docker development setup
 
