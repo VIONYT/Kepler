@@ -5,10 +5,10 @@
 
 Kepler is a Habbo Hotel server emulator that recreates the **v14 client (2007 era)**. It is written in Java on top of
 Netty and MariaDB and ships with **Kepler-Web**, a Havana-style website (CMS) that shares the hotel database: news,
-registration, Habbo Homes, groups and forums, minimail, credits, Habbo Club and a staff housekeeping.
+registration, Habbo Homes, groups and forums, minimail, credits, Habbo Club and a staff administration panel ("housekeeping").
 
-This repository is a maintained fork of [Quackster/Kepler](https://github.com/Quackster/Kepler), which is discontinued
-upstream (pull requests are still welcome there). The fork runs on JDK 25, Gradle 9, Netty 4.2, HikariCP 7 and
+This repository is a maintained fork of [Quackster/Kepler](https://github.com/Quackster/Kepler), which is discontinued.
+The fork runs on JDK 25, Gradle 9, Netty 4.2, HikariCP 7 and
 MariaDB Connector/J 4, adds the Kepler-Web module and ports many features from the upstream `develop` branch.
 
 ## Table of contents
@@ -72,29 +72,29 @@ client. A detailed (German) list of every ported feature and its limits is in [C
 <details>
 <summary>Show screenshots</summary>
 
-Hotel view
+**Hotel view**
 
 ![Hotel view](https://i.imgur.com/8eFvtdA.png)
 
-Automatic rare cycler
+**Automatic rare cycler**
 
 ![Automatic rare cycler](https://i.imgur.com/8RTFFqD.png)
 
-Camera
+**Camera**
 
 ![Camera](https://i.imgur.com/emseVbU.png)
 
-BattleBall
+**BattleBall**
 
 ![BattleBall lobby](https://i.imgur.com/a3MgkzU.png)
 
 ![BattleBall game](https://i.imgur.com/eUGmcwR.png)
 
-Chess
+**Chess**
 
 ![Chess](https://i.imgur.com/xundc8M.png)
 
-Tic Tac Toe
+**Tic Tac Toe**
 
 ![Tic Tac Toe](https://i.imgur.com/tTG5SVE.png)
 
@@ -104,14 +104,12 @@ Tic Tac Toe
 
 | Component | Version | Notes |
 |---|---|---|
-| JDK | 25 or newer | Needed to build and run. Docker installs it for you. |
-| MariaDB | 11.4 recommended | Used by Docker and CI; 10.11 works as well. MySQL is not supported (MariaDB JDBC driver, MariaDB-only SQL syntax in `tools/kepler.sql`). |
+| JDK | 25 or newer | Needed to build and run; must be the active JDK (`java -version`, `JAVA_HOME`). Docker installs it for you. |
+| MariaDB | 11.4 (tested) | Used by Docker and CI; older versions are not tested in CI. MySQL is not supported (MariaDB JDBC driver, MariaDB-only SQL syntax in `tools/kepler.sql`). |
 | Fonts | any system fonts | Kepler-Web draws the registration captcha with Java AWT (Docker image: `fontconfig`, `font-dejavu`). |
 | v14 client files | | Not included, see [Client files](#7-client-files-and-web-gallery). |
 | Docker + Compose | optional | For the [Docker quick start](#quick-start-with-docker). |
 | Python 3.8+ | optional | Only for the [integration tests](#tests). |
-
-The emulator itself needs few resources; the database is usually the heavier part.
 
 ## Quick start with Docker
 
@@ -134,7 +132,12 @@ them together with MariaDB.
    Keep `MYSQL_HOSTNAME=mariadb` (the name of the database service) and `MYSQL_PORT=3306`. See
    [Environment variables](#environment-variables) for the rest.
 
-3. **Build and start.**
+3. **Add the client files and web-gallery** to `tools/www` (mounted read-only into `kepler-web`), see
+   [Client files and web-gallery](#7-client-files-and-web-gallery). The `LOADER_*` defaults in `.env.example` already
+   point at `http://localhost:8080/dcr/...` and `http://localhost:8080/gamedata/...`. Without the web-gallery the
+   pages work but are unstyled.
+
+4. **Build and start.**
 
    ```bash
    docker compose up -d --build
@@ -144,17 +147,13 @@ them together with MariaDB.
    start MariaDB imports `tools/kepler.sql` into an empty volume. The ports `SERVER_PORT` (12321), `MUS_PORT` (12322)
    and `BIND_PORT` (8080) are published; RCON and MariaDB stay inside the Docker network.
 
-4. **Open the website** at <http://localhost:8080> and register an account at `/register`.
+5. **Open the website** at <http://localhost:8080> and register an account at `/register`.
 
-5. **Make yourself an administrator** (replace `YourName`), then log in again:
+6. **Make yourself an administrator** (replace `YourName`), then log in again:
 
    ```bash
-   docker compose exec mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "UPDATE users SET rank = 7 WHERE username = '\''YourName'\''"'
+   echo "UPDATE users SET rank = 7 WHERE username = 'YourName';" | docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
    ```
-
-6. **Add the client files and web-gallery** to `tools/www` (mounted read-only into `kepler-web`), see
-   [Client files and web-gallery](#7-client-files-and-web-gallery). The `LOADER_*` defaults in `.env.example` already
-   point at `http://localhost:8080/dcr/...` and `http://localhost:8080/gamedata/...`.
 
 7. **Enter the hotel** via `/client`.
 
@@ -191,15 +190,25 @@ Deleting the volume wipes all hotel data; the next start imports `tools/kepler.s
 
 The steps below are for Linux; Windows equivalents are mentioned where they differ.
 
-### 1. Install the prerequisites
+### 1. Install the prerequisites and clone the repository
 
 Install JDK 25, MariaDB and git, for example `openjdk-25-jdk` and `mariadb-server` on Debian/Ubuntu if your release
 ships them, or [Eclipse Temurin](https://adoptium.net/) and the [MariaDB packages](https://mariadb.org/download/).
 
+`java -version` must report 25. If another JDK is the default, set `JAVA_HOME` to the JDK 25 directory (and put its
+`bin` first in `PATH`) before running `./gradlew` and the start scripts.
+
+```bash
+git clone https://github.com/VIONYT/Kepler.git
+cd Kepler
+```
+
+All following commands start in this `Kepler` directory unless a step says otherwise.
+
 ### 2. Create the database
 
 Kepler's defaults are database `kepler`, user `kepler`, password `verysecret` on `127.0.0.1:3306`. Choose your own
-password and use it in step 4.
+password and use it in steps 4 and 5.
 
 ```bash
 sudo mariadb -e "CREATE DATABASE kepler;
@@ -207,7 +216,7 @@ CREATE USER 'kepler'@'localhost' IDENTIFIED BY 'verysecret';
 GRANT ALL PRIVILEGES ON kepler.* TO 'kepler'@'localhost';"
 ```
 
-Import the schema and data from the repository (step 3 clones it):
+Import the schema and data:
 
 ```bash
 mariadb -u kepler -p kepler < tools/kepler.sql
@@ -221,8 +230,6 @@ creates no accounts.
 **Build from source (recommended).** The first build downloads dependencies from Maven Central and jitpack.io.
 
 ```bash
-git clone https://github.com/VIONYT/Kepler.git
-cd Kepler
 ./gradlew distZip
 mkdir -p ../hotel
 unzip -q Kepler-Server/build/distributions/Kepler-Server.zip -d ../hotel
@@ -235,13 +242,12 @@ This gives you `../hotel/Kepler-Server` (start script `bin/Kepler-Server`, libra
 `../hotel/Kepler-Web` (`bin/Kepler-Web`, `lib/`, templates in `tools/www-tpl`, static files in `tools/www`). The server
 reads the SnowStorm maps from `tools/snowstorm_maps` relative to its working directory, hence the copy.
 
-`gradlew.bat` is not part of the repository. On Windows, build in WSL or with Docker, or use a release zip.
+`gradlew.bat` is not part of the repository. On Windows, build in WSL or with Docker, or use a release zip once one is published.
 
-**Or download a release.** When a version tag `vX.Y.Z` is pushed, CI publishes `Kepler-<tag>.zip` and
-`Kepler-Web-<tag>.zip` as a pre-release on the [releases page](https://github.com/VIONYT/Kepler/releases). They contain
-the folders `Kepler/` (`kepler.jar`, `lib/`, `run.sh`, `run.bat`) and `Kepler-Web/` (`lib/`, `tools/`, `run-web.sh`,
-`run-web.bat`). Older releases there predate Kepler-Web and JDK 25, so building from source is currently the reliable
-path. The release zips contain neither `tools/kepler.sql` nor `tools/snowstorm_maps`; take both from the repository.
+**Release zips.** Pushing a tag `vX.Y.Z` publishes `Kepler-<tag>.zip` (game server, `run.sh`/`run.bat`) and
+`Kepler-Web-<tag>.zip` (`run-web.sh`/`run-web.bat`) on the [releases page](https://github.com/VIONYT/Kepler/releases).
+No current release exists yet; build from source. The zips contain neither `tools/kepler.sql` nor
+`tools/snowstorm_maps`.
 
 ### 4. Configure and start the game server
 
@@ -262,7 +268,7 @@ The first start writes `server.ini` and `log4j.properties`. If the database logi
 pass any key as an [environment variable](#environment-variables), for example
 `MYSQL_PASSWORD=secret bin/Kepler-Server`.
 
-A successful start ends with:
+A successful start logs these three lines (in any order):
 
 ```text
 Multi User Server (MUS) is listening on 127.0.0.1:12322
@@ -275,10 +281,10 @@ All services bind to `127.0.0.1` by default. For players on other machines set `
 
 ### 5. Start the website
 
-In a second terminal:
+In a second terminal, from the directory that contains `Kepler/` and `hotel/`:
 
 ```bash
-cd ../hotel/Kepler-Web
+cd hotel/Kepler-Web
 bin/Kepler-Web
 ```
 
@@ -299,22 +305,26 @@ Start order: MariaDB, then the game server, then the website. Both processes ins
 
 Site and loader settings live in the `settings` table (full list in [Settings table](#settings-table)). Set them with
 SQL, in the housekeeping (settings page, rank 7) or as environment variables when starting Kepler-Web
-(`SITE_PATH=https://hotel.example.com bin/Kepler-Web`). Example for a local setup:
+(`SITE_PATH=https://hotel.example.com bin/Kepler-Web`).
+
+The defaults suit a local setup except the client URLs, which point to port 80. If you serve the client from
+Kepler-Web's `tools/www` (step 7), run:
 
 ```sql
-UPDATE settings SET value = 'http://localhost:8080' WHERE setting IN ('site.path', 'static.content.path');
-UPDATE settings SET value = '127.0.0.1' WHERE setting IN ('loader.game.ip', 'loader.mus.ip');
 UPDATE settings SET value = 'http://localhost:8080/dcr/14.1_b8/habbo.dcr' WHERE setting = 'loader.dcr';
 UPDATE settings SET value = 'http://localhost:8080/gamedata/external_variables.txt' WHERE setting = 'loader.external.variables';
 UPDATE settings SET value = 'http://localhost:8080/gamedata/external_texts.txt' WHERE setting = 'loader.external.texts';
 ```
 
-`loader.game.ip`/`loader.mus.ip` and their ports are the addresses the **player's browser** connects to, not the bind
-addresses. The website reloads settings every 30 seconds; the game server reloads them with `:reload settings`.
+For a public hotel, `site.path`, `static.content.path` and `loader.game.ip`/`loader.mus.ip` must change as well (see
+[Deploying publicly](#deploying-publicly)). `loader.game.ip`/`loader.mus.ip` and their ports are the addresses the
+**player's browser** connects to, not the bind addresses. The website reloads settings every 30 seconds; the game server reloads them with `:reload settings`.
 
 ### 7. Client files and web-gallery
 
-These files are not part of the repository and are supplied by the operator:
+These files are not part of the repository and are supplied by the operator. The simplest source is
+[Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/): its folders `dcr/`, `gamedata/`, `web-gallery/`,
+`c_images/` and `public/` can be copied straight into `Kepler-Web/tools/www` and match the paths below.
 
 - **v14 client**: `habbo.dcr` and the other DCR files, `external_variables.txt` and `external_texts.txt`, available
   from [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/). Serve them from the website's static folder
@@ -337,6 +347,7 @@ Shockwave plugin.
    ```
 
 3. Open `/client`. The loader logs in with a fresh SSO ticket on every page load.
+4. Housekeeping: `/allseeingeye/hk` (rank 6 or higher); you enter your password there a second time.
 
 ## Configuration reference
 
@@ -438,10 +449,10 @@ Selected game server settings:
 | `credits.scheduler.enabled` | `true` | Hand out `credits.scheduler.amount` (20) credits every `credits.scheduler.interval` (15) minutes to active players |
 | `battleball.create.game.enabled` | `true` | Allow creating BattleBall games |
 | `snowstorm.create.game.enabled` | `false` | Allow creating SnowStorm games (needs `tools/snowstorm_maps`) |
-| `tutorial.enabled` | `true` | v14 tutorial for new users |
+| `tutorial.enabled` | `true` | Award `ACH_Graduate` when a user finishes the tutorial (does not turn the v14 tutorial off) |
 | `guides.group.id` | `0` | Group whose members act as guides (`0` = off) |
 | `wordfilter.enabled` | `true` | Word filter (replacement `wordfilter.word.replacement`, default `bobba`) |
-| `vouchers.enabled` | `true` | Voucher redemption |
+| `vouchers.enabled` | `true` | Show the voucher field in the in-game purse (client flag only; redemption on the website is unaffected) |
 | `room.bots.enabled` | `true` | Bots in rooms |
 | `reset.sso.after.login` | `true` | Invalidate an SSO ticket once it was used |
 
@@ -469,7 +480,7 @@ effect at the next login.
 | Everyone | `:help`, `:about`, `:givedrink`, `:sit`, `:uptime`, `:poof`, `:pickall`, `:usersonline`, `:rgb`, `:afk`, `:motto`, `:chooser`, `:furni`, `:events` |
 | Administrators (rank 7) | `:coords`, `:givebadge`, `:removebadge`, `:packet`, `:reload`, `:shutdown`, `:setprice`, `:setconfig`, `:hotelalert`, `:ufos`, `:talk`, `:infobus`, `:givecredits` |
 
-Some commands need room rights (`:pickall`, `:rgb`, `:ufos`); `:chooser` and `:furni` need Habbo Club. `:help` lists the
+`:pickall` and `:rgb` only work in your own room (administrators: any room); `:chooser` and `:furni` need Habbo Club. `:help` lists the
 commands available to you.
 
 ### RCON
@@ -512,9 +523,11 @@ duplicate voucher redemptions. The failed statement changes nothing. Find the du
 of the file, rename the extra accounts or delete the extra `vouchers_history` rows (keep one per voucher and user),
 then run it again.
 
-The older upstream migrations are numbered by version, not by date. Databases older than the last upstream version
-need the upstream migrations first; check the git history of `tools/migrations` for their order. `update.1.34.sql`
-does not match the schema in `tools/kepler.sql`; do not apply it.
+The file numbers do not reflect the order: the fork migrations `update.1.7.sql` to `update.1.10.sql` are the newest
+and always come last, and the upstream files `update.1.16.sql` to `update.1.34.sql` (2018-2021) are older than
+`update.1.3.sql` to `update.1.5.sql` (2020-2024). Databases older than the last upstream version need the upstream
+migrations first, in the order of their dates in the git history of `tools/migrations`. `update.1.34.sql` does not
+match the schema in `tools/kepler.sql`; do not apply it.
 
 ## Deploying publicly
 
@@ -522,7 +535,11 @@ does not match the schema in `tools/kepler.sql`; do not apply it.
   `static.content.path` to the `https://` URL. The session cookie then gets the `Secure` flag.
 - **Client IPs**: list the proxy's IP in `trusted.proxies` (`TRUSTED_PROXIES` in Docker). Only those peers may set
   `X-Real-IP` / `X-Forwarded-For`; otherwise every player appears with the proxy's IP, which breaks IP logs, IP bans
-  and the login throttling.
+  and the login throttling. Kepler-Web compares the socket address exactly. With Docker, a proxy on the host usually
+  reaches the container from the Docker network gateway (e.g. `172.18.0.1`), not from `127.0.0.1`: trust the address
+  that actually shows up in `server.web.log` or `users_ip_logs`, or run the proxy in the same compose network and
+  trust its container IP. Do this only once the website port is no longer published publicly, otherwise outside
+  clients reaching it through the same gateway could fake their IP.
 - **Website port**: if the proxy runs on the same host, publish the website only locally, e.g.
   `"127.0.0.1:${BIND_PORT}:${BIND_PORT}"` in `compose.yml`, or `bind.ip=127.0.0.1` without Docker.
 - **Game ports**: open the game port (12321) and the MUS port (12322) in the firewall and set `loader.game.ip` /
@@ -546,8 +563,9 @@ does not match the schema in `tools/kepler.sql`; do not apply it.
 
 Run the two `run` tasks in separate terminals. A plain `./gradlew run` starts both tasks one after the other, so the
 website never starts while the game server is running. `:Kepler-Server:run` does not find `tools/snowstorm_maps`
-(different working directory); run `java -jar Kepler-Server/build/libs/Kepler-Server-all.jar` from the repository root
-if you need SnowStorm.
+(different working directory); if you need SnowStorm, run `./gradlew fatJar` and then
+`java -jar Kepler-Server/build/libs/Kepler-Server-all.jar` from the repository root (it then uses its own `server.ini`
+and logs in the root, which git ignores).
 
 ### Project layout
 
@@ -608,6 +626,8 @@ Checks that need a real v14 client or the web-gallery are listed in
 
 | Problem | Cause and fix |
 |---|---|
+| Build fails with `release version 25 not supported` | Gradle runs on an older JDK; set `JAVA_HOME` to JDK 25. |
+| Start fails with `UnsupportedClassVersionError ... class file version 69.0` | The start script uses an older Java; set `JAVA_HOME` (or `PATH`) to JDK 25. |
 | Server exits right after start with `Could not connect` | Wrong database settings in `server.ini` / `webserver-config.ini`, or MariaDB is not running. |
 | Client loads but cannot connect | `loader.game.ip`/`loader.mus.ip` and ports must be reachable from the player's browser; the server must bind to a reachable address (`server.bind`, `mus.bind`); open the ports in the firewall. View the source of `/client`: `sw2` = game, `sw4` = MUS, `sw6` = SSO ticket. |
 | Client does not load at all | Open the `loader.dcr` and `loader.external.*` URLs directly in the browser. |
@@ -630,7 +650,7 @@ containers are not on a volume and are lost when a container is recreated (users
 
 ## Contributing
 
-Issues and pull requests are welcome on [VIONYT/Kepler](https://github.com/VIONYT/Kepler/issues). Please run the
+Pull requests are welcome on [VIONYT/Kepler](https://github.com/VIONYT/Kepler/pulls). Please run the
 integration tests before opening a pull request, include a migration for every schema change, and test changes that
 affect the client with the [manual checklist](tools/tests/MANUELLER_TEST.md) where possible.
 
@@ -640,19 +660,5 @@ Kepler is licensed under the [GNU Affero General Public License v3.0](LICENSE.tx
 
 ## Credits
 
-Kepler was created by [Quackster](https://github.com/Quackster). Thanks to:
-
-- Hoshiko
-- ThuGie
-- Ascii
-- Lightbulb
-- Raptosaur
-- Romuald
-- Glaceon
-- Nillus
-- Holo Team
-- wackfx
-- Meth0d
-- office.boy
-- Leon Hartley
-- Alito
+Kepler was created by [Quackster](https://github.com/Quackster). Thanks to Hoshiko, ThuGie, Ascii, Lightbulb,
+Raptosaur, Romuald, Glaceon, Nillus, the Holo Team, wackfx, Meth0d, office.boy, Leon Hartley and Alito.
