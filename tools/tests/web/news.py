@@ -35,6 +35,7 @@ a_today = art('Welcome to <b>Kepler</b>!', short='Short <i>story</i> & more', da
 a_yday = art('Yesterday news', short='yday', days=1, override='The Team', cats=(1,))
 a_week = art('Week news', days=4)
 a_old = art('Old news from last year', days=200, cats=(2,))
+a_ancient = art('Ancient news', days=400, cats=(2,))       # older than a year: archive/category only
 a_draft = art('Secret draft', short='draft short', days=0, published=0)
 a_future = art('Future article', days=-1, published=0, future=1)   # date tomorrow: not yet published
 a_due = art('Due article', days=2, published=0, future=1)          # date passed: watchdog publishes it
@@ -59,6 +60,7 @@ try:
         check('categories linked', '/articles/category/events">Events</a>' in t and '/articles/category/technical_updates">Technical Updates</a>' in t)
         check('sidebar groups Today/Yesterday/Last week', all(h in t for h in ('<h2>Today</h2>', '<h2>Yesterday</h2>', '<h2>Last week</h2>')))
         check('sidebar hides "This year" when recent news exists', 'Old news from last year' not in t)
+        check('list holds no article older than a year', 'Ancient news' not in t)
         check('guest does not see draft', 'Secret draft' not in t and 'DRAFT:' not in t)
         check('future article hidden', 'Future article' not in t)
         check('More news link to archive', '/articles/archive">More news' in t)
@@ -93,6 +95,7 @@ try:
         t = r.text
         check('archive 200 grouped by month', r.status == 200 and 'Old news from last year' in t
               and re.search(r'<h2>[A-Z][a-z]+ \d{4}</h2>', t), t[-2000:])
+        check('archive also lists articles older than a year', '/articles/%d-ancient-news/in/archive"' % a_ancient in t)
         check('archive links keep /in/archive', '/articles/%d-old-news-from-last-year/in/archive"' % a_old in t)
         check('archive has no More news link', 'More news &raquo;</a>' not in t.split('article-archive')[1].split('column2')[0])
         r = g.get('/articles/%d-old-news-from-last-year/in/archive' % a_old)
@@ -103,7 +106,8 @@ try:
         t = r.text
         check('category events 200', r.status == 200, r)
         side = t.split('article-archive')[1].split('column2')[0]
-        check('category lists only its articles', 'Welcome to' in side and 'Old news' in side and 'Yesterday news' not in side, side)
+        check('category lists only its articles', 'Welcome to' in side and 'Old news' in side and 'Ancient news' in side
+              and 'Yesterday news' not in side, side)
         check('category links keep /in/category', '/in/category/events"' in t)
         r = g.get('/articles/%d/in/category/fansites' % a_yday)
         check('article in category view', r.status == 200 and 'Yesterday news</h2>' in r.text)
@@ -140,6 +144,13 @@ try:
         sql(DB, "UPDATE site_articles SET is_published = (id = %d)" % a_old)
         t = g.get('/articles').text
         check('only old news -> This year group', '<h2>This year</h2>' in t and 'Old news from last year</h2>' in t)
+
+        # only news older than a year: shown as the current article, the date list stays empty (as before)
+        sql(DB, "UPDATE site_articles SET is_published = (id = %d)" % a_ancient)
+        t = g.get('/articles').text
+        check('only ancient news -> current article, empty list', 'Ancient news</h2>' in t and '<h2>This year</h2>' not in t
+              and 'Ancient news&nbsp;' not in t, t[-3000:])
+        check('ancient news still in the archive', 'Ancient news&nbsp;' in g.get('/articles/archive').text)
 
         # no articles: placeholder
         sql(DB, "UPDATE site_articles SET is_published = 0")

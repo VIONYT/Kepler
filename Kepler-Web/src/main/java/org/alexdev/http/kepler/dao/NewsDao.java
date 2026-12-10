@@ -29,6 +29,23 @@ public class NewsDao {
      * @return the articles
      */
     public static List<NewsArticle> getArticles(boolean includeDrafts, int categoryId, int limit) {
+        return list(false, includeDrafts, categoryId, null, limit);
+    }
+
+    /**
+     * Newest articles first, only what the article list shows (id, title, date, draft): no story, author, images or
+     * categories.
+     *
+     * @param includeDrafts also unpublished articles (staff)
+     * @param categoryId only this category, 0 = all
+     * @param since only articles created after this, null = all
+     * @return the articles
+     */
+    public static List<NewsArticle> getTitles(boolean includeDrafts, int categoryId, LocalDateTime since) {
+        return list(true, includeDrafts, categoryId, since, Integer.MAX_VALUE);
+    }
+
+    private static List<NewsArticle> list(boolean titles, boolean includeDrafts, int categoryId, LocalDateTime since, int limit) {
         List<NewsArticle> articles = new ArrayList<>();
 
         Connection sqlConnection = null;
@@ -37,17 +54,22 @@ public class NewsDao {
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare(SELECT + "WHERE (? OR is_published = 1) AND (? = 0 OR EXISTS " +
+            preparedStatement = Storage.getStorage().prepare((titles ? "SELECT id, title, created_at, is_published FROM site_articles " : SELECT) +
+                    "WHERE (? OR is_published = 1) AND (? = 0 OR EXISTS " +
                     "(SELECT 1 FROM site_articles_categories WHERE article_id = site_articles.id AND category_id = ?)) " +
-                    "ORDER BY created_at DESC, id DESC LIMIT ?", sqlConnection);
+                    "AND (? IS NULL OR created_at > ?) ORDER BY created_at DESC, id DESC LIMIT ?", sqlConnection);
             preparedStatement.setBoolean(1, includeDrafts);
             preparedStatement.setInt(2, categoryId);
             preparedStatement.setInt(3, categoryId);
-            preparedStatement.setInt(4, limit);
+            preparedStatement.setTimestamp(4, since == null ? null : Timestamp.valueOf(since));
+            preparedStatement.setTimestamp(5, since == null ? null : Timestamp.valueOf(since));
+            preparedStatement.setInt(6, limit);
             resultSet = preparedStatement.executeQuery();
 
             while (resultSet.next()) {
-                articles.add(fill(resultSet));
+                articles.add(titles ? new NewsArticle(resultSet.getInt("id"), resultSet.getString("title"), 0, null, null, null,
+                        resultSet.getTimestamp("created_at").toLocalDateTime(), null, null, null, null,
+                        resultSet.getBoolean("is_published"), false) : fill(resultSet));
             }
         } catch (Exception e) {
             Storage.logError(e);

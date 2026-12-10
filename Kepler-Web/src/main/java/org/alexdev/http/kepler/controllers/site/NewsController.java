@@ -54,8 +54,7 @@ public class NewsController {
             }
         }
 
-        // shortcut: loads every article of the list (also the full story), fine for a few hundred articles
-        List<NewsArticle> articles = NewsDao.getArticles(includeDrafts, category == null ? 0 : category.getId(), Integer.MAX_VALUE);
+        int categoryId = category == null ? 0 : category.getId();
         NewsArticle current;
 
         if (matcher.group(1) != null) {
@@ -66,8 +65,13 @@ public class NewsController {
                 return;
             }
         } else {
-            current = articles.isEmpty() ? NewsArticle.noNews() : articles.get(0);
+            current = NewsDao.getArticles(includeDrafts, categoryId, 1).stream().findFirst().orElse(NewsArticle.noNews());
         }
+
+        // the list only needs titles; the date view shows nothing older than a year (see setDateGroups)
+        LocalDateTime now = LocalDateTime.now();
+        List<NewsArticle> articles = NewsDao.getTitles(includeDrafts, categoryId,
+                archive || category != null ? null : now.minusDays(now.toLocalDate().lengthOfYear()));
 
         webConnection.session().set("page", "news");
         template.set("newsPage", "news");

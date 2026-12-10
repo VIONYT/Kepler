@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Kepler-Web recommendations + community page e2e: cms_recommended rooms (staff picks first, padded with the busiest
 open flats; locked/password/hidden/staff-category rooms never listed, showname=0 hides the owner), top rated rooms and
-hot groups tabs (/habblet/proxy), recent topics (public forums only, wordfilter, XSS), random habbos (no banned or
-hidden profiles, online status visibility), user tag cloud, news box, /me Staff Picks + Recommended boxes."""
+hot groups tabs (/habblet/proxy, order cached by the Watchdog), recent topics (public forums only, wordfilter, XSS), random habbos (no banned or
+hidden profiles, online status visibility; small hotel shuffled, big id span by random seeks), user tag cloud, news box, /me Staff Picks + Recommended boxes."""
 import html, os, re, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from webclient import *
@@ -151,6 +151,25 @@ try:
         for bad in ('/habblet/proxy?hid=nope', '/habblet/proxy', "/habblet/proxy?hid=h120'%20OR%201=1"):
             r = g.get(bad)
             check('unknown hid -> empty 200: ' + bad, r.status == 200 and r.text == '', r)
+
+        q("UPDATE groups_details SET name = 'Hot renamed' WHERE id = %d" % g_hot)
+        hot = re.findall(r'<span class="index">(\d+)\.</span> (.*?)</a>', g.get('/habblet/proxy?hid=h122').text)
+        check('hot groups: order cached, names read fresh (rename shows at once)', hot[0] == ('1', 'Hot renamed'), hot)
+
+        # ---- random habbos on a big id span: random seeks on the primary key instead of ORDER BY RAND()
+        many = {}
+        for k in range(1, 31):
+            name = ('hid%d' if k % 5 == 0 else 'ban%d' if k % 5 == 1 else 'vis%d') % k
+            q("INSERT INTO users (id, username, password, figure, motto, sex, birthday, email, profile_visible) VALUES "
+              "(%d, '%s', 'x', '1000118001270012900121001', '', 'M', '01.01.2000', '%s@x', %d)" % (k * 10000, name, name, k % 5 != 0))
+            if k % 5 == 1:
+                q("INSERT INTO users_bans (ban_type, banned_value, message, banned_until) VALUES ('USER_ID', '%d', 'x', UNIX_TIMESTAMP() + 3600)" % (k * 10000))
+            many[name] = k
+        for i in range(3):
+            listed = re.findall(r'class="active-name (?:online|offline)">(.*?)<', section(g.get('/community').text, 'id="homes-habblet-list-container"', '<map'))
+            check('big hotel random habbos #%d: 10-18 distinct, only visible + not banned' % i, 10 <= len(listed) <= 18
+                  and len(set(listed)) == len(listed) and all(x.startswith('vis') or x in ('alice', 'bob', 'eve', 'fred') for x in listed), listed)
+        q("DELETE FROM users WHERE id >= 10000; DELETE FROM users_bans WHERE banned_value LIKE '%0000'")
 
         # ---- logged in
         b = login(web, 'bob')

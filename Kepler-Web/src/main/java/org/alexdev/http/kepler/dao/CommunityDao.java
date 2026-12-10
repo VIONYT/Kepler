@@ -10,8 +10,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Community page and recommendations: staff choices from cms_recommended, busiest/top rated rooms, hot groups,
@@ -24,6 +28,18 @@ public class CommunityDao {
             "u.username FROM rooms r LEFT JOIN users u ON u.id = r.owner_id LEFT JOIN rooms_categories rc ON rc.id = r.category " +
             "LEFT JOIN cms_recommended c ON c.type = 'ROOM' AND c.recommended_id = r.id " +
             "WHERE r.accesstype = 0 AND r.is_hidden = 0 AND COALESCE(rc.minrole_access, 1) <= 1 ";
+
+    // Users with a visible home and no active ban (the join hits the ban's primary key; NOT EXISTS was materialized)
+    private static final String HABBOS = "SELECT u.id, u.username, u.figure, u.motto, u.created_at, u.is_online, u.online_status_visible " +
+            "FROM users u LEFT JOIN users_bans b ON b.banned_value = CAST(u.id AS CHAR) AND b.ban_type = 'USER_ID' " +
+            "AND b.banned_until > UNIX_TIMESTAMP() WHERE u.profile_visible = 1 AND b.banned_value IS NULL ";
+
+    // Below this id span ORDER BY RAND() reads at most a few thousand rows
+    private static final int RANDOM_SHUFFLE_MAX_IDS = 2000;
+
+    // Hot groups the tab shows (10 + 10 under "more")
+    private static final int HOT_GROUPS_CACHED = 20;
+    private static volatile List<Integer> hotGroupIds;
 
     /**
      * Recommended rooms (cms_recommended, staff picks first), padded with the busiest open user rooms.
@@ -58,19 +74,96 @@ public class CommunityDao {
     }
 
     /**
-     * Groups with the most new members in the last 30 days, then the most members.
+     * Groups with the most new members in the last 30 days, then the most members. The order comes from the cache
+     * {@link #refreshHotGroups()} fills, the groups themselves are read fresh (renamed/deleted groups show at once).
+     *
+     * @param limit max. groups, offset + limit must not exceed {@link #HOT_GROUPS_CACHED}
      */
     public static List<CmsGroup> getHotGroups(int limit, int offset) {
-        // shortcut: two counting subqueries per group, fine for a few thousand groups; cache in the Watchdog if it gets slow
-        return GroupsDao.query("SELECT g.* FROM groups_details g ORDER BY " +
-                "(SELECT COUNT(*) FROM groups_memberships m WHERE m.group_id = g.id AND m.is_pending = 0 AND m.created_at > NOW() - INTERVAL 30 DAY) DESC, " +
-                "(SELECT COUNT(*) FROM groups_memberships m WHERE m.group_id = g.id AND m.is_pending = 0) DESC, g.id DESC LIMIT ? OFFSET ?", limit, offset);
+        List<Integer> ids = hotGroupIds;
+
+        if (ids == null) {
+            refreshHotGroups();
+            ids = hotGroupIds;
+        }
+
+        List<Integer> page = ids.subList(Math.min(offset, ids.size()), Math.min(offset + limit, ids.size()));
+
+        if (page.isEmpty()) {
+            return List.of();
+        }
+
+        List<CmsGroup> groups = GroupsDao.query("SELECT * FROM groups_details WHERE id IN (" +
+                String.join(", ", Collections.nCopies(page.size(), "?")) + ")", page.toArray());
+        groups.sort(Comparator.comparingInt(group -> page.indexOf(group.getId())));
+        return groups;
     }
 
     /**
-     * Random users whose home may be shown (profile_visible) and who are not banned.
+     * Order of the hot groups (Watchdog, every 30 seconds): counting all memberships is too slow for every click on
+     * the tab of a big hotel, so new members move a group up at the next refresh.
+     */
+    public static void refreshHotGroups() {
+        hotGroupIds = GroupsDao.query("SELECT g.* FROM groups_details g LEFT JOIN (SELECT group_id, COUNT(*) AS members, " +
+                "SUM(created_at > NOW() - INTERVAL 30 DAY) AS recent FROM groups_memberships WHERE is_pending = 0 GROUP BY group_id) m " +
+                "ON m.group_id = g.id ORDER BY COALESCE(m.recent, 0) DESC, COALESCE(m.members, 0) DESC, g.id DESC LIMIT ?", HOT_GROUPS_CACHED)
+                .stream().map(CmsGroup::getId).toList();
+    }
+
+    /**
+     * Random users whose home may be shown (profile_visible) and who are not banned. Small hotels shuffle all users;
+     * bigger ones seek from random ids on the primary key, so the page never reads the whole users table.
      */
     public static List<CommunityHabbo> getRandomHabbos(int limit) {
+        int[] range = idRange();
+
+        if (range[1] - range[0] < RANDOM_SHUFFLE_MAX_IDS) {
+            return habbos(HABBOS + "ORDER BY RAND() LIMIT ?", limit);
+        }
+
+        // shortcut: a user after a gap of hidden/banned/deleted ids is picked more often, fine while ids are mostly dense
+        String seek = "(" + HABBOS + "AND u.id >= ? ORDER BY u.id LIMIT 1)";
+        String query = String.join(" UNION ALL ", Collections.nCopies(limit * 2, seek));
+        Map<Integer, CommunityHabbo> found = new LinkedHashMap<>();
+
+        for (int round = 0; round < 3 && found.size() < limit; round++) {
+            Object[] ids = ThreadLocalRandom.current().ints(limit * 2, range[0], range[1] + 1).boxed().toArray();
+
+            for (var habbo : habbos(query, ids)) {
+                if (found.size() < limit) {
+                    found.putIfAbsent(habbo.getId(), habbo);
+                }
+            }
+        }
+
+        return new ArrayList<>(found.values());
+    }
+
+    private static int[] idRange() {
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("SELECT COALESCE(MIN(id), 0), COALESCE(MAX(id), 0) FROM users", sqlConnection);
+            resultSet = preparedStatement.executeQuery();
+
+            if (resultSet.next()) {
+                return new int[]{resultSet.getInt(1), resultSet.getInt(2)};
+            }
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(resultSet);
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+
+        return new int[]{0, 0};
+    }
+
+    private static List<CommunityHabbo> habbos(String query, Object... params) {
         List<CommunityHabbo> habbos = new ArrayList<>();
         Connection sqlConnection = null;
         PreparedStatement preparedStatement = null;
@@ -78,12 +171,12 @@ public class CommunityDao {
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            // shortcut: ORDER BY RAND() reads the whole users table, fine for some ten thousand users
-            preparedStatement = Storage.getStorage().prepare("SELECT u.id, u.username, u.figure, u.motto, u.created_at, u.is_online, " +
-                    "u.online_status_visible FROM users u WHERE u.profile_visible = 1 AND NOT EXISTS (SELECT 1 FROM users_bans b " +
-                    "WHERE b.ban_type = 'USER_ID' AND b.banned_value = CAST(u.id AS CHAR) AND b.banned_until > UNIX_TIMESTAMP()) " +
-                    "ORDER BY RAND() LIMIT ?", sqlConnection);
-            preparedStatement.setInt(1, limit);
+            preparedStatement = Storage.getStorage().prepare(query, sqlConnection);
+
+            for (int i = 0; i < params.length; i++) {
+                preparedStatement.setObject(i + 1, params[i]);
+            }
+
             resultSet = preparedStatement.executeQuery();
 
             while (resultSet.next()) {
