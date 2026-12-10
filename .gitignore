@@ -29,3 +29,10 @@ Kepler-Server/src/main/java/META-INF/MANIFEST.MF
 .env
 .vscode
 __pycache__/
+
+# install.sh
+/client/
+/client.tmp/
+/backups/
+/install-credentials.txt
+/.env.new

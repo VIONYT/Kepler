@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Shell scripts must keep LF (also in Windows checkouts used from WSL/Docker)
+*.sh text eol=lf

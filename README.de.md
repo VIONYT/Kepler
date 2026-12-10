@@ -19,6 +19,7 @@ ergänzt das Modul Kepler-Web und portiert viele Funktionen aus dem Upstream-Bra
 - [Funktionen](#funktionen)
 - [Screenshots](#screenshots)
 - [Voraussetzungen](#voraussetzungen)
+- [Installation mit einem Befehl](#installation-mit-einem-befehl)
 - [Schnellstart mit Docker](#schnellstart-mit-docker)
 - [Manuelle Installation](#manuelle-installation)
 - [Konfigurationsreferenz](#konfigurationsreferenz)
@@ -116,8 +117,80 @@ Grenzen steht in den Entwicklernotizen in [CLAUDE.md](CLAUDE.md).
 | Schriftarten | beliebig | Das Captcha der Registrierung, gezeichnet mit Java AWT (Docker-Image: `fontconfig`, `font-dejavu`). |
 | v14-Client-Dateien und web-gallery | [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/) | Spielen und gestylte Seiten. Nicht enthalten, siehe [Client-Dateien](#6-client-dateien-und-web-gallery). |
 | Shockwave Player | | Spieler. Der v14-Client ist eine Adobe-Shockwave-Anwendung (Director); jeder Spieler braucht einen Browser oder eine Umgebung, die das Shockwave-Plugin noch ausführen kann. |
-| Docker + Compose | aktuell | Nur für den [Schnellstart mit Docker](#schnellstart-mit-docker). |
+| Docker + Compose | aktuell | Nur für die [Installation mit einem Befehl](#installation-mit-einem-befehl) (installiert es, falls es fehlt) und den [Schnellstart mit Docker](#schnellstart-mit-docker). |
 | Python | 3.8+ | Nur für die [Integrationstests](#tests). |
+
+## Installation mit einem Befehl
+
+`install.sh` richtet auf einem Linux-Server mit Docker ein komplettes Hotel ein: Spielserver, Website, MariaDB, die
+v14-Client-Dateien und einen Administrator-Account. Debian und Ubuntu sind zuerst getestet; andere Distributionen
+funktionieren, wo Docker läuft. Windows wird nicht unterstützt: dort WSL2 oder den
+[Schnellstart mit Docker](#schnellstart-mit-docker) verwenden.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/master/install.sh | sudo bash
+```
+
+Ohne Rückfragen, zum Beispiel auf einem Server mit Domain:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/master/install.sh | sudo bash -s -- --yes --host hotel.example.com
+```
+
+In einem Klon installiert `sudo ./install.sh` in diesen Klon statt nach `/opt/kepler`.
+
+Was es macht:
+
+1. Prüft das System (Linux, Arbeitsspeicher, Speicherplatz, freie Ports) und fragt die Einstellungen ab;
+   Standardwerte stehen in Klammern.
+2. Installiert fehlende Werkzeuge (`git`, `curl`, `openssl`) und nach Rückfrage Docker Engine mit Compose-Plugin über
+   das offizielle Skript von Docker ([get.docker.com](https://get.docker.com)).
+3. Klont den Code nach `/opt/kepler` oder aktualisiert einen bestehenden Checkout (`git pull --ff-only`).
+4. Legt `.env` aus `.env.example` an (`chmod 600`), mit zufälligen Datenbank-Passwörtern und den URLs für den Host.
+5. Lädt die Client-Dateien nach `client/` (Site-Ordner der Website, `SITE_FILES_DIR` in `.env`) und stellt die
+   `http://localhost/`-URLs in `gamedata/external_variables.txt` auf die Website um.
+6. Führt `docker compose up -d --build` aus und wartet, bis alle drei Dienste gesund sind.
+7. Registriert den Administrator über die Website wie einen Spieler und gibt ihm Rang 7. Das Captcha ist für diese
+   Registrierung abgeschaltet und wird direkt danach wieder eingeschaltet.
+8. Zeigt die URLs (Website, `/client`, Housekeeping `/allseeingeye/hk`), den Administrator-Login und die Befehle für
+   Logs, Stoppen, Starten, Update und Deinstallation.
+
+| Option | Standard | Bedeutung |
+|---|---|---|
+| `--yes` | | Nichts fragen; Optionen, Standardwerte und erzeugte Passwörter nehmen. |
+| `--dir DIR` | `/opt/kepler` bzw. der Klon, in dem das Skript liegt | Installationsverzeichnis. |
+| `--repo REPO`, `--branch BRANCH` | `VIONYT/Kepler`, `master` | Zu klonender Code: GitHub `owner/name` oder eine Git-URL. |
+| `--host HOST` | erste IPv4-Adresse des Rechners außer Loopback | Hostname oder IP, über die Spieler Website und Spiel erreichen. Hinter NAT oder für ein öffentliches Hotel den öffentlichen Namen angeben. |
+| `--web-port PORT` | `8080` | Port der Website. |
+| `--hotel-name NAME` | `Habbo` | Name des Hotels (`SITE_NAME`). |
+| `--admin-user NAME` | `admin` | Administrator-Account. Gibt es ihn schon, bleibt er unverändert und bekommt nur Rang 7. |
+| `--admin-password PW` | erzeugt | 6–32 Zeichen mit Buchstabe und Zahl. Optionen sind in der Prozessliste sichtbar; besser die Abfrage oder das erzeugte Passwort nutzen. |
+| `--admin-email EMAIL` | `admin@example.com` | E-Mail des Administrators. |
+| `--no-client` | | Client-Dateien nicht herunterladen; sie selbst in den Site-Ordner legen. |
+| `--client-repo URL` | `https://github.com/Quackster/Kepler-www` | Quelle der Client-Dateien. |
+
+Host, Port und Hotelname gelten nur für eine neue Installation; später in `.env` (und die URLs in
+`client/gamedata/external_variables.txt`) ändern und `docker compose up -d` ausführen.
+
+> [!IMPORTANT]
+> Die Client-Dateien (etwa 1,3 GB) sind originale Habbo-Client-Dateien aus dem Fremd-Repository
+> [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/), nicht Teil von Kepler. Der Installer weist vor dem
+> Herunterladen darauf hin; `--no-client` überspringt sie.
+
+**Erneut ausführen** behält die Daten, `.env`, die Passwörter und die Client-Dateien. Es aktualisiert den Code, sichert
+die Datenbank nach `backups/`, spielt die Migrationen ein (siehe
+[Bestehende Installation aktualisieren](#bestehende-installation-aktualisieren)), baut das Image neu und startet das
+Hotel neu. Um die Client-Dateien neu zu laden, vorher `client/` löschen.
+
+**Sicherheitshinweise**
+
+- `install-credentials.txt` im Installationsverzeichnis (`chmod 600`) enthält das Administrator-Passwort. Das Passwort
+  auf der Website (Kontoeinstellungen) ändern und die Datei löschen.
+- Der Installer ändert die Firewall nicht. Spieler brauchen den Website-Port (8080), den Spiel-Port (12321) und den
+  MUS-Port (12322) über TCP. Den RCON-Port (12309) nie öffnen; `compose.yml` veröffentlicht ihn nicht. Docker
+  veröffentlicht die Ports an `ufw` vorbei, also bei Bedarf in einer Cloud-Firewall bzw. Security Group einschränken.
+- Der Installer richtet nur `http://` ein. Für ein öffentliches Hotel einen HTTPS-Reverse-Proxy vor die Website
+  setzen, siehe [Öffentlicher Betrieb](#öffentlicher-betrieb).
 
 ## Schnellstart mit Docker
 
@@ -145,7 +218,9 @@ beide zusammen mit MariaDB.
    `public/` aus [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/) nach `tools/www` im Repository
    kopieren (wird schreibgeschützt in `kepler-web` eingebunden). Die `LOADER_*`-Standardwerte in `.env` zeigen
    bereits auf diese Pfade (`http://localhost:8080/dcr/...`, `http://localhost:8080/gamedata/...`). Ohne web-gallery
-   funktionieren die Seiten, sind aber ungestylt.
+   funktionieren die Seiten, sind aber ungestylt. Ein anderer Ordner lässt sich mit `SITE_FILES_DIR` in `.env`
+   einbinden. `gamedata/external_variables.txt` lässt Möbel-Downloads, Bilder und Figurdaten von `http://localhost/`
+   (Port 80) laden; das durch den eigenen `STATIC_CONTENT_PATH` ersetzen.
 
 4. **Bauen und starten.**
 
@@ -524,7 +599,9 @@ Forks:
 | `update.1.10.sql` | Begrenzung von Login-Fehlversuchen (`users_login_attempts`) und `users.last_login` |
 | `update.1.11.sql` | Entfernt die doppelten Zeilen von `recycler_rewards`, `games_player_spawns` und `rank_fuserights`, legt Keys an |
 
-Sie sind idempotent: Alle sechs ausführen, bereits eingespielte ändern nichts (eine Passwortabfrage pro Datei).
+Sie sind idempotent: Alle sechs ausführen, bereits eingespielte ändern nichts (eine Passwortabfrage pro Datei). Ein mit
+[`install.sh`](#installation-mit-einem-befehl) eingerichtetes Hotel wird aktualisiert, indem man es erneut ausführt: Es
+erledigt alle diese Schritte.
 
 ```bash
 for v in 5 7 8 9 10 11; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done

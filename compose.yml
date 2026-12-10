@@ -39,7 +39,7 @@ services:
       - "${BIND_PORT:-8080}:${BIND_PORT:-8080}"
     volumes:
       # web-gallery, dcr, gamedata etc. supplied by the operator (site.directory)
-      - ./tools/www:/kepler/web/tools/www:ro
+      - ${SITE_FILES_DIR:-./tools/www}:/kepler/web/tools/www:ro
     healthcheck:
       test: ["CMD-SHELL", "cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | grep -q \":$$(printf '%04X' $${BIND_PORT:-8080}) \""]
       start_period: 15s
