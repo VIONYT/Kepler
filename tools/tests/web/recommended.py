@@ -2,7 +2,7 @@
 """Kepler-Web recommendations + community page e2e: cms_recommended rooms (staff picks first, padded with the busiest
 open flats; locked/password/hidden/staff-category rooms never listed, showname=0 hides the owner), top rated rooms and
 hot groups tabs (/habblet/proxy, order cached by the Watchdog), recent topics (public forums only, wordfilter, XSS), random habbos (no banned or
-hidden profiles, online status visibility; small hotel shuffled, big id span by random seeks), user tag cloud, news box, /me Staff Picks + Recommended boxes."""
+hidden profiles, online status visibility; small hotel shuffled, big id span by random seeks, banned block not favouring the next user), user tag cloud, news box, /me Staff Picks + Recommended boxes."""
 import html, os, re, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from webclient import *
@@ -170,6 +170,26 @@ try:
             check('big hotel random habbos #%d: 10-18 distinct, only visible + not banned' % i, 10 <= len(listed) <= 18
                   and len(set(listed)) == len(listed) and all(x.startswith('vis') or x in ('alice', 'bob', 'eve', 'fred') for x in listed), listed)
         q("DELETE FROM users WHERE id >= 10000; DELETE FROM users_bans WHERE banned_value LIKE '%0000'")
+
+        # ---- dense big hotel with a block of 3000 banned ids (spam wave) followed by 3000 visible users: seeks
+        # landing in the block must neither pick the first user after it on every page nor scan the block
+        base = n("SELECT MAX(id) FROM users") + 10
+        q("INSERT INTO users (id, username, password, figure, motto, sex, birthday, email, profile_visible) SELECT %d + seq, "
+          "CONCAT(IF(seq <= 3000, 'blk', 'den'), seq), 'x', '1000118001270012900121001', '', 'M', '01.01.2000', CONCAT('d', seq, '@x'), 1 "
+          "FROM seq_1_to_6000; INSERT INTO users_bans (ban_type, banned_value, message, banned_until) "
+          "SELECT 'USER_ID', %d + seq, 'x', UNIX_TIMESTAMP() + 3600 FROM seq_1_to_3000" % (base, base))
+        first_after = 'den3001'
+        pages = []
+        for i in range(6):
+            t0 = time.time()
+            text = g.get('/community').text
+            took = time.time() - t0
+            pages.append(re.findall(r'class="active-name (?:online|offline)">(.*?)<', section(text, 'id="homes-habblet-list-container"', '<map')))
+            check('banned block #%d: 18 distinct, none banned, fast (%.2fs)' % (i, took), len(set(pages[-1])) == 18
+                  and not any(x.startswith('blk') for x in pages[-1]) and took < 2, pages[-1])
+        check('banned block: first user after the block not on every page', sum(first_after in p for p in pages) < len(pages),
+              [first_after in p for p in pages])
+        q("DELETE FROM users WHERE id > %d; DELETE FROM users_bans WHERE CAST(banned_value AS UNSIGNED) > %d" % (base, base))
 
         # ---- logged in
         b = login(web, 'bob')

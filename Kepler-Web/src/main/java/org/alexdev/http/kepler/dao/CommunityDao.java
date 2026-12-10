@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Stream;
 
 /**
  * Community page and recommendations: staff choices from cms_recommended, busiest/top rated rooms, hot groups,
@@ -30,9 +31,13 @@ public class CommunityDao {
             "WHERE r.accesstype = 0 AND r.is_hidden = 0 AND COALESCE(rc.minrole_access, 1) <= 1 ";
 
     // Users with a visible home and no active ban (the join hits the ban's primary key; NOT EXISTS was materialized)
-    private static final String HABBOS = "SELECT u.id, u.username, u.figure, u.motto, u.created_at, u.is_online, u.online_status_visible " +
-            "FROM users u LEFT JOIN users_bans b ON b.banned_value = CAST(u.id AS CHAR) AND b.ban_type = 'USER_ID' " +
+    private static final String HABBOS_SELECT = "SELECT u.id, u.username, u.figure, u.motto, u.created_at, u.is_online, u.online_status_visible ";
+    private static final String HABBOS_FILTER = "LEFT JOIN users_bans b ON b.banned_value = CAST(u.id AS CHAR) AND b.ban_type = 'USER_ID' " +
             "AND b.banned_until > UNIX_TIMESTAMP() WHERE u.profile_visible = 1 AND b.banned_value IS NULL ";
+    private static final String HABBOS = HABBOS_SELECT + "FROM users u " + HABBOS_FILTER;
+
+    // A random seek takes the first user id in [r, r + window): users after a gap of deleted ids weigh at most this much
+    private static final int RANDOM_SEEK_WINDOW = 100;
 
     // Below this id span ORDER BY RAND() reads at most a few thousand rows
     private static final int RANDOM_SHUFFLE_MAX_IDS = 2000;
@@ -112,7 +117,8 @@ public class CommunityDao {
 
     /**
      * Random users whose home may be shown (profile_visible) and who are not banned. Small hotels shuffle all users;
-     * bigger ones seek from random ids on the primary key, so the page never reads the whole users table.
+     * bigger ones pick random ids on the bare primary key (one row per seek) and drop hidden/banned picks, so a block of
+     * banned or hidden users neither slows the page down nor favours the user after it. Too few hits: shuffle all.
      */
     public static List<CommunityHabbo> getRandomHabbos(int limit) {
         int[] range = idRange();
@@ -121,13 +127,16 @@ public class CommunityDao {
             return habbos(HABBOS + "ORDER BY RAND() LIMIT ?", limit);
         }
 
-        // shortcut: a user after a gap of hidden/banned/deleted ids is picked more often, fine while ids are mostly dense
-        String seek = "(" + HABBOS + "AND u.id >= ? ORDER BY u.id LIMIT 1)";
+        // shortcut: a user right after deleted ids is picked up to RANDOM_SEEK_WINDOW times as often, fine unless
+        // the hotel deletes many users in a row
+        String seek = "(" + HABBOS_SELECT + "FROM (SELECT id FROM users WHERE id >= ? AND id < ? ORDER BY id LIMIT 1) p " +
+                "JOIN users u ON u.id = p.id " + HABBOS_FILTER + ")";
         String query = String.join(" UNION ALL ", Collections.nCopies(limit * 2, seek));
         Map<Integer, CommunityHabbo> found = new LinkedHashMap<>();
 
         for (int round = 0; round < 3 && found.size() < limit; round++) {
-            Object[] ids = ThreadLocalRandom.current().ints(limit * 2, range[0], range[1] + 1).boxed().toArray();
+            Object[] ids = ThreadLocalRandom.current().ints(limit * 2, range[0], range[1] + 1)
+                    .boxed().flatMap(id -> Stream.of(id, id + RANDOM_SEEK_WINDOW)).toArray();
 
             for (var habbo : habbos(query, ids)) {
                 if (found.size() < limit) {
@@ -136,7 +145,8 @@ public class CommunityDao {
             }
         }
 
-        return new ArrayList<>(found.values());
+        // mostly hidden/banned/deleted ids: the old full shuffle, unbiased
+        return found.size() < limit ? habbos(HABBOS + "ORDER BY RAND() LIMIT ?", limit) : new ArrayList<>(found.values());
     }
 
     private static int[] idRange() {
