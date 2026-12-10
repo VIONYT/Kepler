@@ -334,10 +334,22 @@ This gives you `../hotel/Kepler-Server` (start script `bin/Kepler-Server`, libra
 `../hotel/Kepler-Web` (`bin/Kepler-Web`, `lib/`, templates in `tools/www-tpl`, static files in `tools/www`). The server
 reads the SnowStorm maps from `tools/snowstorm_maps` relative to its working directory, hence the copy.
 
-**Release zips.** Pushing a tag `vX.Y.Z` publishes `Kepler-<tag>.zip` and `Kepler-Web-<tag>.zip` on the
-[releases page](https://github.com/VIONYT/Kepler/releases) (see [CI](#continuous-integration-and-releases)). The only
-release there today is an outdated 2022 development build (`latest`) of the old code without Kepler-Web; do not use
-it. Release zips contain neither `tools/kepler.sql` nor `tools/snowstorm_maps`.
+**Release zips.** Instead of building, you can download the ready-built zips from the
+[releases page](https://github.com/VIONYT/Kepler/releases) (see [CI](#continuous-integration-and-releases)):
+`Kepler-<tag>.zip` (folder `Kepler-Server` with `run.sh`/`run.bat`, `tools/kepler.sql`, `tools/migrations` and
+`tools/snowstorm_maps`), `Kepler-Web-<tag>.zip` (folder `Kepler-Web` with `run-web.sh`/`run-web.bat`) and
+`SHA256SUMS.txt`. In the folder with the downloads:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+mkdir -p ../hotel
+unzip -q Kepler-v1.33.zip -d ../hotel
+unzip -q Kepler-Web-v1.33.zip -d ../hotel
+```
+
+The folders `../hotel/Kepler-Server` and `../hotel/Kepler-Web` then work as in the following steps, but start with
+`sh run.sh` and `sh run-web.sh` (Windows: `run.bat` and `run-web.bat`) instead of `bin/Kepler-Server` and
+`bin/Kepler-Web`. The 2022 development build `latest` there is the old code without Kepler-Web; do not use it.
 
 ### 4. Configure and start the game server
 
@@ -667,7 +679,7 @@ tools/
   migrations/    update.<version>.sql for existing databases
   www-tpl/       website templates
   www/           static website files (site.directory)
-  scripts/       start scripts of the release zips
+  scripts/       start scripts and packing script (package-release.sh) of the release zips
   tests/         integration tests
 ```
 
@@ -706,13 +718,29 @@ Checks that need a real v14 client or the web-gallery are listed in
 
 - [`tests.yml`](.github/workflows/tests.yml) runs the integration tests against MariaDB 11.4 on pushes to `master`,
   pull requests and manual dispatch.
-- [`pre-release.yml`](.github/workflows/pre-release.yml) runs when a tag `vX.Y.Z` is pushed and publishes
-  `Kepler-<tag>.zip` and `Kepler-Web-<tag>.zip` as a pre-release:
+- [`ci.yml`](.github/workflows/ci.yml) builds a full release, started by hand (Actions → Release → Run workflow, or
+  `gh workflow run ci.yml -f tag=v1.34`). It checks the tag and `SERVER_VERSION`, runs the integration tests on
+  exactly that commit, packs the zips with [`package-release.sh`](tools/scripts/package-release.sh) and publishes them
+  with checksums and release notes as the latest release (as an ordinary release if a higher version is already out).
+  A tag that does not exist yet is created on the current `master` commit (run the workflow on `master`); an existing
+  tag must be on `master`. An earlier release of the same tag is replaced (title and notes are generated again).
+- [`pre-release.yml`](.github/workflows/pre-release.yml) runs when a version tag `vX.Y` or `vX.Y.Z` is pushed and
+  publishes the same zips without tests as a pre-release. If the tag already has a release (made by hand or by
+  `ci.yml`), it keeps its title, notes and status and only gets the new zips. Run by hand with an existing tag
+  (Actions → Create Pre-Release → Run workflow, or `gh workflow run pre-release.yml -f tag=v1.33`), it builds that
+  tag's zips again.
 
-  ```bash
-  git tag v1.0.0
-  git push origin v1.0.0
-  ```
+Version numbers continue the upstream tags (`v1.31`, `v1.32`, ...); the current version is `v1.33`. They are not the
+numbers of the files in `tools/migrations`. Before a release, set `SERVER_VERSION` in
+[`Kepler.java`](Kepler-Server/src/main/java/org/alexdev/kepler/Kepler.java) to the new tag and commit it to `master`;
+both workflows stop without a release otherwise. Then:
+
+```bash
+gh workflow run ci.yml -f tag=v1.34
+```
+
+To move an existing tag to a newer commit, delete its release and the tag first:
+`gh release delete v1.34 --cleanup-tag -y`.
 
 ## Troubleshooting
 

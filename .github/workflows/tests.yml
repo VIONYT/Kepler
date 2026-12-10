@@ -5,6 +5,13 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  # Called by ci.yml (release) with the commit to test
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        default: ''
 
 jobs:
   integration:
@@ -31,6 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           # server/migrations needs the base commit from the history, otherwise it is skipped
           fetch-depth: 0
       - name: Set up JDK 25
