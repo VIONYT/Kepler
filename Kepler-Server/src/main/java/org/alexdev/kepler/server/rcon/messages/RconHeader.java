@@ -14,7 +14,8 @@ public enum RconHeader {
     DISCONNECT_USER("disconnect_user"),
     REMOVE_FRIEND("remove_friend"),
     FRIEND_REQUEST("friend_request"),
-    RELOAD_SETTINGS("reload_settings");
+    RELOAD_SETTINGS("reload_settings"),
+    REFRESH_SETTINGS("refresh_settings");
 
     private final String rawHeader;
 

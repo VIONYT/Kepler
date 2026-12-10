@@ -169,6 +169,28 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                     }
 
                     break;
+                case REFRESH_SETTINGS:
+                    // Account settings changed on the website: reload the cached preferences of an online user
+                    online = PlayerManager.getInstance().getPlayerById(Integer.parseInt(message.getValues().get("userId")));
+
+                    if (online != null) {
+                        PlayerDetails newDetails = PlayerDao.getDetails(online.getDetails().getId());
+
+                        if (newDetails != null) {
+                            boolean wasVisible = online.getDetails().isOnlineStatusVisible();
+
+                            online.getDetails().setAllowStalking(newDetails.doesAllowStalking());
+                            online.getDetails().setAllowFriendRequests(newDetails.isAllowFriendRequests());
+                            online.getDetails().setWordFilterEnabled(newDetails.isWordFilterEnabled());
+                            online.getDetails().setOnlineStatusVisible(newDetails.isOnlineStatusVisible());
+
+                            if (wasVisible != newDetails.isOnlineStatusVisible()) {
+                                online.getMessenger().sendStatusUpdate();
+                            }
+                        }
+                    }
+
+                    break;
                 case REFRESH_ADS:
                     AdManager.reset();
                     break;

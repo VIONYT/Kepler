@@ -49,6 +49,7 @@ steht hier. Jeder Punkt: **Tun** → **Erwartet** → **Wenn nicht**.
 | 20 | Auf der Website im Housekeeping B Credits geben, während B im Hotel ist | Kontostand im Purse aktualisiert sich ohne Relog | RCON `refresh_credits` |
 | 21 | Motto auf der Website (`/me` oder Einstellungen) ändern, während A im Hotel ist | Neues Motto sofort im Hotel | RCON `refresh_looks` |
 | 22 | Freundschaftsanfrage auf der Website („Search Habbos“) an B, B ist im Hotel | Anfrage erscheint sofort in B's Konsole; Freund über die Website entfernen → verschwindet aus der Konsole | RCON `friend_request` / `remove_friend` |
+| 22a | A ist im Hotel und schaltet in den Website-Einstellungen „Online-Status zeigen“ aus | B (Freund, im Hotel) sieht A nach dem nächsten Konsolen-Update offline, ohne dass A neu einloggt; Anfragen/Folgen/Wortfilter ebenso sofort | RCON `refresh_settings` |
 
 ## Website (mit web-gallery)
 

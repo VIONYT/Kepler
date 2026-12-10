@@ -69,8 +69,8 @@ public class ProfileController {
     }
 
     /**
-     * POST /profile/profileupdate: motto and preferences. The game server reads the preferences at login (the motto
-     * is sent to the hotel at once with RCON refresh_looks).
+     * POST /profile/profileupdate: motto and preferences, sent to the hotel at once (RCON refresh_settings for the
+     * preferences, refresh_looks for the motto).
      */
     public static void profileUpdate(WebConnection webConnection) {
         PlayerDetails user = postUser(webConnection);
@@ -87,6 +87,8 @@ public class ProfileController {
                 !"false".equals(webConnection.post().getString("wordFilterSetting")),
                 "true".equals(webConnection.post().getString("allowFriendRequests")),
                 !"false".equals(webConnection.post().getString("followFriendSetting")));
+
+        RconUtil.sendCommand(RconHeader.REFRESH_SETTINGS, Map.of("userId", user.getId()));
 
         if (!motto.equals(user.getMotto())) {
             RconUtil.sendCommand(RconHeader.REFRESH_LOOKS, Map.of("userId", user.getId()));

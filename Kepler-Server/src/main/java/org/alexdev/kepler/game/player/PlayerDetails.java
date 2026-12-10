@@ -408,6 +408,10 @@ public class PlayerDetails {
         return allowFriendRequests;
     }
 
+    public void setAllowFriendRequests(boolean allowFriendRequests) {
+        this.allowFriendRequests = allowFriendRequests;
+    }
+
     public long getClubGiftDue() {
         return clubGiftDue;
     }

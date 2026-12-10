@@ -28,7 +28,7 @@ public class Messenger {
 
     private String persistentMessage;
     private int friendsLimit;
-    private boolean allowsFriendRequests;
+    private PlayerDetails details;
     private MessengerUser user;
     private Room followed;
 
@@ -38,7 +38,7 @@ public class Messenger {
         this.friends = MessengerDao.getFriends(details.getId());
         this.requests = MessengerDao.getRequests(details.getId());
         this.offlineMessages = MessengerDao.getUnreadMessages(details.getId());
-        this.allowsFriendRequests = details.isAllowFriendRequests();
+        this.details = details;
 
         this.friendsUpdate = new LinkedBlockingQueue<>();
         this.friendsAdded = new LinkedBlockingQueue<>();
@@ -234,7 +234,7 @@ public class Messenger {
     }
 
     public boolean isAllowsFriendRequests() {
-        return allowsFriendRequests;
+        return this.details.isAllowFriendRequests();
     }
 
     /**

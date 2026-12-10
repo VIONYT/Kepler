@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Kepler-Web "site" area e2e: account settings (/profile tabs: preferences, motto + RCON refresh_looks, email, password,
-trade), friend management (delete both directions + RCON remove_friend, IDOR), friend requests from "Search Habbos"
+"""Kepler-Web "site" area e2e: account settings (/profile tabs: preferences live in the hotel via RCON refresh_settings,
+motto + RCON refresh_looks, email, password, trade), friend management (delete both directions + RCON remove_friend, IDOR), friend requests from "Search Habbos"
 (+ RCON friend_request), quickmenu, credits (web voucher redeem + RCON refresh_credits, history), Habbo Club purchase
 (+ RCON refresh_club), collectables, games/highscores, FAQ, tags + tag fight; guests, GET on POST endpoints, bans."""
 import os, re, sys, time
@@ -116,7 +116,30 @@ try:
         r = a.get('/me')
         check('/me motto editor + me navi + search habblet', 'motto' in r.text and '/profile"' in r.text and 'HabboSearchHabblet' in r.text)
 
-        # ---- preferences + motto (RCON refresh_looks -> USER_OBJECT 5)
+        # ---- preferences + motto (RCON refresh_settings for the cached preferences, refresh_looks -> USER_OBJECT 5)
+        def follow_code(expected):  # bob follows alice until the expected FOLLOW_ERROR (349) code (RCON is asynchronous)
+            code, end = None, time.time() + 5
+            while time.time() < end:
+                cb.send(262, body(alice))
+                b_ = cb.wait_for(349, timeout=1)
+                code = Reader(b_).int() if b_ else None
+                if code == expected:
+                    break
+                time.sleep(0.2)
+            return code
+
+        def console_online(c, uid):  # FRIENDLIST_UPDATE (15) -> FRIENDS_UPDATE (13): online flag of uid, None if not listed
+            c.send(15)
+            d, res = c.wait_for(13, timeout=3), None
+            if d is not None:
+                rd = Reader(d)
+                for _ in range(rd.int()):
+                    i, _m, on, _l = rd.int(), rd.string(), rd.bool(), rd.string()
+                    res = on if i == uid else res
+            return res
+
+        ca.enter_flat(room); ca.recv_all(timeout=1)
+        cb.send(15); cb.recv_all(timeout=0.5)
         r = a.get('/profile/profileupdate')
         check('GET profileupdate -> redirect', r.status == 302)
         r = a.post_form('/profile/profileupdate', {'motto': '<b>hi</b> there', 'visibility': 'NOBODY', 'showOnlineStatus': 'false',
@@ -127,10 +150,42 @@ try:
         check('motto escaped on the settings page', '&lt;b&gt;hi&lt;/b&gt; there' in r.text and '<b>hi</b>' not in r.text)
         body_ = ca.wait_for(5, timeout=5)
         check('RCON refresh_looks -> USER_OBJECT with new motto', body_ is not None and b'<b>hi</b> there' in body_, body_)
+        # live without relog (RCON refresh_settings): hidden, no follow, no friend requests, no wordfilter
+        check('live: hidden alice -> follow says offline (1)', follow_code(1) == 1)
+        check('live: hidden alice -> offline in bob\'s console', console_online(cb, alice) is False)
+        cg.send(39, string('alice'))
+        check('live: allow_friend_requests=0 -> in-game request refused (260)', cg.wait_for(260, timeout=3) is not None
+              and n("SELECT COUNT(*) FROM messenger_requests") == 0)
+        cb.send(33, body(1, alice, 'shit happens'))
+        body_ = ca.wait_for(134, timeout=3)
+        check('live: wordfilter_enabled=0 -> console message unfiltered', body_ is not None and b'shit happens' in body_, body_)
+        a.post_form('/profile/profileupdate', {'motto': '<b>hi</b> there', 'visibility': 'NOBODY', 'showOnlineStatus': 'true',
+                                               'wordFilterSetting': 'false', 'followFriendSetting': 'false'})
+        check('live: visible again, allow_stalking=0 -> follow refused (3)', follow_code(3) == 3)
+        check('live: visible alice -> online in bob\'s console', console_online(cb, alice) is True)
         r = a.post_form('/profile/profileupdate', {'motto': '<b>hi</b> there', 'visibility': 'EVERYONE', 'showOnlineStatus': 'true',
                                                      'wordFilterSetting': 'true', 'allowFriendRequests': 'true', 'followFriendSetting': 'true'})
         row = q("SELECT profile_visible, online_status_visible, wordfilter_enabled, allow_friend_requests, allow_stalking FROM users WHERE id=%d" % alice).split('\n')[-1].split('\t')
         check('preferences back on', row == ['1', '1', '1', '1', '1'], row)
+        got, end = None, time.time() + 5
+        while got is None and time.time() < end:  # refused (260) until refresh_settings arrived
+            cg.send(39, string('alice'))
+            got = ca.wait_for(132, timeout=1)
+        check('live: allow_friend_requests=1 -> in-game request reaches alice', got is not None and b'gina' in got
+              and n("SELECT COUNT(*) FROM messenger_requests WHERE from_id=%d AND to_id=%d" % (gina, alice)) == 1, got)
+        ca.send(38, body(False, 1, gina))
+        for _ in range(50):
+            if n("SELECT COUNT(*) FROM messenger_requests") == 0:
+                break
+            time.sleep(0.1)
+        check('alice declined gina', n("SELECT COUNT(*) FROM messenger_requests") == 0)
+        cg.recv_all(timeout=0.5)
+        cb.send(262, body(alice))
+        body_ = cb.wait_for(286, timeout=3)
+        check('live: allow_stalking=1 -> follow forwards bob (ROOMFORWARD 286)', body_ is not None)
+        cb.send(33, body(1, alice, 'shit happens'))
+        body_ = ca.wait_for(134, timeout=3)
+        check('live: wordfilter_enabled=1 -> console message filtered', body_ is not None and b'bobba happens' in body_, body_)
         r = a.post_form('/habblet/ajax/updatemotto', {'motto': 'x' * 40 + '\x02'})
         check('updatemotto cut to 32 chars', r.status == 200 and r.text == 'x' * 32 and val("SELECT motto FROM users WHERE id=%d" % alice) == 'x' * 32, r)
         body_ = ca.wait_for(5, timeout=5)
