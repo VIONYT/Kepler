@@ -528,7 +528,8 @@ then run the migrations again.
 
 `update.1.11.sql` deletes only exact copies (all columns equal). It aborts with `Duplicate entry` before changing
 anything if two rows share a key but differ (e.g. two different recycler rewards with the same `id`); find them with
-the queries at the top of the file, keep one row per key and run it again.
+the queries at the top of the file, keep one row per key and run it again. Columns you added to these tables yourself
+count too (e.g. your own `AUTO_INCREMENT` id): if copies differ there, it aborts as well; then delete the copies by hand.
 
 Databases older than the last upstream version first need the upstream migrations they are missing, in this order:
 `update.1.16.sql`, `1.17`, `1.18`, `1.19`, `1.20`, `1.21`, `1.22`, `1.22.5`, `1.22.6`, `1.3`, `1.32`, `1.4` (formerly

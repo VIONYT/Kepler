@@ -115,17 +115,33 @@ check('1.10 initialises last_login from last_online',
 
 # update.1.11 on the old (doubled) data with a reward that differs from the one with the same id: fails, changes nothing
 check('old data has every row twice', counts(dup) == ['6', '240', '48'], counts(dup))
-sql(dup, "INSERT INTO recycler_rewards VALUES (1, 'rclr_chair', 25, 3600, 1800)")
-before = dump(dup)
-try:
-    import_sql(dup, mig111)
-    check('1.11 fails on a conflicting recycler reward', False)
-except subprocess.CalledProcessError:
-    check('1.11 fails on a conflicting recycler reward', True)
-check('1.11 with a conflict changed nothing', dump(dup) == before)
+def conflict_111(name, *setup):
+    """update.1.11 must fail on this conflict and leave the DB exactly as it was"""
+    for q in setup:
+        sql(dup, q)
+    before = dump(dup)
+    try:
+        import_sql(dup, mig111)
+        check('1.11 fails on ' + name, False)
+    except subprocess.CalledProcessError:
+        check('1.11 fails on ' + name, True)
+    check('1.11 with %s changed nothing' % name, dump(dup) == before)
+
+conflict_111('a conflicting recycler reward', "INSERT INTO recycler_rewards VALUES (1, 'rclr_chair', 25, 3600, 1800)")
 precheck = re.search(rb'--   (SELECT \* FROM recycler_rewards.*;)', mig111).group(1).decode()
 check('pre-check query in 1.11 finds the conflict', '\t25\t' in sql(dup, precheck), sql(dup, precheck))
 sql(dup, "DELETE FROM recycler_rewards WHERE item_cost = 25")
+conflict_111('a spawn tile with another rotation', "INSERT INTO games_player_spawns VALUES ('battleball', 5, 0, 22, 14, 2)")
+sql(dup, "DELETE FROM games_player_spawns WHERE map_id = 5 AND team_id = 0 AND x = 22 AND y = 14 AND rotation = 2")
+conflict_111('a fuseright differing only in case', "INSERT INTO rank_fuserights VALUES (1, 'DEFAULT')")
+sql(dup, "DELETE FROM rank_fuserights WHERE BINARY fuseright = 'DEFAULT'")
+conflict_111('copies differing in an own column', "ALTER TABLE recycler_rewards ADD note varchar(20)",
+             "UPDATE recycler_rewards SET note = 'keep-me' WHERE id = 1 LIMIT 1")
+sql(dup, "ALTER TABLE recycler_rewards DROP COLUMN note")
+# a hotel with its own AUTO_INCREMENT column (copies removed by hand) must not trip over a second one
+sql(dup, "ALTER TABLE games_player_spawns ADD own_id int NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST")
+sql(dup, "DELETE b FROM games_player_spawns a JOIN games_player_spawns b ON a.own_id < b.own_id AND a.type = b.type"
+         " AND a.map_id = b.map_id AND a.team_id = b.team_id AND a.x = b.x AND a.y = b.y")
 import_sql(dup, mig111)
 check('1.11 applies after cleaning up', counts(dup) == ['3', '120', '24'], counts(dup))
 done()

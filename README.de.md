@@ -544,6 +544,8 @@ löschen (eine pro Gutschein und User behalten) und die Migrationen erneut ausf�
 `update.1.11.sql` löscht nur exakte Kopien (alle Spalten gleich). Haben zwei Zeilen denselben Key, unterscheiden sich
 aber (z. B. zwei verschiedene Recycler-Belohnungen mit derselben `id`), bricht sie mit `Duplicate entry` ab, bevor sie
 etwas ändert; die Zeilen mit den Abfragen am Anfang der Datei finden, eine pro Key behalten und sie erneut ausführen.
+Selbst angelegte Spalten zählen mit (z. B. eine eigene `AUTO_INCREMENT`-id): unterscheiden sich Kopien dort, bricht
+sie ebenfalls ab; dann die Kopien von Hand löschen.
 
 Datenbanken, die älter als die letzte Upstream-Version sind, brauchen zuerst die fehlenden Upstream-Migrationen in
 dieser Reihenfolge: `update.1.16.sql`, `1.17`, `1.18`, `1.19`, `1.20`, `1.21`, `1.22`, `1.22.5`, `1.22.6`, `1.3`,

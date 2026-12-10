@@ -7923,9 +7923,9 @@ CREATE TABLE IF NOT EXISTS `recycler_rewards` (
 -- Dumping data for table kepler.recycler_rewards: ~3 rows (approximately)
 /*!40000 ALTER TABLE `recycler_rewards` DISABLE KEYS */;
 INSERT INTO `recycler_rewards` (`id`, `sale_code`, `item_cost`, `recycling_session_time_seconds`, `collection_time_seconds`) VALUES
+	(1, 'rclr_chair', 20, 3600, 1800),
 	(2, 'rclr_garden', 30, 7200, 1800),
-	(3, 'rclr_sofa', 50, 10800, 1800),
-	(1, 'rclr_chair', 20, 3600, 1800);
+	(3, 'rclr_sofa', 50, 10800, 1800);
 /*!40000 ALTER TABLE `recycler_rewards` ENABLE KEYS */;
 
 -- Dumping structure for table kepler.recycler_sessions
