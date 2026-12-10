@@ -11,8 +11,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * Failed-login throttle in the table users_login_attempts, shared by the website (login, housekeeping login,
  * password checks) and the game server's password login (TRY_LOGIN): at most 5 attempts per account and IP and 50
- * per account (all IPs, against distributed guessing) in a fixed window of 15 minutes. The per-account limit lets
- * someone with many IPs lock an account for 15 minutes; the per-IP limit alone would let them guess without end.
+ * per account (all IPs, against distributed guessing) in a fixed window of 15 minutes. Only attempts within the per-IP
+ * limit count for the account (at most 5 per IP), so the per-account limit lets someone with 10 or more IPs lock an
+ * account for 15 minutes; the per-IP limit alone would let them guess without end.
  */
 public class LoginAttemptDao {
     public static final int MAX_PER_IP = 5;
@@ -29,8 +30,8 @@ public class LoginAttemptDao {
      */
     public static boolean reserveAttempt(int userId, String ip) {
         long now = DateUtil.getCurrentTimeSeconds();
-        // | counts both, like the old in-memory throttle
-        return countAttempt(userId, ip, now) <= MAX_PER_IP & countAttempt(userId, ACCOUNT, now) <= MAX_PER_ACCOUNT;
+        // && : attempts refused by the per-IP limit must not count for the account, else one IP could lock it
+        return countAttempt(userId, ip, now) <= MAX_PER_IP && countAttempt(userId, ACCOUNT, now) <= MAX_PER_ACCOUNT;
     }
 
     /**

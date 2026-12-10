@@ -24,7 +24,8 @@ public class TRY_LOGIN implements MessageEvent {
         int userId = PlayerDao.getId(username);
         String ip = NettyPlayerNetwork.getIpAddress(player.getNetwork().getChannel());
 
-        if (userId > 0 && !LoginAttemptDao.reserveAttempt(userId, ip)) {
+        // unknown name: no password check at all, so no attempt can skip the throttle (like the website)
+        if (userId <= 0 || !LoginAttemptDao.reserveAttempt(userId, ip)) {
             player.send(new LOCALISED_ERROR("Login incorrect"));
             return;
         }

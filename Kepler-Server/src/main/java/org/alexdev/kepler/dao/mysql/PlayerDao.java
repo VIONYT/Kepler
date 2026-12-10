@@ -288,8 +288,9 @@ public class PlayerDao {
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare("SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1", sqlConnection);
-            preparedStatement.setString(1, username.toLowerCase());
+            preparedStatement = Storage.getStorage().prepare("SELECT id FROM users WHERE username = ? LIMIT 1", sqlConnection);
+            // the column collation ignores case (unique key from update.1.9), like PlayerDao.login; no locale-dependent toLowerCase
+            preparedStatement.setString(1, username);
             resultSet = preparedStatement.executeQuery();
             
             if (resultSet.next()) {
