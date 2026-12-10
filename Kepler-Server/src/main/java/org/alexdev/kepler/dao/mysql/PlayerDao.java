@@ -425,7 +425,7 @@ public class PlayerDao {
     }
 
     /**
-     * Update last online and the online flag.
+     * Update last online, the online flag and (at login) the last login.
      *
      * @param details the details of the user
      * @param isOnline whether the user is now online
@@ -435,6 +435,7 @@ public class PlayerDao {
 
         if (isOnline) {
             details.setSessionStart(currentTime);
+            details.setLastLogin(currentTime);
         }
 
         // Hidden users keep their last logout time, so friends cannot see when they logged in
@@ -450,16 +451,21 @@ public class PlayerDao {
         try {
             sqlConnection = Storage.getStorage().getConnection();
 
+            // last_login (login streak) is only written at login, so a session across midnight still counts its first day
+            preparedStatement = Storage.getStorage().prepare("UPDATE users SET is_online = ?" +
+                    (updateLastOnline ? ", last_online = ?" : "") + (isOnline ? ", last_login = ?" : "") + " WHERE id = ?", sqlConnection);
+            int index = 1;
+            preparedStatement.setBoolean(index++, isOnline);
+
             if (updateLastOnline) {
-                preparedStatement = Storage.getStorage().prepare("UPDATE users SET last_online = ?, is_online = ? WHERE id = ?", sqlConnection);
-                preparedStatement.setLong(1, currentTime);
-                preparedStatement.setBoolean(2, isOnline);
-                preparedStatement.setInt(3, details.getId());
-            } else {
-                preparedStatement = Storage.getStorage().prepare("UPDATE users SET is_online = ? WHERE id = ?", sqlConnection);
-                preparedStatement.setBoolean(1, isOnline);
-                preparedStatement.setInt(2, details.getId());
+                preparedStatement.setLong(index++, currentTime);
             }
+
+            if (isOnline) {
+                preparedStatement.setLong(index++, currentTime);
+            }
+
+            preparedStatement.setInt(index, details.getId());
 
             preparedStatement.execute();
 
@@ -722,5 +728,6 @@ public class PlayerDao {
         details.setFavouriteGroupId(row.getInt("favourite_group"));
         details.setWordFilterEnabled(row.getBoolean("wordfilter_enabled"));
         details.setOnlineStatusVisible(row.getBoolean("online_status_visible"));
+        details.setLastLogin(row.getLong("last_login"));
     }
 }

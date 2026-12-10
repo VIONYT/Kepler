@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Achievements: login streak, registration duration, happy hour, motto, looks, graduate (tutorial), room entry,
-same-day relogin does not count, selected badge follows the level; empty achievements table does not break anything."""
+same-day relogin does not count, selected badge follows the level; login streak by users.last_login (a session across
+midnight still counts the next day, a gap resets it, logout does not change last_login); empty achievements table
+does not break anything."""
 import os, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from v14client import *
 
 db = DB_PREFIX + 'achievements'
 create_db(db)
-uid = create_user(db, 'alice', 'tA', last_online=int(time.time()) - 86400)
+now = int(time.time())
+uid = create_user(db, 'alice', 'tA', last_online=now - 86400, last_login=now - 86400)
 sql(db, "UPDATE users SET created_at = NOW() - INTERVAL 30 DAY WHERE id=%d" % uid)
 sql(db, "INSERT INTO users_achievements VALUES (10, %d, 4)" % uid)  # ACH_Login1 at 4/5, logged in yesterday
 for r in range(9001, 9005):
@@ -15,6 +18,12 @@ for r in range(9001, 9005):
 for k in ('weekday', 'weekend'):
     sql(db, "INSERT INTO settings VALUES ('happy.hour.%s.start','00:00:00'),('happy.hour.%s.end','23:59:59')" % (k, k))
 flat = create_flat(db, uid, 'ach flat')
+# carol logged in yesterday and stayed online past midnight (logout today): today still counts
+carol = create_user(db, 'carol', 'tC', last_login=now - 86400, last_online=now - 60)
+sql(db, "INSERT INTO users_achievements VALUES (10, %d, 2)" % carol)
+# dave last logged in two days ago and logged out yesterday: the streak is broken
+dave = create_user(db, 'dave', 'tD', last_login=now - 2 * 86400, last_online=now - 86400)
+sql(db, "INSERT INTO users_achievements VALUES (10, %d, 2)" % dave)
 progress = lambda u: sql(db, "SELECT achievement_id, progress FROM users_achievements WHERE user_id=%d ORDER BY achievement_id" % u)
 
 with Server(db) as srv:
@@ -41,6 +50,13 @@ with Server(db) as srv:
     c = V14Client().connect(port=srv.port); c.login_sso('tA2'); c.recv_all(); c.close(); time.sleep(1)
     ach2 = progress(uid)
     check('same-day relogin: level 2 continues at 5, no +1', ach2 == ach1.replace('10\t5\n', '10\t5\n11\t5\n'), (ach1, ach2))
+    for name, ticket in (('carol', 'tC'), ('dave', 'tD')):
+        c = V14Client().connect(port=srv.port); c.login_sso(ticket); c.recv_all(); c.close()
+    time.sleep(1)
+    check('session across midnight: streak continues (2 -> 3)', '10\t3' in progress(carol).splitlines(), progress(carol))
+    check('gap of a day: streak reset to 1', '10\t1' in progress(dave).splitlines(), progress(dave))
+    last_login, last_online = map(int, sql(db, "SELECT last_login, last_online FROM users WHERE id=%d" % carol).split())
+    check('login writes last_login, logout only last_online', now <= last_login <= last_online, (now, last_login, last_online))
     check('error.log empty', srv.error_log() == '', srv.error_log())
 
 # empty achievements table

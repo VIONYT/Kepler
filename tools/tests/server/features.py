@@ -9,7 +9,7 @@ from v14client import *
 db = DB_PREFIX + 'features'
 create_db(db)
 yesterday = int(time.time()) - 86400
-a = create_user(db, 'alice', 'tA', rank=7, credits=100, last_online=yesterday)
+a = create_user(db, 'alice', 'tA', rank=7, credits=100, last_login=yesterday)
 b = create_user(db, 'bob', 'tB', credits=100, tutorial_finished=0)
 g = create_user(db, 'gina', 'tG')
 sql(db, "UPDATE users SET created_at = NOW() - INTERVAL 30 DAY WHERE id=%d" % a)

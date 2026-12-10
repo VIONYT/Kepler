@@ -2,7 +2,7 @@
 """Migrations: tools/kepler.sql of the last upstream state before the feature ports (commit e572db7) plus every
 tools/migrations/update.*.sql added since then, applied twice (idempotent), must give the same tables, columns, keys
 and rows as a fresh import of tools/kepler.sql. update.1.9 (unique keys) must fail on existing duplicates without
-deleting anything. Skipped (exit 77) without git history."""
+deleting anything; update.1.10 starts users.last_login at last_online. Skipped (exit 77) without git history."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from v14client import *
@@ -75,4 +75,10 @@ sql(dup, "DELETE FROM vouchers_history LIMIT 1")
 import_sql(dup, mig19)
 check('1.9 applies after cleaning up', 'voucher_code_user_id' in sql(dup, 'SHOW CREATE TABLE vouchers_history')
       and 'UNIQUE KEY `username`' in sql(dup, 'SHOW CREATE TABLE users'))
+
+# update.1.10 starts users.last_login at last_online, so existing login streaks continue
+sql(dup, "UPDATE users SET last_online = 1234567 WHERE username = 'twin2'")
+import_sql(dup, open(os.path.join(REPO, 'tools/migrations/update.1.10.sql'), 'rb').read())
+check('1.10 initialises last_login from last_online',
+      sql(dup, "SELECT last_login FROM users WHERE username = 'twin2'").strip() == '1234567')
 done()

@@ -11,8 +11,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Called once per login, the progress is the number of days logged in a row.
- * shortcut: uses users.last_online, which logout also writes, so a session across midnight does not count that day; store the last login day if this matters.
+ * Called once per login, the progress is the number of days logged in a row (by users.last_login, which logout does not change).
  */
 public class AchievementLogin implements AchievementProgress {
     @Override

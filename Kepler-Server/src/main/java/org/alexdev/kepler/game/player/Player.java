@@ -95,7 +95,7 @@ public class Player extends Entity {
 
         PlayerManager.getInstance().disconnectSession(this.details.getId()); // Kill other sessions with same id
         PlayerManager.getInstance().addPlayer(this); // Add new connection
-        this.achievementManager.loadAchievements(this.details); // Before last_online is overwritten, the login streak needs it
+        this.achievementManager.loadAchievements(this.details); // Before last_login is overwritten, the login streak needs it
         PlayerDao.saveLastOnline(this.getDetails(), true);
 
         if (GameConfiguration.getInstance().getBoolean("reset.sso.after.login")) {

@@ -53,6 +53,7 @@ public class PlayerDetails {
     // Timestamps
     private long nextHandout;
     private long lastOnline;
+    private long lastLogin;
     private long sessionStart;
 
     // Game points
@@ -268,6 +269,17 @@ public class PlayerDetails {
 
     public void setLastOnline(long lastOnline) {
         this.lastOnline = lastOnline;
+    }
+
+    /**
+     * Get the time of the last login (not changed by logout), as unix timestamp.
+     */
+    public long getLastLogin() {
+        return lastLogin;
+    }
+
+    public void setLastLogin(long lastLogin) {
+        this.lastLogin = lastLogin;
     }
 
     public long getSessionStart() {

@@ -11,3 +11,10 @@ CREATE TABLE IF NOT EXISTS `users_login_attempts` (
   PRIMARY KEY (`user_id`, `ip_address`),
   KEY `window_start` (`window_start`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.10: Login streak by the last login ====
+-- The login achievement compared with users.last_online, which logout also writes, so a session across midnight
+-- made the next day look already counted. last_login (unix time) is written only at login. It starts as
+-- last_online, which the streak used until now, so current streaks continue.
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `last_login` int(11) NOT NULL DEFAULT 0 AFTER `last_online`;
+UPDATE `users` SET `last_login` = `last_online` WHERE `last_login` = 0;

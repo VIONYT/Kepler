@@ -16,13 +16,13 @@ public class UserAchievementManager {
     private List<UserAchievement> userAchievements;
 
     /**
-     * Load the user achievements, must be called before the login updates users.last_online.
+     * Load the user achievements, must be called before the login updates users.last_login.
      *
      * @param details the player to load
      */
     public void loadAchievements(PlayerDetails details) {
         this.playerId = details.getId();
-        this.previousLogin = details.getLastOnline();
+        this.previousLogin = details.getLastLogin();
         this.userAchievements = AchievementDao.getUserAchievements(this.playerId);
     }
 
@@ -77,7 +77,7 @@ public class UserAchievementManager {
     }
 
     /**
-     * Get the last time the user was online before this login, as unix timestamp.
+     * Get the time of the login before this one (users.last_login), as unix timestamp.
      */
     public long getPreviousLogin() {
         return previousLogin;

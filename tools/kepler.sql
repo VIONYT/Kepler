@@ -8817,3 +8817,8 @@ CREATE TABLE IF NOT EXISTS `users_login_attempts` (
   PRIMARY KEY (`user_id`, `ip_address`),
   KEY `window_start` (`window_start`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ==== update.1.10: Login streak by the last login ====
+-- last_login (unix time) is written only at login (logout writes last_online); the login achievement counts days by it.
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `last_login` int(11) NOT NULL DEFAULT 0 AFTER `last_online`;
+UPDATE `users` SET `last_login` = `last_online` WHERE `last_login` = 0;
