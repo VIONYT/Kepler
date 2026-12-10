@@ -165,3 +165,4 @@ Web (eigenes Modul `Kepler-Web`, Pebble-Templates + duckHTTPD, nutzt `Kepler-Ser
 - `*.ini`, `log4j.properties`, `log4j.web.properties`, `.env`, Logs, `tmp/` (Web-Sessions) sind in `.gitignore` – werden zur Laufzeit erzeugt.
 - Admin werden: in Tabelle `users` `rank = 7` setzen.
 - Client (v14 DCRs/Loader): https://github.com/Quackster/Kepler-www/
+- `README.md` (Englisch) und `README.de.md` (Deutsch) inhaltlich synchron halten: jede Änderung in beiden Dateien, Anker im Inhaltsverzeichnis prüfen.

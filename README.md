@@ -1,5 +1,7 @@
 # Kepler
 
+**English** | [Deutsch](README.de.md)
+
 [![Tests](https://github.com/VIONYT/Kepler/actions/workflows/tests.yml/badge.svg)](https://github.com/VIONYT/Kepler/actions/workflows/tests.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE.txt)
 
@@ -595,7 +597,7 @@ and adds phpMyAdmin on <http://localhost:8081>. It also publishes RCON and uses 
 
 ### Tests
 
-There are no unit tests. [`tools/tests`](tools/tests/README.md) contains end-to-end tests written with the Python
+There are no unit tests. [`tools/tests`](tools/tests/README.md) (German) contains end-to-end tests written with the Python
 standard library: a v14 protocol client, an HTTP client, and one scenario per feature, each in its own database
 `kepler_t_*`. They need JDK 25, a local MariaDB with admin access and Python 3.8+; the optional browser test needs
 Node.js with Playwright.
@@ -651,7 +653,7 @@ In Docker, `docker compose logs` shows the console output.
 
 Pull requests are welcome on [VIONYT/Kepler](https://github.com/VIONYT/Kepler/pulls). Please run the
 integration tests before opening a pull request, include a migration for every schema change, and test changes that
-affect the client with the [manual checklist](tools/tests/MANUELLER_TEST.md) where possible.
+affect the client with the [manual checklist](tools/tests/MANUELLER_TEST.md) (German) where possible.
 
 ## License
 
