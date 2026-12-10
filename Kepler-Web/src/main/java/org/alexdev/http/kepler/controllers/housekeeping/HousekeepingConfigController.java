@@ -2,9 +2,11 @@ package org.alexdev.http.kepler.controllers.housekeeping;
 
 import org.alexdev.duckhttpd.server.connection.WebConnection;
 import org.alexdev.duckhttpd.template.Template;
+import org.alexdev.http.kepler.util.RconUtil;
 import org.alexdev.http.kepler.util.SessionUtil;
 import org.alexdev.http.kepler.util.config.WebSettingsConfigWriter;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
+import org.alexdev.kepler.server.rcon.messages.RconHeader;
 import org.alexdev.kepler.util.config.GameConfiguration;
 
 import java.util.Map;
@@ -13,8 +15,8 @@ import java.util.TreeMap;
 import static org.alexdev.http.kepler.controllers.housekeeping.HousekeepingController.*;
 
 /**
- * Edit the settings table (only existing keys). The website reloads it at once, the game server with ":reload settings"
- * or a restart.
+ * Edit the settings table (only existing keys). The website reloads it at once, the game server via RCON reload_settings
+ * (same as ":reload settings").
  */
 public class HousekeepingConfigController {
     public static void configurations(WebConnection webConnection) {
@@ -42,10 +44,11 @@ public class HousekeepingConfigController {
 
             if (!changed.isEmpty()) {
                 GameConfiguration.getInstance(new WebSettingsConfigWriter());
+                RconUtil.sendCommand(RconHeader.RELOAD_SETTINGS, Map.of());
                 log(template, "housekeeping", -1, "Changed settings", changed.toString());
             }
 
-            alert(webConnection, "success", "The configuration has been saved. The game server needs \":reload settings\" or a restart.");
+            alert(webConnection, "success", "The configuration has been saved and reloaded on the website and the game server.");
             webConnection.redirect(PATH + "/configurations");
             return;
         }

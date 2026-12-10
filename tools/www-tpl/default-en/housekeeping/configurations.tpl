@@ -1,5 +1,5 @@
 {% include "housekeeping/base/header.tpl" %}
-<p>All settings of the hotel (table settings). The website uses changes at once; the game server after ":reload settings" or a restart.</p>
+<p>All settings of the hotel (table settings). The website and the game server use changes at once (settings the game server only reads at startup still need a restart).</p>
 <form method="post" action="{{ hkPath }}/configurations">
   <input type="hidden" name="csrf" value="{{ csrfToken }}">
   <div class="table-responsive">

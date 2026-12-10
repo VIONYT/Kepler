@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kepler-Web housekeeping (staff pages) e2e: access control on every route, CSRF, news, users/credits/rank, bans
 (web + game), room ads/badges (RCON), transactions, settings, audit log."""
-import html, os, re, sys, time
+import html, os, re, socket, struct, sys, threading, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from webclient import *
 
@@ -334,6 +334,48 @@ try:
         a.post_form(HK + '/configurations', {'csrf': token, 'site.name': 'Kepl<er>'})
         check('setting saved', q1("SELECT value FROM settings WHERE setting='site.name'") == 'Kepl<er>')
         check('website uses the new setting at once (escaped)', 'Kepl&lt;er&gt;' in WebClient(web.port).get('/').text)
+        # game settings reach the running game server at once (RCON reload_settings), a plain DB change does not
+        welcome = lambda pk: [b for h, b in pk if h == 139 and b'HK welcome' in b]
+        sql(DB, "UPDATE settings SET value='true' WHERE setting='welcome.message.enabled'")
+        sql(DB, "UPDATE settings SET value='HK welcome DB %username%' WHERE setting='welcome.message.content'")
+        create_user(DB, 'victim', 'tVic3')
+        c = V14Client().connect(port=game.port)
+        check('control: DB-only setting change is not used by the game server', not welcome(c.login_sso('tVic3')))
+        c.close()
+        a.post_form(HK + '/configurations', {'csrf': token, 'welcome.message.content': 'HK welcome %username%!'})
+        time.sleep(1)
+        create_user(DB, 'victim', 'tVic4')
+        c = V14Client().connect(port=game.port)
+        got = welcome(c.login_sso('tVic4'))
+        check('game server uses the HK setting without :reload (welcome alert)', got and b'HK welcome victim!' in got[0], got)
+        c.close()
+        # race: logins while reloads run must never see a missing configuration
+        stop = time.time() + 3
+        payload = struct.pack('>i', 15) + b'reload_settings' + struct.pack('>i', 0)
+        frame = struct.pack('>i', len(payload)) + payload
+
+        def hammer():  # many reloads back to back on one connection (rcon() sleeps after each message)
+            with socket.create_connection(('127.0.0.1', game.rcon_port), timeout=5) as conn:
+                while time.time() < stop:
+                    conn.sendall(frame * 20)
+                    time.sleep(0.02)
+        threads = [threading.Thread(target=hammer) for _ in range(4)]
+        for t in threads:
+            t.start()
+        tries, ok = 0, 0
+        while time.time() < stop:
+            tries += 1
+            create_user(DB, 'victim', 'tVic5')
+            c = V14Client().connect(port=game.port)
+            try:
+                ok += bool(welcome(c.login_sso('tVic5')))
+            except RuntimeError:
+                pass
+            c.close()
+        for t in threads:
+            t.join()
+        check('logins during concurrent reloads all work', tries > 0 and ok == tries, (ok, tries))
+        sql(DB, "UPDATE settings SET value='false' WHERE setting='welcome.message.enabled'")
         n_settings = q1("SELECT COUNT(*) FROM settings")
         a.post_form(HK + '/configurations', {'csrf': token, 'new.key': 'x'})
         check('unknown setting keys are not inserted', q1("SELECT COUNT(*) FROM settings") == n_settings)

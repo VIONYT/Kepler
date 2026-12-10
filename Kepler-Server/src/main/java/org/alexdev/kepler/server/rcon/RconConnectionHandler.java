@@ -18,6 +18,8 @@ import org.alexdev.kepler.messages.outgoing.moderation.USER_BANNED;
 import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.outgoing.user.currencies.CREDIT_BALANCE;
 import org.alexdev.kepler.server.rcon.messages.RconMessage;
+import org.alexdev.kepler.util.config.GameConfiguration;
+import org.alexdev.kepler.util.config.writer.GameConfigWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -169,6 +171,10 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                     break;
                 case REFRESH_ADS:
                     AdManager.reset();
+                    break;
+                case RELOAD_SETTINGS:
+                    // Same as ":reload settings" (settings changed in the housekeeping)
+                    GameConfiguration.reset(new GameConfigWriter());
                     break;
                 case REFRESH_ROOM_BADGES:
                     RoomManager.getInstance().reloadBadges();

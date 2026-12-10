@@ -13,7 +13,8 @@ public enum RconHeader {
     REFRESH_ADS("refreshads"),
     DISCONNECT_USER("disconnect_user"),
     REMOVE_FRIEND("remove_friend"),
-    FRIEND_REQUEST("friend_request");
+    FRIEND_REQUEST("friend_request"),
+    RELOAD_SETTINGS("reload_settings");
 
     private final String rawHeader;
 

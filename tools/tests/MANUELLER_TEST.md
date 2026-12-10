@@ -19,7 +19,7 @@ steht hier. Jeder Punkt: **Tun** → **Erwartet** → **Wenn nicht**.
    - `loader.game.ip`/`loader.game.port` (12321), `loader.mus.ip`/`loader.mus.port` (12322): die Adressen, die der **Browser**
      erreicht, nicht die Bind-Adressen.
    - `site.path` und `static.content.path` (Standard `http://localhost:8080`).
-   Die Website liest `settings` alle 30 s neu, der Spielserver nach `:reload settings`.
+   Die Website liest `settings` alle 30 s neu, der Spielserver nach `:reload settings` (Änderungen im Housekeeping gelten in beiden sofort).
 5. Zwei Accounts (A = normaler User, B = zweiter User) über `/register` anlegen, A per `UPDATE users SET rank = 7` zum Admin
    machen. Logs: Spielserver `error.log`/`server.log`, Website `error.web.log`/`server.web.log` (jeweils im Arbeitsverzeichnis).
 
