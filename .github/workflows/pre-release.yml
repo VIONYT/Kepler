@@ -51,48 +51,20 @@ jobs:
           cache: gradle
       - name: Build distribution with Gradle
         run: ./gradlew distZip
-        
-      - name: Decompress server distribution file
-        uses: montudor/action-zip@v1
-        with:
-          args: unzip -qq Kepler-Server/build/distributions/Kepler-Server.zip -d ./release
-          
-      - name: File release preparation
-        run: |
-          sudo rm -rf ./release/Kepler-Server/bin/*
-          sudo rm -rf ./release/Kepler-Server/bin
-          sudo mkdir ./Kepler
-          sudo mkdir ./Kepler/lib
-          sudo mv ./release/Kepler-Server/lib/Kepler-Server.jar ./Kepler/kepler.jar
-          sudo mv ./release/Kepler-Server/lib/* ./Kepler/lib
-          sudo cp tools/scripts/run.bat ./Kepler/
-          sudo cp tools/scripts/run.sh ./Kepler/
 
-      - name: Decompress web distribution file
-        uses: montudor/action-zip@v1
-        with:
-          args: unzip -qq Kepler-Web/build/distributions/Kepler-Web.zip -d ./release
+      - name: Pack release zips
+        run: tools/scripts/package-release.sh "${{ steps.get-tag.outputs.tag }}" release
 
-      - name: Web release preparation
-        run: |
-          sudo rm -rf ./release/Kepler-Web/bin
-          sudo mv ./release/Kepler-Web ./Kepler-Web
-          sudo cp tools/scripts/run-web.bat ./Kepler-Web/
-          sudo cp tools/scripts/run-web.sh ./Kepler-Web/
-
-      - name: Compress release files
-        uses: montudor/action-zip@v1
-        with:
-          args: zip -qq -r ./Kepler-${{ steps.get-tag.outputs.tag }}.zip ./Kepler
-
-      - name: Compress web release files
-        uses: montudor/action-zip@v1
-        with:
-          args: zip -qq -r ./Kepler-Web-${{ steps.get-tag.outputs.tag }}.zip ./Kepler-Web
-          
       - name: Create pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.get-tag.outputs.tag }}
         run: |
-          gh release delete "${{ steps.get-tag.outputs.tag }}" -y || true
-          gh release create "${{ steps.get-tag.outputs.tag }}" "Kepler-${{ steps.get-tag.outputs.tag }}.zip" "Kepler-Web-${{ steps.get-tag.outputs.tag }}.zip" --prerelease --generate-notes --title "Pre-release ${{ steps.get-tag.outputs.tag }}"
+          # An existing release of the tag (made by hand, or a full release from ci.yml) keeps its title, notes and
+          # status; only its zips are replaced
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/Kepler-"$TAG".zip release/Kepler-Web-"$TAG".zip release/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" release/Kepler-"$TAG".zip release/Kepler-Web-"$TAG".zip release/SHA256SUMS.txt \
+              --prerelease --generate-notes --title "Pre-release $TAG"
+          fi

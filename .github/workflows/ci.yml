@@ -1,0 +1,117 @@
+name: Release
+
+# Full (main) release, started by hand: Actions -> Release -> Run workflow, or gh workflow run ci.yml -f tag=v1.34
+# 1. checks the tag (vX.Y or vX.Y.Z, continuing the upstream tags) and that SERVER_VERSION in Kepler.java matches it
+# 2. runs the integration tests on exactly that commit
+# 3. builds and packs the zips (tools/scripts/package-release.sh) and publishes them as the latest release
+# A missing tag is created on the commit the workflow runs on (only from master); an existing tag must be on master.
+# A pre-release of the same tag is replaced.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag, e.g. v1.34 (created on master if it does not exist)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Check tag and version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: check
+        name: Check tag and version
+        env:
+          TAG: ${{ inputs.tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version tag (vX.Y or vX.Y.Z)"
+            exit 1
+          fi
+          if SHA=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}"); then
+            echo "Tag $TAG exists on $SHA"
+          elif [[ "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]]; then
+            SHA=$GITHUB_SHA
+            echo "Tag $TAG does not exist yet; it will be created on $SHA ($DEFAULT_BRANCH)"
+          else
+            echo "::error::Tag $TAG does not exist; run the workflow on $DEFAULT_BRANCH to create it there"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$SHA" "origin/$DEFAULT_BRANCH"; then
+            echo "::error::$SHA is not on $DEFAULT_BRANCH; a main release must come from $DEFAULT_BRANCH"
+            exit 1
+          fi
+          if ! git show "$SHA:Kepler-Server/src/main/java/org/alexdev/kepler/Kepler.java" | grep -qF "SERVER_VERSION = \"$TAG\";"; then
+            echo "::error::SERVER_VERSION in Kepler.java at $SHA does not match $TAG; set it and commit (for a tag on an older commit: delete the tag first, e.g. gh release delete $TAG --cleanup-tag -y) and run again"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests
+    needs: prepare
+    uses: ./.github/workflows/tests.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  release:
+    name: Build and publish
+    needs: [prepare, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      SHA: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: 'temurin'
+          cache: gradle
+      - name: Build distributions
+        run: ./gradlew distZip
+      - name: Pack release zips
+        run: tools/scripts/package-release.sh "$TAG" release
+      - name: Release notes
+        run: |
+          cat > release/notes.md <<EOF
+          Kepler $TAG: Habbo Hotel v14 emulator with the Kepler-Web CMS.
+
+          - **Kepler-$TAG.zip**: game server (\`run.sh\` / \`run.bat\`), \`tools/kepler.sql\` for a new database,
+            \`tools/migrations\` for upgrades, SnowStorm maps
+          - **Kepler-Web-$TAG.zip**: website (\`run-web.sh\` / \`run-web.bat\`), templates and static files
+          - **SHA256SUMS.txt**: checksums of both zips
+
+          Requires Java 25 and MariaDB. Installation, configuration and upgrading (which migrations to apply):
+          [README](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/README.md) ·
+          [Deutsch](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/README.de.md).
+          One-click hotel with Docker: \`install.sh\` in the repository.
+          EOF
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Replaces an earlier (pre-)release of this tag; the tag itself stays
+          gh release delete "$TAG" -y || true
+          gh release create "$TAG" release/Kepler-"$TAG".zip release/Kepler-Web-"$TAG".zip release/SHA256SUMS.txt \
+            --target "$SHA" --title "Kepler $TAG" --notes-file release/notes.md --generate-notes --latest
