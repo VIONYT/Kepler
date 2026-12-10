@@ -63,7 +63,7 @@ public class MessengerUser {
         response.writeBool(Character.toLowerCase(this.sex) == 'm');
         response.writeString(this.consoleMotto);
 
-        boolean isOnline = (user != null);
+        boolean isOnline = (user != null && user.getDetails().isOnlineStatusVisible());
 
         response.writeBool(isOnline);
 

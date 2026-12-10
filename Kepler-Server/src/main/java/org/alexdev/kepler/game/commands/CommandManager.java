@@ -40,6 +40,7 @@ public class CommandManager {
 
         // Staff commands
         this.commands.put(new String[] { "givebadge" }, new GiveBadgeCommand());
+        this.commands.put(new String[] { "removebadge" }, new RemoveBadgeCommand());
         this.commands.put(new String[] { "packet" }, new PacketTestCommand());
         this.commands.put(new String[] { "reload" }, new ReloadCommand());
         this.commands.put(new String[] { "shutdown" }, new ShutdownCommand());

@@ -86,6 +86,20 @@ public class GameConfigWriter implements ConfigWriter {
         config.put("poker.announce.rewards.only.in.rooms", "");
 
         config.put("tutorial.enabled", "true");
+
+        // Welcoming party: members of this group get the newbie invitations (0 = disabled), invitations expire after
+        // guide.search.timeout.minutes, the guide is credited once the newbie has been online guide.completion.minutes
+        config.put("guides.group.id", "0");
+        config.put("guide.search.timeout.minutes", "2");
+        config.put("guide.completion.minutes", "60");
+
+        config.put("wordfilter.enabled", "true");
+        config.put("wordfilter.word.replacement", "bobba");
+
+        config.put("happy.hour.weekday.start", "17:00:00");
+        config.put("happy.hour.weekday.end", "18:00:00");
+        config.put("happy.hour.weekend.start", "12:00:00");
+        config.put("happy.hour.weekend.end", "13:00:00");
         config.put("profile.editing", "true");
         config.put("vouchers.enabled", "true");
 

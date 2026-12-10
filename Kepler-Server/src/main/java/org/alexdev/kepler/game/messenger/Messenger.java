@@ -28,7 +28,7 @@ public class Messenger {
 
     private String persistentMessage;
     private int friendsLimit;
-    private boolean allowsFriendRequests;
+    private PlayerDetails details;
     private MessengerUser user;
     private Room followed;
 
@@ -38,7 +38,7 @@ public class Messenger {
         this.friends = MessengerDao.getFriends(details.getId());
         this.requests = MessengerDao.getRequests(details.getId());
         this.offlineMessages = MessengerDao.getUnreadMessages(details.getId());
-        this.allowsFriendRequests = details.isAllowFriendRequests();
+        this.details = details;
 
         this.friendsUpdate = new LinkedBlockingQueue<>();
         this.friendsAdded = new LinkedBlockingQueue<>();
@@ -110,9 +110,26 @@ public class Messenger {
         }
     }
 
+    /**
+     * Show a friend request that is already stored in the database (sent from the website).
+     *
+     * @param requester the user who sent the request
+     */
+    public void receiveRequest(MessengerUser requester) {
+        if (this.friends.containsKey(requester.getUserId()) || this.requests.putIfAbsent(requester.getUserId(), requester) != null) {
+            return;
+        }
+
+        Player requested = PlayerManager.getInstance().getPlayerById(this.user.getUserId());
+
+        if (requested != null) {
+            requested.send(new FRIEND_REQUEST(requester));
+        }
+    }
+
     public void declineRequest(MessengerUser requester) {
         MessengerDao.removeRequest(requester, this.user);
-        this.requests.remove(requester);
+        this.requests.remove(requester.getUserId());
     }
 
     public void declineAllRequests() {
@@ -217,7 +234,7 @@ public class Messenger {
     }
 
     public boolean isAllowsFriendRequests() {
-        return allowsFriendRequests;
+        return this.details.isAllowFriendRequests();
     }
 
     /**

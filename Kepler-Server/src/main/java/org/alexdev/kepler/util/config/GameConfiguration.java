@@ -6,7 +6,7 @@ import org.alexdev.kepler.util.config.writer.ConfigWriter;
 import java.util.Map;
 
 public class GameConfiguration {
-    private static GameConfiguration instance;
+    private static volatile GameConfiguration instance;
     private Map<String, String> config;
 
     public GameConfiguration(ConfigWriter configWriter) {
@@ -99,9 +99,10 @@ public class GameConfiguration {
     /**
      * Reset all game configuration values.
      */
-    public static void reset(ConfigWriter configWriter) {
-        instance = null;
-        GameConfiguration.getInstance(configWriter);
+    public static synchronized void reset(ConfigWriter configWriter) {
+        // Swap in the fully loaded instance: other threads (game loop, RCON) never see null while the DB is read.
+        // Synchronized: a reload that read the DB earlier can never swap in its older snapshot after a newer one.
+        instance = new GameConfiguration(configWriter);
     }
 
     /**
@@ -110,11 +111,19 @@ public class GameConfiguration {
      * @return the instance
      */
     public static GameConfiguration getInstance(ConfigWriter... configWriter) {
-        if (instance == null || configWriter.length > 0) {
-            instance = new GameConfiguration(configWriter[0]);
+        GameConfiguration current = instance;
+
+        if (current != null && configWriter.length == 0) {
+            return current; // readers stay lock-free
         }
 
-        return instance;
+        synchronized (GameConfiguration.class) { // same lock as reset(), loads one after another
+            if (instance == null || configWriter.length > 0) {
+                instance = new GameConfiguration(configWriter[0]);
+            }
+
+            return instance;
+        }
     }
 
     /**

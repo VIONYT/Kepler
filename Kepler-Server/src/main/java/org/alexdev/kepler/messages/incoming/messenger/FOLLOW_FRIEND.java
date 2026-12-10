@@ -39,7 +39,7 @@ public class FOLLOW_FRIEND implements MessageEvent {
 
         Player friend = PlayerManager.getInstance().getPlayerById(friendId);
 
-        if (friend == null) {
+        if (friend == null || !friend.getDetails().isOnlineStatusVisible()) {
             player.send(new FOLLOW_ERROR(FollowErrors.OFFLINE.getErrorId())); // Friend is not online
             return;
         }

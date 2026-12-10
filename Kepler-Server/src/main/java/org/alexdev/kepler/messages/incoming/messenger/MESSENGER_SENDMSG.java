@@ -5,6 +5,7 @@ import org.alexdev.kepler.game.messenger.MessengerMessage;
 import org.alexdev.kepler.game.messenger.MessengerUser;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.player.PlayerManager;
+import org.alexdev.kepler.game.wordfilter.WordfilterManager;
 import org.alexdev.kepler.messages.outgoing.messenger.INSTANT_MESSAGE_ERROR;
 import org.alexdev.kepler.messages.outgoing.messenger.MESSENGER_MSG;
 import org.alexdev.kepler.messages.types.MessageEvent;
@@ -37,7 +38,7 @@ public class MESSENGER_SENDMSG implements MessageEvent {
 
                 if (friend != null) {
                     MessengerMessage message = new MessengerMessage(
-                            messageId, userId, player.getDetails().getId(), DateUtil.getCurrentTimeSeconds(), chatMessage);
+                            messageId, userId, player.getDetails().getId(), DateUtil.getCurrentTimeSeconds(), WordfilterManager.filterSentence(friend, chatMessage));
 
                     friend.send(new MESSENGER_MSG(message));
                 }

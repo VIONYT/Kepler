@@ -46,10 +46,15 @@ public class PlayerDetails {
     private boolean allowFriendRequests;
     private boolean soundEnabled;
     private boolean tutorialFinished;
+    private int favouriteGroupId;
+    private boolean wordFilterEnabled = true;
+    private boolean onlineStatusVisible = true;
 
     // Timestamps
     private long nextHandout;
     private long lastOnline;
+    private long lastLogin;
+    private long sessionStart;
 
     // Game points
     private int snowstormPoints;
@@ -148,7 +153,8 @@ public class PlayerDetails {
     }
 
     public boolean hasGoldClubSubscription() {
-        if (this.hasClubSubscription()) {
+        // first subscription 0 = not started yet (web purchase before the first gift), not "member since 1970"
+        if (this.hasClubSubscription() && this.firstClubSubscription > 0) {
             int sinceMonths = (int) (DateUtil.getCurrentTimeSeconds() - this.firstClubSubscription) / 60 / 60 / 24 / 31;
 
             // We are deemed a 'Gold' Club member if the user has been a club subscriber for a year
@@ -265,6 +271,25 @@ public class PlayerDetails {
         this.lastOnline = lastOnline;
     }
 
+    /**
+     * Get the time of the last login (not changed by logout), as unix timestamp.
+     */
+    public long getLastLogin() {
+        return lastLogin;
+    }
+
+    public void setLastLogin(long lastLogin) {
+        this.lastLogin = lastLogin;
+    }
+
+    public long getSessionStart() {
+        return sessionStart;
+    }
+
+    public void setSessionStart(long sessionStart) {
+        this.sessionStart = sessionStart;
+    }
+
     public long getFirstClubSubscription() {
         return firstClubSubscription;
     }
@@ -339,6 +364,30 @@ public class PlayerDetails {
         this.tutorialFinished = tutorialFinished;
     }
 
+    public boolean isWordFilterEnabled() {
+        return wordFilterEnabled;
+    }
+
+    public void setWordFilterEnabled(boolean wordFilterEnabled) {
+        this.wordFilterEnabled = wordFilterEnabled;
+    }
+
+    public boolean isOnlineStatusVisible() {
+        return onlineStatusVisible;
+    }
+
+    public void setOnlineStatusVisible(boolean onlineStatusVisible) {
+        this.onlineStatusVisible = onlineStatusVisible;
+    }
+
+    public int getFavouriteGroupId() {
+        return favouriteGroupId;
+    }
+
+    public void setFavouriteGroupId(int favouriteGroupId) {
+        this.favouriteGroupId = favouriteGroupId;
+    }
+
     public int getSnowStormPoints() {
         return snowstormPoints;
     }
@@ -369,6 +418,10 @@ public class PlayerDetails {
 
     public boolean isAllowFriendRequests() {
         return allowFriendRequests;
+    }
+
+    public void setAllowFriendRequests(boolean allowFriendRequests) {
+        this.allowFriendRequests = allowFriendRequests;
     }
 
     public long getClubGiftDue() {

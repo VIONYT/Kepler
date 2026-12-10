@@ -1,24 +1,20 @@
 package org.alexdev.kepler.messages.incoming.purse;
 
-import org.alexdev.kepler.dao.mysql.CurrencyDao;
-import org.alexdev.kepler.dao.mysql.PurseDao;
 import org.alexdev.kepler.game.catalogue.CatalogueItem;
-import org.alexdev.kepler.game.catalogue.CatalogueManager;
-import org.alexdev.kepler.game.item.Item;
+import org.alexdev.kepler.game.catalogue.voucher.VoucherManager;
+import org.alexdev.kepler.game.catalogue.voucher.VoucherRedeemStatus;
 import org.alexdev.kepler.game.player.Player;
-import org.alexdev.kepler.game.purse.Voucher;
-import org.alexdev.kepler.log.Log;
 import org.alexdev.kepler.messages.outgoing.purse.VOUCHER_REDEEM_ERROR;
 import org.alexdev.kepler.messages.outgoing.purse.VOUCHER_REDEEM_ERROR.RedeemError;
 import org.alexdev.kepler.messages.outgoing.purse.VOUCHER_REDEEM_OK;
 import org.alexdev.kepler.messages.outgoing.user.currencies.CREDIT_BALANCE;
 import org.alexdev.kepler.messages.types.MessageEvent;
 import org.alexdev.kepler.server.netty.streams.NettyRequest;
-import org.alexdev.kepler.util.DateUtil;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class REDEEM_VOUCHER implements MessageEvent {
 
@@ -28,45 +24,25 @@ public class REDEEM_VOUCHER implements MessageEvent {
             return;
         }
 
-        String voucherName = reader.readString();
+        List<CatalogueItem> redeemedItems = new ArrayList<>();
+        AtomicInteger redeemedCredits = new AtomicInteger(0);
 
-        //Check and get voucher
-        Voucher voucher = PurseDao.redeemVoucher(voucherName, player.getDetails().getId());
+        var status = VoucherManager.getInstance().redeem(player, reader.readString(), redeemedItems, redeemedCredits);
 
-        //No voucher was found
-        if (voucher == null) {
+        // v14 has no "account too new" text; 213 is needed to unlock the voucher input
+        if (status == VoucherRedeemStatus.FAILURE || status == VoucherRedeemStatus.FAILURE_NEW_ACCOUNT) {
             player.send(new VOUCHER_REDEEM_ERROR(RedeemError.INVALID));
             return;
         }
 
-        //Redeem items
-        List<Item> items = new ArrayList<>();
-        List<CatalogueItem> redeemedItems = new ArrayList<>();
-
-        for (String saleCode : voucher.getItems()) {
-            var catalogueItem = CatalogueManager.getInstance().getCatalogueItem(saleCode);
-
-            if (catalogueItem == null) {
-                Log.getErrorLogger().error("Could not redeem voucher " + voucherName + " with sale code: " + saleCode);
-                continue;
-            }
-
-            redeemedItems.add(catalogueItem);
-            items.addAll(CatalogueManager.getInstance().purchase(player, catalogueItem, "", null, DateUtil.getCurrentTimeSeconds()));
-        }
-
-        //A voucher was found, so redeem items and redeem credits
         player.send(new VOUCHER_REDEEM_OK(redeemedItems));
 
-        if (items.size() > 0) {
+        if (redeemedItems.size() > 0) {
             player.getInventory().getView("new");
         }
 
-        PurseDao.logVoucher(voucherName, player.getDetails().getId(), voucher.getCredits(), redeemedItems);
-
-        //This voucher gives credits, so increase credits balance
-        if (voucher.getCredits() > 0) {
-            CurrencyDao.increaseCredits(player.getDetails(), voucher.getCredits());
+        //This voucher gives credits, so update credits balance
+        if (redeemedCredits.get() > 0) {
             player.send(new CREDIT_BALANCE(player.getDetails()));
         }
     }

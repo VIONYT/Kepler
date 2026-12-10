@@ -1,5 +1,6 @@
 package org.alexdev.kepler.game.games;
 
+import org.alexdev.kepler.dao.mysql.GameDao;
 import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.games.battleball.BattleBallGame;
 import org.alexdev.kepler.game.games.battleball.events.PlayerMoveEvent;
@@ -282,6 +283,8 @@ public abstract class Game {
                 gameHistory.setExtraData(String.valueOf(((SnowStormGame) this).getGameLengthChoice()));
             }
 
+            gameHistory.setId(GameManager.getInstance().createId());
+            GameDao.saveGameHistory(gameHistory, this.gameCreatorId);
             GameManager.getInstance().getLastPlayedGames(this.gameType).add(gameHistory);
             GameManager.getInstance().refreshPlayedGames();
         }

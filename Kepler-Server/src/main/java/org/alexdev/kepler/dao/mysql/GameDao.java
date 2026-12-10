@@ -1,9 +1,12 @@
 package org.alexdev.kepler.dao.mysql;
 
+import com.google.gson.Gson;
 import org.alexdev.kepler.dao.Storage;
 import org.alexdev.kepler.game.games.GameSpawn;
 import org.alexdev.kepler.game.games.enums.GameType;
 import org.alexdev.kepler.game.games.battleball.BattleBallMap;
+import org.alexdev.kepler.game.games.history.GameHistory;
+import org.alexdev.kepler.game.games.history.GameHistoryData;
 import org.alexdev.kepler.game.games.player.GameRank;
 import org.alexdev.kepler.game.player.PlayerDetails;
 import org.alexdev.kepler.game.room.models.RoomModel;
@@ -16,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameDao {
+    private static final Gson GSON = new Gson();
+
     public static List<GameRank> getRanks() {
         List<GameRank> ranks = new ArrayList<>();
 
@@ -203,5 +208,72 @@ public class GameDao {
             Storage.closeSilently(fetchQuery);
             Storage.closeSilently(conn);
         }
+    }
+    /**
+     * Save a finished game, team_data is the {@link GameHistoryData} as JSON.
+     */
+    public static void saveGameHistory(GameHistory gameHistory, int gameCreatorId) {
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("INSERT INTO games_played_history (game_name, game_creator, game_type, map_id, winning_team, winning_team_score, extra_data, team_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", sqlConnection);
+            preparedStatement.setString(1, gameHistory.getName());
+            preparedStatement.setInt(2, gameCreatorId);
+            preparedStatement.setString(3, gameHistory.getGameType().name());
+            preparedStatement.setInt(4, gameHistory.getMapId());
+            preparedStatement.setInt(5, gameHistory.getWinningTeam());
+            preparedStatement.setInt(6, gameHistory.getWinningTeamScore());
+            preparedStatement.setString(7, gameHistory.getExtraData());
+            preparedStatement.setString(8, GSON.toJson(gameHistory.getGameHistoryData()));
+            preparedStatement.executeUpdate();
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+    }
+
+    /**
+     * Get the last played games of a game type, oldest first.
+     */
+    public static List<GameHistory> getLastPlayedGames(GameType gameType, int limit) {
+        List<GameHistory> games = new ArrayList<>();
+
+        Connection sqlConnection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            sqlConnection = Storage.getStorage().getConnection();
+            preparedStatement = Storage.getStorage().prepare("SELECT games_played_history.*, users.username AS game_creator_name FROM games_played_history " +
+                    "INNER JOIN users ON users.id = games_played_history.game_creator WHERE game_type = ? ORDER BY games_played_history.id DESC LIMIT ?", sqlConnection);
+            preparedStatement.setString(1, gameType.name());
+            preparedStatement.setInt(2, limit);
+            resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                var gameHistory = new GameHistory(GSON.fromJson(resultSet.getString("team_data"), GameHistoryData.class));
+                gameHistory.setName(resultSet.getString("game_name"));
+                gameHistory.setGameCreator(resultSet.getString("game_creator_name"));
+                gameHistory.setGameType(gameType);
+                gameHistory.setMapId(resultSet.getInt("map_id"));
+                gameHistory.setWinningTeam(resultSet.getInt("winning_team"));
+                gameHistory.setWinningTeamScore(resultSet.getInt("winning_team_score"));
+                gameHistory.setExtraData(resultSet.getString("extra_data"));
+                games.add(0, gameHistory);
+            }
+
+        } catch (Exception e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(resultSet);
+            Storage.closeSilently(preparedStatement);
+            Storage.closeSilently(sqlConnection);
+        }
+
+        return games;
     }
 }

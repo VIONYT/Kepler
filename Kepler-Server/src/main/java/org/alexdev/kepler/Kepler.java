@@ -2,11 +2,16 @@ package org.alexdev.kepler;
 
 import io.netty.util.ResourceLeakDetector;
 import org.alexdev.kepler.dao.Storage;
+import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
+import org.alexdev.kepler.game.achievements.AchievementManager;
+import org.alexdev.kepler.game.wordfilter.WordfilterManager;
+import org.alexdev.kepler.game.ads.AdManager;
 import org.alexdev.kepler.game.GameScheduler;
 import org.alexdev.kepler.game.bot.BotManager;
 import org.alexdev.kepler.game.catalogue.CatalogueManager;
 import org.alexdev.kepler.game.catalogue.RareManager;
+import org.alexdev.kepler.game.catalogue.collectables.CollectablesManager;
 import org.alexdev.kepler.game.commands.CommandManager;
 import org.alexdev.kepler.game.events.EventsManager;
 import org.alexdev.kepler.game.fuserights.FuserightsManager;
@@ -94,6 +99,7 @@ public class Kepler {
             ItemManager.getInstance();
             CatalogueManager.getInstance();
             RareManager.getInstance();
+            CollectablesManager.getInstance();
             RoomModelManager.getInstance();
             RoomManager.getInstance();
             PlayerManager.getInstance();
@@ -110,9 +116,13 @@ public class Kepler {
             TextsManager.getInstance();
             RecyclerManager.getInstance();
             InfobusManager.getInstance();
+            AchievementManager.getInstance();
+            WordfilterManager.getInstance();
+            AdManager.getInstance();
 
             // Update players online back to 0
             SettingsDao.updateSetting("players.online", "0");
+            PlayerDao.resetOnline();
 
             setupMus();
             setupRcon();

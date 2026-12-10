@@ -171,19 +171,18 @@ public class CurrencyDao {
     }
 
     /**
-     * Atomically decrease credits.
+     * Atomically decrease credits, only if the stored balance is high enough (the cached one may be stale: the website
+     * and housekeeping change credits too). The details get the stored balance afterwards.
      *
      * @param details the player details
+     * @return true, if the credits were taken (deliver nothing otherwise)
      */
-    public static void decreaseCredits(PlayerDetails details, int amount) {
-        if (details.getCredits() <= 0) {
-            amount = 0;
-        }
-
+    public static boolean decreaseCredits(PlayerDetails details, int amount) {
         Connection conn = null;
         PreparedStatement updateQuery = null;
         PreparedStatement fetchQuery = null;
         ResultSet row = null;
+        boolean taken = false;
 
         try {
             conn = Storage.getStorage().getConnection();
@@ -192,10 +191,11 @@ public class CurrencyDao {
             conn.setAutoCommit(false);
 
             // Decrease credits
-            updateQuery = Storage.getStorage().prepare("UPDATE users SET credits = credits - ? WHERE id = ?", conn);
+            updateQuery = Storage.getStorage().prepare("UPDATE users SET credits = credits - ? WHERE id = ? AND credits >= ?", conn);
             updateQuery.setInt(1, amount);
             updateQuery.setInt(2, details.getId());
-            updateQuery.execute();
+            updateQuery.setInt(3, amount);
+            taken = updateQuery.executeUpdate() == 1;
 
             // Fetch increased amount
             fetchQuery = Storage.getStorage().prepare("SELECT credits FROM users WHERE id = ?", conn);
@@ -217,6 +217,8 @@ public class CurrencyDao {
             }
 
         } catch (Exception e) {
+            taken = false; // rolled back
+
             try {
                 // Rollback these queries
                 conn.rollback();
@@ -237,6 +239,8 @@ public class CurrencyDao {
             Storage.closeSilently(fetchQuery);
             Storage.closeSilently(conn);
         }
+
+        return taken;
     }
 
     /**

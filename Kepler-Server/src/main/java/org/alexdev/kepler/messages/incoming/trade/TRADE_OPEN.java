@@ -1,11 +1,13 @@
 package org.alexdev.kepler.messages.incoming.trade;
 
+import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.entity.Entity;
 import org.alexdev.kepler.game.entity.EntityType;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.room.Room;
 import org.alexdev.kepler.game.room.enums.StatusType;
 import org.alexdev.kepler.game.room.managers.RoomTradeManager;
+import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.types.MessageEvent;
 import org.alexdev.kepler.server.netty.streams.NettyRequest;
 
@@ -38,6 +40,17 @@ public class TRADE_OPEN implements MessageEvent {
         }
 
         Player tradePartner = (Player) targetPartner;
+
+        // users.trade_enabled / trade_ban_expiration, set from the website
+        if (!PlayerDao.canTrade(player.getDetails().getId())) {
+            player.send(new ALERT("You are not allowed to trade."));
+            return;
+        }
+
+        if (!PlayerDao.canTrade(tradePartner.getDetails().getId())) {
+            player.send(new ALERT(tradePartner.getDetails().getName() + " cannot trade right now."));
+            return;
+        }
 
         RoomTradeManager.close(player.getRoomUser());
         RoomTradeManager.close(tradePartner.getRoomUser());

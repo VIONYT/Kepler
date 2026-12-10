@@ -2,16 +2,28 @@ package org.alexdev.kepler.game.player;
 
 import io.netty.util.AttributeKey;
 import org.alexdev.kepler.Kepler;
+import org.alexdev.kepler.dao.mysql.AlertsDao;
+import org.alexdev.kepler.dao.mysql.GroupDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.dao.mysql.PlayerStatisticsDao;
 import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.game.GameScheduler;
+import org.alexdev.kepler.game.alerts.AccountAlert;
+import org.alexdev.kepler.game.achievements.user.UserAchievementManager;
+import org.alexdev.kepler.game.badges.BadgeManager;
 import org.alexdev.kepler.game.club.ClubSubscription;
 import org.alexdev.kepler.game.entity.Entity;
 import org.alexdev.kepler.game.entity.EntityType;
 import org.alexdev.kepler.game.fuserights.Fuseright;
 import org.alexdev.kepler.game.fuserights.FuserightsManager;
+import org.alexdev.kepler.game.groups.Group;
+import org.alexdev.kepler.game.groups.GroupMember;
+import org.alexdev.kepler.game.guides.GuideManager;
 import org.alexdev.kepler.game.inventory.Inventory;
 import org.alexdev.kepler.game.messenger.Messenger;
+import org.alexdev.kepler.game.player.guides.PlayerGuideManager;
+import org.alexdev.kepler.game.player.statistics.PlayerStatistic;
+import org.alexdev.kepler.game.room.Room;
 import org.alexdev.kepler.game.room.entities.RoomPlayer;
 import org.alexdev.kepler.messages.outgoing.club.CLUB_GIFT;
 import org.alexdev.kepler.messages.outgoing.handshake.AVAILABLE_SETS;
@@ -19,17 +31,21 @@ import org.alexdev.kepler.messages.outgoing.handshake.LOGIN;
 import org.alexdev.kepler.messages.outgoing.handshake.RIGHTS;
 import org.alexdev.kepler.messages.outgoing.moderation.USER_BANNED;
 import org.alexdev.kepler.messages.outgoing.openinghours.INFO_HOTEL_CLOSING;
+import org.alexdev.kepler.messages.outgoing.rooms.groups.GROUP_BADGES;
+import org.alexdev.kepler.messages.outgoing.rooms.groups.GROUP_MEMBERSHIP_UPDATE;
 import org.alexdev.kepler.messages.outgoing.user.ALERT;
 import org.alexdev.kepler.messages.outgoing.user.HOTEL_LOGOUT;
 import org.alexdev.kepler.messages.outgoing.user.HOTEL_LOGOUT.LogoutReason;
 import org.alexdev.kepler.messages.types.MessageComposer;
 import org.alexdev.kepler.server.netty.NettyPlayerNetwork;
+import org.alexdev.kepler.util.DateUtil;
 import org.alexdev.kepler.util.config.GameConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -43,8 +59,13 @@ public class Player extends Entity {
     private Set<String> ignoredList;
 
     private Logger log;
-    private Messenger messenger;
+    private volatile Messenger messenger; // read by the RCON thread (refreshSettings)
     private Inventory inventory;
+    private BadgeManager badgeManager;
+    private UserAchievementManager achievementManager;
+    private PlayerGuideManager guideManager;
+    private List<Group> joinedGroups;
+    private GroupMember favouriteGroupMember;
 
     private boolean loggedIn;
     private boolean disconnected;
@@ -54,10 +75,39 @@ public class Player extends Entity {
         this.network = nettyPlayerNetwork;
         this.details = new PlayerDetails();
         this.roomEntity = new RoomPlayer(this);
+        this.badgeManager = new BadgeManager(this);
+        this.achievementManager = new UserAchievementManager();
+        this.guideManager = new PlayerGuideManager();
+        this.joinedGroups = List.of();
         this.ignoredList = new HashSet<>();
         this.log = LoggerFactory.getLogger("Connection " + this.network.getConnectionId());
         this.pingOK = true;
         this.disconnected = false;
+    }
+
+    /**
+     * Reload the preferences the website can change (RCON refresh_settings) from the database and tell
+     * the friends if the online status visibility changed.
+     */
+    public void refreshSettings() {
+        PlayerDetails newDetails = PlayerDao.getDetails(this.details.getId());
+
+        if (newDetails == null) {
+            return;
+        }
+
+        boolean wasVisible = this.details.isOnlineStatusVisible();
+
+        this.details.setAllowStalking(newDetails.doesAllowStalking());
+        this.details.setAllowFriendRequests(newDetails.isAllowFriendRequests());
+        this.details.setWordFilterEnabled(newDetails.isWordFilterEnabled());
+        this.details.setOnlineStatusVisible(newDetails.isOnlineStatusVisible());
+
+        Messenger messenger = this.messenger; // null during login until the messenger is created
+
+        if (messenger != null && wasVisible != newDetails.isOnlineStatusVisible()) {
+            messenger.sendStatusUpdate();
+        }
     }
 
     /**
@@ -70,7 +120,9 @@ public class Player extends Entity {
 
         PlayerManager.getInstance().disconnectSession(this.details.getId()); // Kill other sessions with same id
         PlayerManager.getInstance().addPlayer(this); // Add new connection
-        PlayerDao.saveLastOnline(this.getDetails());
+        this.refreshSettings(); // A refresh_settings sent before addPlayer was dropped, the row may be newer than the login read
+        this.achievementManager.loadAchievements(this.details); // Before last_login is overwritten, the login streak needs it
+        PlayerDao.saveLastOnline(this.getDetails(), true);
 
         if (GameConfiguration.getInstance().getBoolean("reset.sso.after.login")) {
             PlayerDao.clearSSOTicket(this.details.getId()); // Protect against replay attacks
@@ -99,6 +151,7 @@ public class Player extends Entity {
 
         this.details.loadBadges();
         this.details.resetNextHandout();
+        this.refreshJoinedGroups();
 
         this.send(new LOGIN());
         this.refreshFuserights();
@@ -108,6 +161,28 @@ public class Player extends Entity {
             alertMessage = alertMessage.replace("%username%", this.details.getName());
 
             this.send(new ALERT(alertMessage));
+        }
+
+        // Account alerts written while offline (website or GuideManager), shown once as a single ALERT
+        StringBuilder accountAlerts = new StringBuilder();
+
+        for (AccountAlert accountAlert : AlertsDao.getPendingAlerts(this.details.getId())) {
+            // cms_alerts.message is nullable; don't show "null" or an empty box
+            if (accountAlert.getMessage() == null || accountAlert.getMessage().isBlank()) {
+                AlertsDao.disableAlert(accountAlert.getId());
+                continue;
+            }
+
+            if (!accountAlerts.isEmpty()) {
+                accountAlerts.append("<br><br>");
+            }
+
+            accountAlerts.append(accountAlert.getMessage());
+            AlertsDao.disableAlert(accountAlert.getId());
+        }
+
+        if (!accountAlerts.isEmpty()) {
+            this.send(new ALERT(accountAlerts.toString()));
         }
 
         if (PlayerManager.getInstance().isMaintenance()) {
@@ -120,6 +195,9 @@ public class Player extends Entity {
 
         this.messenger.sendStatusUpdate();
         ClubSubscription.refreshBadge(this);
+        GuideManager.getInstance().checkGuided(this);
+
+        this.achievementManager.processAchievements(this);
     }
 
     /**
@@ -219,6 +297,74 @@ public class Player extends Entity {
         return inventory;
     }
 
+    public BadgeManager getBadgeManager() {
+        return badgeManager;
+    }
+
+    public UserAchievementManager getAchievementManager() {
+        return achievementManager;
+    }
+
+    public PlayerGuideManager getGuideManager() {
+        return guideManager;
+    }
+
+    /**
+     * Reload the groups the user owns or has joined (groups are managed by the website).
+     */
+    public void refreshJoinedGroups() {
+        this.joinedGroups = GroupDao.getJoinedGroups(this.details.getId());
+        this.favouriteGroupMember = null;
+    }
+
+    /**
+     * Get a group the user owns or has joined.
+     *
+     * @param groupId the group id
+     * @return the group, or null if not joined
+     */
+    public Group getJoinedGroup(int groupId) {
+        return this.joinedGroups.stream().filter(group -> group.getId() == groupId).findFirst().orElse(null);
+    }
+
+    /**
+     * Get the membership of the favourite group, null if there's none or it's stale (deleted, left, pending).
+     *
+     * @return the group member
+     */
+    public GroupMember getFavouriteGroupMember() {
+        int groupId = this.details.getFavouriteGroupId();
+
+        if (this.favouriteGroupMember == null || this.favouriteGroupMember.getGroupId() != groupId) {
+            Group group = this.getJoinedGroup(groupId);
+            this.favouriteGroupMember = group != null ? group.getMember(this.details.getId()) : null;
+        }
+
+        return this.favouriteGroupMember;
+    }
+
+    /**
+     * Show the favourite group badge of this user to everyone in the room, or hide it if there's none.
+     */
+    public void sendFavouriteGroup() {
+        Room room = this.roomEntity.getRoom();
+
+        if (room == null) {
+            return;
+        }
+
+        Group group = this.getJoinedGroup(this.details.getFavouriteGroupId());
+        GroupMember groupMember = this.getFavouriteGroupMember();
+
+        if (group == null || groupMember == null) {
+            room.send(new GROUP_MEMBERSHIP_UPDATE(this.roomEntity.getInstanceId(), -1, -1));
+            return;
+        }
+
+        room.send(new GROUP_BADGES(Map.of(group.getId(), group.getBadge())));
+        room.send(new GROUP_MEMBERSHIP_UPDATE(this.roomEntity.getInstanceId(), group.getId(), groupMember.getMemberRank().getClientRank()));
+    }
+
     @Override
     public EntityType getType() {
         return EntityType.PLAYER;
@@ -305,7 +451,8 @@ public class Player extends Entity {
 
                 PlayerManager.getInstance().removePlayer(this);
 
-                PlayerDao.saveLastOnline(this.getDetails());
+                PlayerStatisticsDao.incrementStatistic(this.details.getId(), PlayerStatistic.ONLINE_TIME, Math.max(0, DateUtil.getCurrentTimeSeconds() - this.details.getSessionStart()));
+                PlayerDao.saveLastOnline(this.getDetails(), false);
                 SettingsDao.updateSetting("players.online", String.valueOf(PlayerManager.getInstance().getPlayers().size()));
 
                 if (this.messenger != null)

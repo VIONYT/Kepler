@@ -1,6 +1,8 @@
 package org.alexdev.kepler.messages.incoming.user;
 
 import org.alexdev.kepler.dao.mysql.PlayerDao;
+import org.alexdev.kepler.game.achievements.AchievementManager;
+import org.alexdev.kepler.game.achievements.AchievementType;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.player.PlayerManager;
 import org.alexdev.kepler.messages.types.MessageEvent;
@@ -46,11 +48,19 @@ public class UPDATE implements MessageEvent {
 
         Object motto = PlayerManager.getInstance().getRegisterValue(registerValues, "customData");
         if (motto != null) {
+            if (!((String) motto).isBlank() && !motto.equals(player.getDetails().getMotto())) {
+                AchievementManager.getInstance().tryProgress(AchievementType.ACHIEVEMENT_MOTTO, player);
+            }
+
             player.getDetails().setMotto((String) motto);
         }
 
         Object figure = PlayerManager.getInstance().getRegisterValue(registerValues, "figure");
         if (figure != null) {
+            if (!figure.equals(player.getDetails().getFigure())) {
+                AchievementManager.getInstance().tryProgress(AchievementType.ACHIEVEMENT_LOOKS, player);
+            }
+
             player.getDetails().setFigure((String) figure);
         }
 

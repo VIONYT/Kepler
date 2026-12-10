@@ -26,6 +26,7 @@ import org.alexdev.kepler.game.room.mapping.RoomTile;
 import org.alexdev.kepler.game.room.public_rooms.SunTerraceHandler;
 import org.alexdev.kepler.game.room.tasks.WaveTask;
 import org.alexdev.kepler.game.texts.TextsManager;
+import org.alexdev.kepler.game.wordfilter.WordfilterManager;
 import org.alexdev.kepler.messages.outgoing.rooms.user.CHAT_MESSAGE;
 import org.alexdev.kepler.messages.outgoing.rooms.user.USER_OBJECTS;
 import org.alexdev.kepler.messages.outgoing.rooms.user.USER_STATUSES;
@@ -433,7 +434,6 @@ public abstract class RoomEntity {
      * @param recieveMessages the message to send to
      */
     public void talk(String message, CHAT_MESSAGE.ChatMessageType chatMessageType, List<Player> recieveMessages) {
-        //message = WordfilterManager.filterSentence(message);
         if (chatMessageType != CHAT_MESSAGE.ChatMessageType.WHISPER) {
             List<Entity> entities = new ArrayList<>(recieveMessages);
 
@@ -485,9 +485,10 @@ public abstract class RoomEntity {
 
         // Send talk message to room
         var chatMsg = new CHAT_MESSAGE(chatMessageType, this.instanceId, message);
+        var filteredChatMsg = new CHAT_MESSAGE(chatMessageType, this.instanceId, WordfilterManager.filterSentence(message));
 
         for (var player : recieveMessages) {
-            player.send(chatMsg);
+            player.send(player.getDetails().isWordFilterEnabled() ? filteredChatMsg : chatMsg);
         }
 
         if (this.entity.getType() == EntityType.PLAYER) {

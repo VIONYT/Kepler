@@ -15,6 +15,7 @@ import org.alexdev.kepler.game.games.triggers.GameTrigger;
 import org.alexdev.kepler.game.item.Item;
 import org.alexdev.kepler.game.player.Player;
 import org.alexdev.kepler.game.room.Room;
+import org.alexdev.kepler.messages.outgoing.catalogue.NO_CREDITS;
 import org.alexdev.kepler.messages.outgoing.rooms.games.ITEMMSG;
 import org.alexdev.kepler.messages.types.MessageComposer;
 
@@ -73,6 +74,13 @@ public class GamePoker extends GamehallGame {
             case "STARTOVER" -> {
                 if (!this.isRoundRunning()) {
                     this.clearRound();
+                }
+                // pay before joining: a player who cannot pay is not dealt in
+                if (!this.options.onEntry(player)) {
+                    player.send(new NO_CREDITS());
+                    return;
+                }
+                if (!this.isRoundRunning()) {
                     this.deck.addAll(GamePokerCombination.getDeck());
                 }
                 this.addPlayerToGame(player);
@@ -107,8 +115,6 @@ public class GamePoker extends GamehallGame {
         this.playerChanges.keySet().stream()
             .map(key -> this.formatPlayerChangedUpdate(key))
             .forEach(entry -> player.send(new ITEMMSG(entry)));
-
-        this.options.onEntry(player);
     }
 
     private void giveCardsToPlayer(Player player) {

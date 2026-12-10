@@ -38,15 +38,17 @@ public class BURN_SONG implements MessageEvent {
             return;
         }
 
-        if (player.getDetails().getCredits() <= 0) {
-            return;
-        }
-
         int songId = reader.readInt();
 
         Song song = SongMachineDao.getSong(songId);
 
         if (song == null) {
+            return;
+        }
+
+        // the stored balance decides (the cached one may be stale)
+        if (!CurrencyDao.decreaseCredits(player.getDetails(), 1)) {
+            player.send(new CREDIT_BALANCE(player.getDetails()));
             return;
         }
 
@@ -71,7 +73,6 @@ public class BURN_SONG implements MessageEvent {
         JukeboxDao.addDisk(item.getId(), 0, songId);
         JukeboxDao.setBurned(songId, true);
 
-        CurrencyDao.decreaseCredits(player.getDetails(), 1);
         player.send(new CREDIT_BALANCE(player.getDetails()));
     }
 }

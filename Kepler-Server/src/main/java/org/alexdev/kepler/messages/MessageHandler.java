@@ -35,6 +35,8 @@ import org.alexdev.kepler.messages.incoming.register.*;
 import org.alexdev.kepler.messages.incoming.rooms.*;
 import org.alexdev.kepler.messages.incoming.rooms.badges.GETAVAILABLEBADGES;
 import org.alexdev.kepler.messages.incoming.rooms.badges.SETBADGE;
+import org.alexdev.kepler.messages.incoming.rooms.groups.GET_GROUP_BADGES;
+import org.alexdev.kepler.messages.incoming.rooms.groups.GET_GROUP_INFO;
 import org.alexdev.kepler.messages.incoming.rooms.dimmer.MSG_ROOMDIMMER_CHANGE_STATE;
 import org.alexdev.kepler.messages.incoming.rooms.dimmer.MSG_ROOMDIMMER_GET_PRESETS;
 import org.alexdev.kepler.messages.incoming.rooms.dimmer.MSG_ROOMDIMMER_SET_PRESET;
@@ -53,6 +55,9 @@ import org.alexdev.kepler.messages.incoming.user.settings.GET_ACCOUNT_PREFERENCE
 import org.alexdev.kepler.messages.incoming.user.settings.GET_SOUND_SETTING;
 import org.alexdev.kepler.messages.incoming.user.settings.UPDATE_ACCOUNT;
 import org.alexdev.kepler.messages.incoming.welcomingparty.ACCEPT_TUTOR_INVITATION;
+import org.alexdev.kepler.messages.incoming.welcomingparty.CANCEL_TUTOR_INVITATIONS;
+import org.alexdev.kepler.messages.incoming.welcomingparty.GET_TUTORS_AVAILABLE;
+import org.alexdev.kepler.messages.incoming.welcomingparty.INVITE_TUTORS;
 import org.alexdev.kepler.messages.incoming.welcomingparty.REJECT_TUTOR_INVITATION;
 import org.alexdev.kepler.messages.incoming.wobblesquabble.PTM;
 import org.alexdev.kepler.messages.types.MessageEvent;
@@ -172,8 +177,11 @@ public class MessageHandler {
      * Register welcoming party packets.
      */
     private void registerWelcomingPartyPackets() {
+        registerEvent(355, new GET_TUTORS_AVAILABLE());
+        registerEvent(356, new INVITE_TUTORS());
         registerEvent(357, new ACCEPT_TUTOR_INVITATION());
         registerEvent(358, new REJECT_TUTOR_INVITATION());
+        registerEvent(359, new CANCEL_TUTOR_INVITATIONS());
     }
 
     /**
@@ -238,6 +246,7 @@ public class MessageHandler {
         registerEvent(88, new STOP());
         registerEvent(229, new SET_SOUND_SETTING());
         registerEvent(117, new IIM());
+        registerEvent(263, new GET_USER_TAGS());
     }
 
     /**
@@ -253,6 +262,8 @@ public class MessageHandler {
     private void registerRoomBadgesPackets() {
         registerEvent(157, new GETAVAILABLEBADGES());
         registerEvent(158, new SETBADGE());
+        registerEvent(230, new GET_GROUP_BADGES());
+        registerEvent(231, new GET_GROUP_INFO());
     }
 
     /**

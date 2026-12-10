@@ -9,6 +9,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BadgeDao {
     /**
@@ -57,6 +59,61 @@ public class BadgeDao {
             Storage.closeSilently(stmt);
             Storage.closeSilently(conn);
         }
+    }
+
+    /**
+     * Remove badge from user
+     *
+     * @param userId the user id
+     * @param badge the badge code
+     */
+    public static void removeBadge(int userId, String badge) {
+        Connection conn = null;
+        PreparedStatement stmt = null;
+
+        try {
+            conn = Storage.getStorage().getConnection();
+            stmt = Storage.getStorage().prepare("DELETE FROM users_badges WHERE user_id = ? AND badge = ?", conn);
+            stmt.setInt(1, userId);
+            stmt.setString(2, badge);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            Storage.logError(e);
+        } finally {
+            Storage.closeSilently(stmt);
+            Storage.closeSilently(conn);
+        }
+    }
+
+    /**
+     * Get the badges given on room entry, by room id
+     *
+     * @return map of room id to badge codes
+     */
+    public static Map<Integer, List<String>> getRoomBadges() {
+        Map<Integer, List<String>> badges = new ConcurrentHashMap<>();
+
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet row = null;
+
+        try {
+            conn = Storage.getStorage().getConnection();
+            stmt = Storage.getStorage().prepare("SELECT room_id, badge FROM rooms_entry_badges", conn);
+            row = stmt.executeQuery();
+
+            while (row.next()) {
+                badges.computeIfAbsent(row.getInt("room_id"), k -> new ArrayList<>()).add(row.getString("badge"));
+            }
+        } catch (Exception err) {
+            Storage.logError(err);
+        } finally {
+            Storage.closeSilently(row);
+            Storage.closeSilently(stmt);
+            Storage.closeSilently(conn);
+        }
+
+        return badges;
     }
 
     /**

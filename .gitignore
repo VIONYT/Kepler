@@ -16,6 +16,8 @@
 gradlew.bat
 /tools/db/schema.sql
 log4j.properties
+log4j.web.properties
+/Kepler-Web/build/
 
 Kepler-Server-all.jar
 
@@ -26,3 +28,12 @@ Kepler-Server/src/main/java/META-INF/MANIFEST.MF
 *.log
 .env
 .vscode
+__pycache__/
+
+# install.sh
+/client/
+/client.tmp/
+/backups/
+/install-credentials.txt
+/.env.new
+/.env.new.tmp

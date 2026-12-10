@@ -5,7 +5,17 @@ public enum RconHeader {
     HOTEL_ALERT("hotel_alert"),
     REFRESH_CLUB("refresh_club"),
     REFRESH_HAND("refresh_hand"),
-    REFRESH_CREDITS("refresh_credits");
+    REFRESH_CREDITS("refresh_credits"),
+    REFRESH_ROOM_BADGES("refreshroombadges"),
+    REFRESH_GROUP_PERMS("refreshgroupperms"),
+    REFRESH_GROUP("refreshgroup"),
+    GROUP_DELETED("groupdeleted"),
+    REFRESH_ADS("refreshads"),
+    DISCONNECT_USER("disconnect_user"),
+    REMOVE_FRIEND("remove_friend"),
+    FRIEND_REQUEST("friend_request"),
+    RELOAD_SETTINGS("reload_settings"),
+    REFRESH_SETTINGS("refresh_settings");
 
     private final String rawHeader;
 
