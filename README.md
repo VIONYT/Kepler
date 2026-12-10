@@ -507,17 +507,18 @@ never added it to its `tools/kepler.sql`) and the fork migrations:
 | `update.1.8.sql` | Kepler-Web tables |
 | `update.1.9.sql` | Unique keys on `users.username` and `vouchers_history` |
 | `update.1.10.sql` | Login throttling (`users_login_attempts`) and `users.last_login` |
+| `update.1.11.sql` | Removes the doubled rows of `recycler_rewards`, `games_player_spawns` and `rank_fuserights`, adds keys |
 
-They are idempotent: run all five, already applied ones change nothing (one password prompt per file).
+They are idempotent: run all six, already applied ones change nothing (one password prompt per file).
 
 ```bash
-for v in 5 7 8 9 10; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10 11; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
 ```
 
 With Docker:
 
 ```bash
-for v in 5 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10 11; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
 ```
 
 `update.1.9.sql` aborts with `Duplicate entry` if the hotel already has duplicate usernames (case-insensitive) or
@@ -525,9 +526,13 @@ duplicate voucher redemptions. The failed statement changes nothing. Find the du
 of the file, rename the extra accounts or delete the extra `vouchers_history` rows (keep one per voucher and user),
 then run the migrations again.
 
+`update.1.11.sql` deletes only exact copies (all columns equal). It aborts with `Duplicate entry` before changing
+anything if two rows share a key but differ (e.g. two different recycler rewards with the same `id`); find them with
+the queries at the top of the file, keep one row per key and run it again.
+
 Databases older than the last upstream version first need the upstream migrations they are missing, in this order:
 `update.1.16.sql`, `1.17`, `1.18`, `1.19`, `1.20`, `1.21`, `1.22`, `1.22.5`, `1.22.6`, `1.3`, `1.32`, `1.4` (formerly
-`1.33`), `1.5`; then the fork migrations `1.7` to `1.10`.
+`1.33`), `1.5`; then the fork migrations `1.7` to `1.11`.
 
 ## Deploying publicly
 

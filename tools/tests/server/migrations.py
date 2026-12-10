@@ -3,9 +3,11 @@
 tools/migrations/update.*.sql added since then and update.1.5.sql (upstream pet food, never in upstream's kepler.sql),
 applied twice (idempotent), must give the same tables, columns, keys and rows as a fresh import of tools/kepler.sql.
 update.1.9 (unique keys) must fail on existing duplicates without deleting anything; update.1.10 starts
-users.last_login at last_online. tools/kepler.sql must have every change folded into its table definitions (no appended
-ALTER TABLE, UPDATE, INSERT IGNORE or "-- ==== update." sections after the dump). Skipped (exit 77) without git history,
-except the kepler.sql check."""
+users.last_login at last_online; update.1.11 removes the doubled rows of the old dump (recycler_rewards,
+games_player_spawns, rank_fuserights), adds keys and fails without changes on rows that share a key but differ.
+tools/kepler.sql must have every change folded into its table definitions (no appended ALTER TABLE, UPDATE,
+INSERT IGNORE or "-- ==== update." sections after the dump). Skipped (exit 77) without git history, except the
+kepler.sql check."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from v14client import *
@@ -63,6 +65,18 @@ for t in sorted(set(a) & set(b)):
         check('table %s: same rows' % t, False, (sorted(set(a[t][1]) ^ set(b[t][1]))[:5]))
 check('all %d tables have the same definition and rows' % len(b), not FAILS)
 
+# update.1.11: the old dump has every recycler reward, BattleBall spawn and fuseright twice, one copy stays
+counts = lambda db: [sql(db, 'SELECT COUNT(*) FROM `%s`' % t).strip()
+                     for t in ('recycler_rewards', 'games_player_spawns', 'rank_fuserights')]
+check('1.11 leaves 3 recycler rewards, 120 spawns, 24 fuserights', counts(mig) == ['3', '120', '24'], counts(mig))
+check('1.11 adds the keys', 'PRIMARY KEY (`id`)' in sql(mig, 'SHOW CREATE TABLE recycler_rewards')
+      and 'UNIQUE KEY `type_map_id_team_id_x_y`' in sql(mig, 'SHOW CREATE TABLE games_player_spawns')
+      and 'PRIMARY KEY (`fuseright`)' in sql(mig, 'SHOW CREATE TABLE rank_fuserights'))
+mig111 = open(os.path.join(REPO, 'tools/migrations/update.1.11.sql'), 'rb').read()
+before = dump(mig)
+import_sql(mig, mig111)
+check('1.11 again changes nothing', dump(mig) == before)
+
 # update.1.9 on a hotel that already has duplicates: fails, deletes nothing
 dup = DB_PREFIX + 'migrations_dup'
 create_db(dup, schema=os.devnull)
@@ -98,4 +112,20 @@ sql(dup, "UPDATE users SET last_online = 1234567 WHERE username = 'twin2'")
 import_sql(dup, open(os.path.join(REPO, 'tools/migrations/update.1.10.sql'), 'rb').read())
 check('1.10 initialises last_login from last_online',
       sql(dup, "SELECT last_login FROM users WHERE username = 'twin2'").strip() == '1234567')
+
+# update.1.11 on the old (doubled) data with a reward that differs from the one with the same id: fails, changes nothing
+check('old data has every row twice', counts(dup) == ['6', '240', '48'], counts(dup))
+sql(dup, "INSERT INTO recycler_rewards VALUES (1, 'rclr_chair', 25, 3600, 1800)")
+before = dump(dup)
+try:
+    import_sql(dup, mig111)
+    check('1.11 fails on a conflicting recycler reward', False)
+except subprocess.CalledProcessError:
+    check('1.11 fails on a conflicting recycler reward', True)
+check('1.11 with a conflict changed nothing', dump(dup) == before)
+precheck = re.search(rb'--   (SELECT \* FROM recycler_rewards.*;)', mig111).group(1).decode()
+check('pre-check query in 1.11 finds the conflict', '\t25\t' in sql(dup, precheck), sql(dup, precheck))
+sql(dup, "DELETE FROM recycler_rewards WHERE item_cost = 25")
+import_sql(dup, mig111)
+check('1.11 applies after cleaning up', counts(dup) == ['3', '120', '24'], counts(dup))
 done()

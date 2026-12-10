@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cross-feature game server scenario: one hotel with every ported server feature at once (account alerts, catalogue,
-collectables, navigator, messenger, vouchers, achievements, entry badges, room ads, groups, tags, wordfilter,
+collectables, recycler, navigator, messenger, vouchers, achievements, entry badges, room ads, groups, tags, wordfilter,
 :givebadge/:removebadge, :reload, transactions, RCON refreshes, guides, game history, is_online, online_time)."""
 import json, os, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
@@ -35,6 +35,9 @@ with Server(db) as srv:
     check('account alert on login', any(h == 139 and b'gift-alert' in x for h, x in pk))
     A.send(7); pk = A.recv_all(); check('GET_INFO -> USER_OBJECT', find(pk, 5) is not None)
     A.send(8); pk = A.recv_all(); check('GET_CREDITS 100', readable(find(pk, 6) or b'').startswith('100'))
+    A.send(222); x = A.wait_for(303); r = Reader(x or b'')
+    on, _, _, _, n = (r.bool(), r.int(), r.int(), r.int(), r.int()) if x else (False, 0, 0, 0, 0)
+    check('recycler enabled with 3 rewards (no duplicates)', on and n == 3, (on, n))
     A.send(101, b'/production/en'); pk = A.recv_all(); check('GCIX -> CATALOGUE_PAGES', find(pk, 126) is not None)
     A.send(102, b'production/Asian/en'); bd = A.wait_for(127, 5) or b''
     items = [l.split(b'\t')[8] for l in bd.split(b'\r') if l.startswith(b'p:')]

@@ -12,7 +12,7 @@ Installation und Konfiguration stehen ausführlich in der README
 
 1. Datenbank frisch aus `tools/kepler.sql` (alle Strukturänderungen schon eingearbeitet, ohne `update.1.34.sql`). Eine
    bestehende DB vom letzten Upstream-Stand bekommt `tools/migrations/update.1.5.sql` und `update.1.7.sql` bis
-   `update.1.10.sql` in dieser Reihenfolge (README,
+   `update.1.11.sql` in dieser Reihenfolge (README,
    [Bestehende Installation aktualisieren](../../README.de.md#bestehende-installation-aktualisieren),
    `update.1.34.sql` nicht einspielen).
 2. Server starten:

@@ -522,17 +522,18 @@ Forks:
 | `update.1.8.sql` | Tabellen von Kepler-Web |
 | `update.1.9.sql` | Unique-Keys auf `users.username` und `vouchers_history` |
 | `update.1.10.sql` | Begrenzung von Login-Fehlversuchen (`users_login_attempts`) und `users.last_login` |
+| `update.1.11.sql` | Entfernt die doppelten Zeilen von `recycler_rewards`, `games_player_spawns` und `rank_fuserights`, legt Keys an |
 
-Sie sind idempotent: Alle fünf ausführen, bereits eingespielte ändern nichts (eine Passwortabfrage pro Datei).
+Sie sind idempotent: Alle sechs ausführen, bereits eingespielte ändern nichts (eine Passwortabfrage pro Datei).
 
 ```bash
-for v in 5 7 8 9 10; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10 11; do mariadb -u kepler -p kepler < tools/migrations/update.1.$v.sql; done
 ```
 
 Mit Docker:
 
 ```bash
-for v in 5 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
+for v in 5 7 8 9 10 11; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
 ```
 
 `update.1.9.sql` bricht mit `Duplicate entry` ab, wenn das Hotel bereits doppelte Benutzernamen (Groß-/Kleinschreibung
@@ -540,9 +541,13 @@ egal) oder doppelte Gutschein-Einlösungen hat. Die fehlgeschlagene Anweisung ä
 Abfragen am Anfang der Datei finden, überzählige Accounts umbenennen bzw. überzählige `vouchers_history`-Zeilen
 löschen (eine pro Gutschein und User behalten) und die Migrationen erneut ausführen.
 
+`update.1.11.sql` löscht nur exakte Kopien (alle Spalten gleich). Haben zwei Zeilen denselben Key, unterscheiden sich
+aber (z. B. zwei verschiedene Recycler-Belohnungen mit derselben `id`), bricht sie mit `Duplicate entry` ab, bevor sie
+etwas ändert; die Zeilen mit den Abfragen am Anfang der Datei finden, eine pro Key behalten und sie erneut ausführen.
+
 Datenbanken, die älter als die letzte Upstream-Version sind, brauchen zuerst die fehlenden Upstream-Migrationen in
 dieser Reihenfolge: `update.1.16.sql`, `1.17`, `1.18`, `1.19`, `1.20`, `1.21`, `1.22`, `1.22.5`, `1.22.6`, `1.3`,
-`1.32`, `1.4` (früher `1.33`), `1.5`; danach die Fork-Migrationen `1.7` bis `1.10`.
+`1.32`, `1.4` (früher `1.33`), `1.5`; danach die Fork-Migrationen `1.7` bis `1.11`.
 
 ## Öffentlicher Betrieb
 
