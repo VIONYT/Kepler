@@ -9,8 +9,8 @@ steht hier. Jeder Punkt: **Tun** → **Erwartet** → **Wenn nicht**.
 Installation und Konfiguration stehen ausführlich in der README ([Manual installation](../../README.md#manual-installation)
 bzw. [Quick start with Docker](../../README.md#quick-start-with-docker)); hier nur, was für den Test zusätzlich gilt.
 
-1. Datenbank frisch aus `tools/kepler.sql` (enthält alle Migrationen). Eine bestehende DB vom letzten Upstream-Stand
-   bekommt `tools/migrations/update.1.7.sql` bis `update.1.10.sql` in dieser Reihenfolge (README
+1. Datenbank frisch aus `tools/kepler.sql` (enthält alle Migrationen außer `update.1.34.sql`). Eine bestehende DB vom
+   letzten Upstream-Stand bekommt `tools/migrations/update.1.7.sql` bis `update.1.10.sql` in dieser Reihenfolge (README
    [Upgrading](../../README.md#upgrading-an-existing-installation), `update.1.34.sql` nicht einspielen).
 2. Server starten:
    - **Start:** Spielserver mit `./gradlew :Kepler-Server:run` (Arbeitsverzeichnis `Kepler-Server/`: dort entstehen
@@ -31,7 +31,7 @@ bzw. [Quick start with Docker](../../README.md#quick-start-with-docker)); hier n
 3. web-gallery (CSS/JS/Bilder des Havana-CMS) und HK-CSS nach `tools/www` legen, z. B. die Ordner `web-gallery/`,
    `c_images/` und `public/` aus https://github.com/Quackster/Kepler-www/, so dass
    `http://localhost:8080/web-gallery/...` die Dateien liefert.
-4. Client-Dateien und `loader.*` wie in der README, [Schritt 6/7](../../README.md#6-configure-the-site); bei Ablage in
+4. Client-Dateien und `loader.*` wie in der README, [Schritt 6/7](../../README.md#7-configure-the-site); bei Ablage in
    `tools/www` brauchen die URLs Port 8080.
 
    Die Website liest `settings` alle 30 s neu, der Spielserver nach `:reload settings` (Änderungen im Housekeeping
