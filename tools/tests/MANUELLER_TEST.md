@@ -6,19 +6,21 @@ steht hier. Jeder Punkt: **Tun** → **Erwartet** → **Wenn nicht**.
 
 ## Vorbereitung
 
-Installation und Konfiguration stehen ausführlich in der README ([Manual installation](../../README.md#manual-installation)
-bzw. [Quick start with Docker](../../README.md#quick-start-with-docker)); hier nur, was für den Test zusätzlich gilt.
+Installation und Konfiguration stehen ausführlich in der README
+([Manuelle Installation](../../README.de.md#manuelle-installation) bzw.
+[Schnellstart mit Docker](../../README.de.md#schnellstart-mit-docker)); hier nur, was für den Test zusätzlich gilt.
 
 1. Datenbank frisch aus `tools/kepler.sql` (enthält alle Migrationen außer `update.1.34.sql`). Eine bestehende DB vom
-   letzten Upstream-Stand bekommt `tools/migrations/update.1.7.sql` bis `update.1.10.sql` in dieser Reihenfolge (README
-   [Upgrading](../../README.md#upgrading-an-existing-installation), `update.1.34.sql` nicht einspielen).
+   letzten Upstream-Stand bekommt `tools/migrations/update.1.7.sql` bis `update.1.10.sql` in dieser Reihenfolge (README,
+   [Bestehende Installation aktualisieren](../../README.de.md#bestehende-installation-aktualisieren),
+   `update.1.34.sql` nicht einspielen).
 2. Server starten:
    - **Start:** Spielserver mit `./gradlew :Kepler-Server:run` (Arbeitsverzeichnis `Kepler-Server/`: dort entstehen
      `server.ini`, `server.log`, `error.log`), in einem zweiten Terminal die Website mit `./gradlew :Kepler-Web:run`
      (Arbeitsverzeichnis Repo-Root, Standard `http://localhost:8080`). Nicht `./gradlew run`: das startet beide Tasks
      nacheinander, die Website also erst nach dem Ende des Spielservers.
    - **SnowStorm** (Schritt 18): `:Kepler-Server:run` findet `tools/snowstorm_maps` nicht. Stattdessen das Fat-JAR aus
-     dem Repo-Root starten (eigene `server.ini` und Logs im Repo-Root, von git ignoriert) oder die Distribution wie in
+     dem Repo-Root starten (eigene `server.ini` und Logs im Repo-Root, von Git ignoriert) oder die Distribution wie in
      der README, und `snowstorm.create.game.enabled` = `true` setzen:
 
      ```bash
@@ -27,19 +29,20 @@ bzw. [Quick start with Docker](../../README.md#quick-start-with-docker)); hier n
      ```
 
    - **Paket-Log:** in `server.ini` `log.received.packets=true` und `log.sent.packets=true` setzen (nur in der Datei,
-     Env-Variablen wirken bei diesen Keys nicht): dann steht jedes Paket mit Header-ID im Log des Spielservers.
+     Umgebungsvariablen wirken bei diesen Keys nicht): dann steht jedes Paket mit Header-ID im Log des Spielservers.
 3. web-gallery (CSS/JS/Bilder des Havana-CMS) und HK-CSS nach `tools/www` legen, z. B. die Ordner `web-gallery/`,
-   `c_images/` und `public/` aus https://github.com/Quackster/Kepler-www/, so dass
+   `c_images/` und `public/` aus https://github.com/Quackster/Kepler-www/, sodass
    `http://localhost:8080/web-gallery/...` die Dateien liefert.
-4. Client-Dateien und `loader.*` wie in der README, [Schritt 6/7](../../README.md#7-configure-the-site); bei Ablage in
-   `tools/www` brauchen die URLs Port 8080.
+4. Client-Dateien und `loader.*` wie in der README, Schritte [6](../../README.de.md#6-client-dateien-und-web-gallery)
+   und [7](../../README.de.md#7-website-konfigurieren); bei Ablage in `tools/www` brauchen die URLs Port 8080.
 
    Die Website liest `settings` alle 30 s neu, der Spielserver nach `:reload settings` (Änderungen im Housekeeping
    gelten in beiden sofort).
-5. Zwei Accounts (A = normaler User, B = zweiter User) über `/register` anlegen, A per `UPDATE users SET rank = 7` zum Admin
-   machen und A neu einloggen (Rang und Rechte lädt der Server beim Login). Logs: Spielserver `error.log`/`server.log` in
-   `Kepler-Server/` (Fat-JAR: Repo-Root), Website `error.web.log`/`server.web.log` im Repo-Root (Docker:
-   `docker compose logs`, Dateien unter `/kepler` bzw. `/kepler/web` im Container).
+5. Zwei Accounts über `/register` anlegen (A wird Admin, B bleibt normaler User), A per
+   `UPDATE users SET rank = 7 WHERE username = '<A>'` zum Admin machen und A neu einloggen (Rang und Rechte lädt der
+   Server beim Login). Logs: Spielserver `error.log`/`server.log` in `Kepler-Server/` (Fat-JAR: Repo-Root), Website
+   `error.web.log`/`server.web.log` im Repo-Root (Docker: `docker compose logs`, Dateien unter `/kepler` bzw.
+   `/kepler/web` im Container).
 
 ## Spiel (v14-Client)
 

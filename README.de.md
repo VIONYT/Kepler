@@ -5,10 +5,10 @@
 [![Tests](https://github.com/VIONYT/Kepler/actions/workflows/tests.yml/badge.svg)](https://github.com/VIONYT/Kepler/actions/workflows/tests.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE.txt)
 
-Kepler ist ein Server-Emulator für Habbo Hotel und den **v14-Client** (2007). Er ist in Java auf Basis von Netty und
+Kepler ist ein Habbo-Hotel-Server-Emulator für den **v14-Client** (2007). Er ist in Java auf Basis von Netty und
 MariaDB geschrieben und bringt mit **Kepler-Web** eine Website (CMS) nach dem Vorbild des Havana-Emulators von
 Quackster mit, die dieselbe Hotel-Datenbank nutzt: News, Registrierung, Habbo Homes, Gruppen und Foren, Minimail,
-Credits, Habbo Club und ein Administrationsbereich für das Staff („Housekeeping“).
+Credits, Habbo Club und ein Administrationsbereich für Staff-Mitglieder („Housekeeping“).
 
 Dieses Repository ist ein gepflegter Fork von [Quackster/Kepler](https://github.com/Quackster/Kepler), dessen
 Entwicklung eingestellt ist. Der Fork läuft mit JDK 25, Gradle 9, Netty 4.2, HikariCP 7 und MariaDB Connector/J 4,
@@ -48,7 +48,7 @@ ergänzt das Modul Kepler-Web und portiert viele Funktionen aus dem Upstream-Bra
 - **Spiele**: BattleBall und SnowStorm (Lobbys, Spielverlauf), Spielhallen mit Schach, Poker, Tic Tac Toe und
   Schiffe versenken.
 - **Soziales**: Messenger-Konsole (Freunde, Anfragen, Nachrichten, Folgen, Einladen), Ignorierliste, Raum-Events,
-  Habbo Club mit monatlichen Geschenken, Geldbörse mit Credit-Log und Gutscheinen, Credit-Scheduler.
+  Habbo Club mit monatlichen Geschenken, Geldbörse (Purse) mit Credit-Log und Gutscheinen, Credit-Scheduler.
 - **Community-Funktionen**: Tutorial und Guide-Programm „Welcoming Party“, Achievements (als Badges vergeben), Badges
   und Raum-Eintritts-Badges, Gruppen-Badges in Räumen, User-Tags, Wortfilter, Raum-Werbung, Account-Alerts,
   Spielerstatistiken, Transaktions-Log.
@@ -111,7 +111,7 @@ Grenzen steht in den Entwicklernotizen in [CLAUDE.md](CLAUDE.md).
 
 | Komponente | Version | Benötigt für |
 |---|---|---|
-| JDK | 25 oder neuer | Bauen und Ausführen (nicht mit Docker, das Image bringt es mit). Muss das aktive JDK sein (`java -version`, `JAVA_HOME`). |
+| JDK | 25 oder neuer | Bauen und Ausführen (bei Docker nicht nötig, das Image bringt es mit). Muss das aktive JDK sein (`java -version`, `JAVA_HOME`). |
 | MariaDB | 11.4 (getestet) | Immer. Wird von Docker und der CI genutzt; ältere Versionen werden in der CI nicht getestet. MySQL wird nicht unterstützt (MariaDB-JDBC-Treiber, MariaDB-eigene SQL-Syntax in `tools/kepler.sql`). |
 | Schriftarten | beliebig | Das Captcha der Registrierung, gezeichnet mit Java AWT (Docker-Image: `fontconfig`, `font-dejavu`). |
 | v14-Client-Dateien und web-gallery | [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/) | Spielen und gestylte Seiten. Nicht enthalten, siehe [Client-Dateien](#6-client-dateien-und-web-gallery). |
@@ -143,8 +143,8 @@ beide zusammen mit MariaDB.
 
 3. **Client-Dateien und web-gallery hinzufügen.** Die Ordner `dcr/`, `gamedata/`, `web-gallery/`, `c_images/` und
    `public/` aus [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/) nach `tools/www` im Repository
-   kopieren (wird read-only in `kepler-web` eingebunden). Die `LOADER_*`-Standardwerte in `.env` zeigen bereits auf
-   diese Pfade (`http://localhost:8080/dcr/...`, `http://localhost:8080/gamedata/...`). Ohne web-gallery
+   kopieren (wird schreibgeschützt in `kepler-web` eingebunden). Die `LOADER_*`-Standardwerte in `.env` zeigen
+   bereits auf diese Pfade (`http://localhost:8080/dcr/...`, `http://localhost:8080/gamedata/...`). Ohne web-gallery
    funktionieren die Seiten, sind aber ungestylt.
 
 4. **Bauen und starten.**
@@ -172,18 +172,19 @@ Nützliche Befehle:
 
 ```bash
 docker compose logs -f kepler kepler-web   # Logs verfolgen
-git pull && docker compose up -d --build   # aktualisieren; vorher Migrationen einspielen, siehe Aktualisieren
+git pull && docker compose up -d --build   # aktualisieren (vorher Migrationen einspielen, siehe „Bestehende Installation aktualisieren“)
 docker compose down                        # stoppen
 docker compose down -v                     # stoppen und Datenbank löschen
 ```
 
 Dauerhaft gespeichert wird nur die Datenbank (Volume `kepler-mariadb`). Konfiguration, Logs und Website-Sessions in
-den Containern gehen bei jedem Rebuild verloren, User müssen sich dann neu einloggen. Das Löschen des Volumes
-entfernt alle Hotel-Daten; der nächste Start importiert `tools/kepler.sql` erneut. Datenbank-Migrationen werden
-**nicht** automatisch eingespielt, siehe [Aktualisieren](#bestehende-installation-aktualisieren).
+den Containern gehen beim Neuerstellen der Container verloren, User müssen sich dann neu einloggen. Das Löschen des
+Volumes entfernt alle Hotel-Daten; der nächste Start importiert `tools/kepler.sql` erneut. Datenbank-Migrationen
+werden **nicht** automatisch eingespielt, siehe
+[Bestehende Installation aktualisieren](#bestehende-installation-aktualisieren).
 
 > [!NOTE]
-> In `.env` gesetzte Website-Einstellungen (`SITE_PATH`, `LOADER_*`, ...) werden bei jedem Start von `kepler-web` in
+> In `.env` gesetzte Website-Einstellungen (`SITE_PATH`, `LOADER_*`, …) werden bei jedem Start von `kepler-web` in
 > die Tabelle `settings` geschrieben; Änderungen daran im Housekeeping gelten also nur bis zum nächsten Neustart.
 > Stattdessen in `.env` ändern (siehe [Umgebungsvariablen](#umgebungsvariablen)).
 
@@ -206,7 +207,7 @@ Repository); die gebauten Zips enthalten aber auch `.bat`-Startskripte.
 
 ### 1. Voraussetzungen installieren und Repository klonen
 
-JDK 25, MariaDB und git installieren, zum Beispiel `openjdk-25-jdk` und `mariadb-server` unter Debian/Ubuntu, sofern
+JDK 25, MariaDB und Git installieren, zum Beispiel `openjdk-25-jdk` und `mariadb-server` unter Debian/Ubuntu, sofern
 die Distribution sie anbietet, oder [Eclipse Temurin](https://adoptium.net/) und die
 [MariaDB-Pakete](https://mariadb.org/download/).
 
@@ -220,12 +221,13 @@ git clone https://github.com/VIONYT/Kepler.git
 cd Kepler
 ```
 
-Alle folgenden Befehle beginnen in diesem `Kepler`-Verzeichnis, sofern ein Schritt nichts anderes sagt.
+Alle folgenden Befehle werden im Verzeichnis `Kepler` ausgeführt, sofern ein Schritt nichts anderes angibt.
 
 ### 2. Datenbank anlegen
 
-Keplers Standardwerte sind Datenbank `kepler`, User `kepler`, Passwort `verysecret` auf `127.0.0.1:3306`. Den
-Platzhalter `verysecret` durch ein eigenes Passwort ersetzen und dieses in Schritt 4 und 5 verwenden.
+Kepler verwendet standardmäßig die Datenbank `kepler`, den Datenbankbenutzer `kepler` und das Passwort `verysecret`
+auf `127.0.0.1:3306`. Den Platzhalter `verysecret` durch ein eigenes Passwort ersetzen und dieses in den Schritten 4
+und 5 verwenden.
 
 ```bash
 sudo mariadb -e "CREATE DATABASE IF NOT EXISTS kepler;
@@ -239,8 +241,8 @@ Schema und Daten importieren:
 mariadb -u kepler -p kepler < tools/kepler.sql
 ```
 
-`tools/kepler.sql` enthält das vollständige Schema einschließlich aller zutreffenden Migrationen (alles außer
-`update.1.34.sql`); eine neue Installation braucht nichts weiter. Es werden keine Accounts angelegt.
+`tools/kepler.sql` enthält das vollständige Schema und bereits alle Migrationen außer `update.1.34.sql`; eine neue
+Installation braucht nichts weiter. Es werden keine Accounts angelegt.
 
 ### 3. Server und Website bauen
 
@@ -280,7 +282,7 @@ Der erste Start schreibt `server.ini` und `log4j.properties`. Schlägt die Daten
 Alternativ lässt sich jeder Key als [Umgebungsvariable](#umgebungsvariablen) übergeben, zum Beispiel
 `MYSQL_PASSWORD=secret bin/Kepler-Server`.
 
-Ein erfolgreicher Start loggt diese drei Zeilen (in beliebiger Reihenfolge):
+Nach einem erfolgreichen Start stehen diese drei Zeilen im Log (in beliebiger Reihenfolge):
 
 ```text
 Multi User Server (MUS) is listening on 127.0.0.1:12322
@@ -311,7 +313,7 @@ Server. Schlägt die Datenbankanmeldung fehl (`Could not connect`), in `webserve
 starten. Das Log endet mit `Web server is listening on 127.0.0.1:8080`.
 
 Startreihenfolge: MariaDB, dann der Spielserver, dann die Website. Beide Prozesse legen fehlende Standardzeilen in der
-Tabelle `settings` an. Beide Prozesse lassen sich mit Strg+C (SIGTERM) beenden; der Spielserver loggt
+Tabelle `settings` an und lassen sich mit Strg+C (SIGINT) oder SIGTERM beenden; der Spielserver loggt
 `Shutting down server!`.
 
 ### 6. Client-Dateien und web-gallery
@@ -325,8 +327,8 @@ Standard-URLs des Loaders.
 - **v14-Client**: `habbo.dcr` und die übrigen DCR-Dateien, `external_variables.txt` und `external_texts.txt`. Aus dem
   statischen Ordner der Website ausliefern (zum Beispiel `tools/www/dcr/14.1_b8/` und `tools/www/gamedata/`) oder von
   einem beliebigen anderen Webserver, und die `loader.*`-Einstellungen darauf zeigen lassen (Schritt 7).
-- **web-gallery** (CSS, JavaScript und Bilder des CMS): nach `tools/www` legen, sodass
-  `<static.content.path>/web-gallery/...` sie ausliefert. Ohne sie funktionieren die Seiten, sind aber ungestylt.
+- **web-gallery** (CSS, JavaScript und Bilder des CMS): nach `tools/www` legen, sodass sie unter
+  `<static.content.path>/web-gallery/...` erreichbar ist. Ohne sie funktionieren die Seiten, sind aber ungestylt.
   Das Housekeeping-CSS gehört nach `tools/www/public/hk/css/`, News-Bilder nach `tools/www/c_images/`.
 
 ### 7. Website konfigurieren
@@ -351,7 +353,7 @@ Wurden `bind.port` oder die Game-/MUS-Ports geändert, diese URLs, `loader.game.
 mit denen sich der **Browser des Spielers** verbindet, nicht die Bind-Adressen. Die Website übernimmt Änderungen
 innerhalb von 30 Sekunden.
 
-### 8. Administrator-Account anlegen und verbinden
+### 8. Administrator-Account anlegen und Hotel betreten
 
 1. Unter `/register` (oder im Client) registrieren.
 2. Den Account mit demselben Datenbank-Client wie in Schritt 7 hochstufen und neu einloggen (Rang und Rechte werden
@@ -362,7 +364,7 @@ innerhalb von 30 Sekunden.
    ```
 
 3. `/client` öffnen. Der Loader meldet sich bei jedem Seitenaufruf mit einem neuen SSO-Ticket an.
-4. Housekeeping: `/allseeingeye/hk` (ab Rang 6); dort wird das Passwort ein zweites Mal eingegeben.
+4. Housekeeping: `/allseeingeye/hk` (ab Rang 6); dort das Passwort ein zweites Mal eingeben.
 
 ## Konfigurationsreferenz
 
@@ -373,7 +375,7 @@ innerhalb von 30 Sekunden.
 | Game | 12321 | `server.bind` / `server.port` in `server.ini` | ja |
 | MUS (Kamera) | 12322 | `mus.bind` / `mus.port` in `server.ini` | ja |
 | RCON | 12309 | `rcon.bind` / `rcon.port` in `server.ini`; Kepler-Web nutzt `rcon.ip` / `rcon.port` | **niemals** |
-| Website | 8080 | `bind.ip` / `bind.port` in `webserver-config.ini` | über Reverse Proxy |
+| Website | 8080 | `bind.ip` / `bind.port` in `webserver-config.ini` | über einen Reverse Proxy |
 
 Beim Game-, MUS- und RCON-Server deaktiviert eine leere Bind-Adresse oder Port `0` den jeweiligen Listener (es wird
 ein Fehler geloggt).
@@ -408,17 +410,18 @@ Wird beim ersten Start im Arbeitsverzeichnis von Kepler-Web angelegt.
 ### Umgebungsvariablen
 
 Jeder Key in `server.ini` und `webserver-config.ini` lässt sich durch eine Umgebungsvariable überschreiben: `.` durch
-`_` ersetzen und Großbuchstaben verwenden (`mysql.hostname` -> `MYSQL_HOSTNAME`). Eine gesetzte, nicht leere Variable
+`_` ersetzen und Großbuchstaben verwenden (`mysql.hostname` → `MYSQL_HOSTNAME`). Eine gesetzte, nicht leere Variable
 hat Vorrang vor der Datei. Boolesche Keys (`log.received.packets`, `log.sent.packets`) lassen sich nur in `server.ini`
 setzen; `LOG_RECEIVED_PACKETS`, `LOG_SENT_PACKETS` und `DEBUG` in `.env.example` haben keine Wirkung.
 
-Kepler-Web schreibt außerdem bei jedem Start jeden Key der [Website-Einstellungen](#tabelle-settings) aus der
-Umgebung in die Tabelle, benannt nach derselben Regel (`site.path` -> `SITE_PATH`, `loader.dcr` -> `LOADER_DCR`).
+Außerdem schreibt Kepler-Web bei jedem Start alle [Website-Einstellungen](#tabelle-settings), die als
+Umgebungsvariable gesetzt sind, in die Tabelle `settings` (Name nach derselben Regel: `site.path` → `SITE_PATH`,
+`loader.dcr` → `LOADER_DCR`).
 Einstellungen des Spielservers lassen sich so nicht setzen.
 
 ### Tabelle settings
 
-Spiel- und Website-Einstellungen liegen in der Datenbanktabelle `settings`. `tools/kepler.sql` liefert sie leer aus;
+Spiel- und Website-Einstellungen liegen in der Datenbanktabelle `settings`. In `tools/kepler.sql` ist die Tabelle leer;
 Spielserver und Website legen beim Start jeden fehlenden Key mit seinem Standardwert an. Werte lassen sich per SQL,
 mit `:setconfig` oder auf der Einstellungsseite im Housekeeping ändern. Die Website übernimmt Änderungen innerhalb
 von 30 Sekunden, der Spielserver nach `:reload settings` oder dem RCON-Befehl `reload_settings` (Speichern im
@@ -429,7 +432,7 @@ Website-Einstellungen:
 | Key | Standard | Zweck |
 |---|---|---|
 | `site.name` | `Habbo` | Name des Hotels |
-| `site.path` | `http://localhost:8080` | Öffentliche URL der Website (`https://` macht das Session-Cookie `Secure`) |
+| `site.path` | `http://localhost:8080` | Öffentliche URL der Website (bei `https://` bekommt das Session-Cookie das Flag `Secure`) |
 | `static.content.path` | `http://localhost:8080` | Basis-URL der web-gallery und anderer statischer Dateien |
 | `loader.game.ip`, `loader.game.port` | `127.0.0.1`, `12321` | Adresse des Spielservers für den Client |
 | `loader.mus.ip`, `loader.mus.port` | `127.0.0.1`, `12322` | MUS-Adresse (Kamera) für den Client |
@@ -500,8 +503,8 @@ darf daher nie aus nicht vertrauenswürdigen Netzen erreichbar sein. Befehle: `h
 1. **Datenbank sichern**: `mariadb-dump -u kepler -p kepler > kepler-backup.sql`.
 2. **Hotel stoppen**: `docker compose stop kepler kepler-web` oder beide Prozesse beenden.
 3. **Code aktualisieren**: `git pull`.
-4. **Migrationen einspielen**, die der Datenbank aus [`tools/migrations`](tools/migrations) fehlen (Docker: der
-   Dienst `mariadb` muss laufen).
+4. **Fehlende Migrationen** aus [`tools/migrations`](tools/migrations) **einspielen** (siehe unten; bei Docker muss
+   der Dienst `mariadb` laufen).
 5. **Neu bauen und starten**: `./gradlew distZip` und entpacken wie in [Schritt 3](#3-server-und-website-bauen) oder
    `docker compose up -d --build`.
 
@@ -528,7 +531,7 @@ Mit Docker:
 for v in 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
 ```
 
-`update.1.9.sql` bricht mit *Duplicate entry* ab, wenn das Hotel bereits doppelte Benutzernamen (Groß-/Kleinschreibung
+`update.1.9.sql` bricht mit `Duplicate entry` ab, wenn das Hotel bereits doppelte Benutzernamen (Groß-/Kleinschreibung
 egal) oder doppelte Gutschein-Einlösungen hat. Die fehlgeschlagene Anweisung ändert nichts. Die Duplikate mit den
 Abfragen am Anfang der Datei finden, überzählige Accounts umbenennen bzw. überzählige `vouchers_history`-Zeilen
 löschen (eine pro Gutschein und User behalten) und die Migrationen erneut ausführen.
@@ -539,21 +542,22 @@ dieser Reihenfolge: `update.1.16.sql`, `1.17`, `1.18`, `1.19`, `1.20`, `1.21`, `
 
 ## Öffentlicher Betrieb
 
-- **HTTPS**: Einen Reverse Proxy (nginx, Caddy, ...) mit TLS vor Kepler-Web setzen und `site.path` sowie
+- **HTTPS**: Einen Reverse Proxy (nginx, Caddy, …) mit TLS vor Kepler-Web setzen und `site.path` sowie
   `static.content.path` auf die `https://`-URL stellen. Das Session-Cookie bekommt dann das Flag `Secure`.
-- **Client-IPs**: Die IP des Proxys in `trusted.proxies` eintragen (`TRUSTED_PROXIES` bei Docker). Nur diese
-  Gegenstellen dürfen `X-Real-IP` / `X-Forwarded-For` setzen; sonst erscheint jeder Spieler mit der IP des Proxys,
-  was IP-Logs, IP-Banns und die Begrenzung von Login-Fehlversuchen aushebelt. Kepler-Web vergleicht die
-  Socket-Adresse exakt, und es lassen sich nur IPv4-Adressen von Proxys eintragen. Bei Docker erreicht ein Proxy auf
-  dem Host den Container meist über das Gateway des Docker-Netzwerks (zum Beispiel `172.18.0.1`), nicht über
-  `127.0.0.1`: der Adresse vertrauen, die nach einem Login über den Proxy tatsächlich in `users_ip_logs` auftaucht
+- **Client-IPs**: Die IP des Proxys in `trusted.proxies` eintragen (`TRUSTED_PROXIES` bei Docker). Ohne diesen
+  Eintrag erscheint jeder Spieler mit der IP des Proxys, was IP-Logs, IP-Banns und die Begrenzung von
+  Login-Fehlversuchen aushebelt. Nur eingetragene Adressen dürfen `X-Real-IP` / `X-Forwarded-For` setzen.
+  Kepler-Web vergleicht die Socket-Adresse exakt, und es lassen sich nur IPv4-Adressen von Proxys eintragen. Bei
+  Docker erreicht ein Proxy auf dem Host den Container meist über das Gateway des Docker-Netzwerks (zum Beispiel
+  `172.18.0.1`), nicht über `127.0.0.1`. In `trusted.proxies` die Adresse eintragen, die nach einem Login über den
+  Proxy tatsächlich in `users_ip_logs` auftaucht
   (`SELECT ip_address FROM users_ip_logs ORDER BY created_at DESC LIMIT 1`), oder den Proxy im selben
-  Compose-Netzwerk mit fester `ipv4_address` betreiben und dieser vertrauen (Container-IPs ändern sich sonst, wenn
-  Container neu erstellt werden). Das erst tun, wenn der Website-Port nicht mehr öffentlich veröffentlicht ist, sonst
+  Compose-Netzwerk mit fester `ipv4_address` betreiben und diese eintragen (Container-IPs ändern sich sonst, wenn
+  Container neu erstellt werden). Das erst tun, wenn der Website-Port nur noch lokal veröffentlicht ist, sonst
   könnten externe Clients, die über dasselbe Gateway kommen, ihre IP fälschen.
 - **Website-Port**: Läuft der Proxy auf demselben Host, die Website nur lokal veröffentlichen, zum Beispiel
   `"127.0.0.1:${BIND_PORT}:${BIND_PORT}"` in `compose.yml` oder `bind.ip=127.0.0.1` ohne Docker.
-- **Spiel-Ports**: Den Game-Port (12321) und den MUS-Port (12322) in der Firewall öffnen und `loader.game.ip` /
+- **Spiel-Ports**: Den Game-Port (12321) und den MUS-Port (12322) in der Firewall freigeben und `loader.game.ip` /
   `loader.mus.ip` (`LOADER_GAME_IP` / `LOADER_MUS_IP`) auf den öffentlichen Hostnamen oder die IP des Spielservers
   setzen.
 - **RCON**: Port 12309 niemals freigeben. Die Produktions-`compose.yml` veröffentlicht ihn nicht; `dev.compose.yml`
@@ -577,8 +581,8 @@ dieser Reihenfolge: `update.1.16.sql`, `1.17`, `1.18`, `1.19`, `1.20`, `1.21`, `
 Die beiden `run`-Tasks in getrennten Terminals starten. Ein einfaches `./gradlew run` startet beide Tasks
 nacheinander, die Website startet also nie, solange der Spielserver läuft. `:Kepler-Server:run` findet
 `tools/snowstorm_maps` nicht (anderes Arbeitsverzeichnis); wer SnowStorm braucht, führt `./gradlew fatJar` und danach
-`java -jar Kepler-Server/build/libs/Kepler-Server-all.jar` im Repository-Root aus (dann mit eigener `server.ini` und
-eigenen Logs im Root, die git ignoriert).
+`java -jar Kepler-Server/build/libs/Kepler-Server-all.jar` im Repository-Root aus (`server.ini` und Logs entstehen
+dann im Repository-Root und werden von Git ignoriert).
 
 ### Projektstruktur
 
@@ -603,9 +607,9 @@ Schemaänderungen brauchen eine neue Datei in `tools/migrations/` und dieselbe �
 docker compose -f dev.compose.yml watch
 ```
 
-Baut die Container neu, wenn sich Quellcode oder Build-Dateien ändern, synchronisiert Template-Änderungen in
-`kepler-web` und startet ihn neu, und ergänzt phpMyAdmin unter <http://localhost:8081>. Außerdem wird RCON
-veröffentlicht und dasselbe Datenbank-Volume (`kepler-mariadb`) wie in `compose.yml` verwendet.
+Der Befehl baut die Container neu, wenn sich Quellcode oder Build-Dateien ändern, synchronisiert Template-Änderungen
+in den Container `kepler-web` und startet ihn neu. Zusätzlich läuft phpMyAdmin unter <http://localhost:8081>.
+Außerdem wird RCON veröffentlicht und dasselbe Datenbank-Volume (`kepler-mariadb`) wie in `compose.yml` verwendet.
 
 ### Tests
 
@@ -649,7 +653,7 @@ Prüfungen, die einen echten v14-Client oder die web-gallery brauchen, stehen in
 | Captcha-Bild fehlt | Keine Schriftarten installiert; `fontconfig` und ein Schriftpaket (zum Beispiel DejaVu) installieren oder `registration.captcha` auf `false` setzen. |
 | Website zeigt das Hotel als offline | Kepler-Web prüft `rcon.ip:rcon.port`; das kontrollieren oder `hotel.check.online` auf `false` setzen. |
 | Änderungen an Einstellungen werden ignoriert | Siehe [Tabelle settings](#tabelle-settings) und bei Docker [Umgebungsvariablen](#umgebungsvariablen). |
-| Admin-Befehle funktionieren nach Rang 7 nicht | Aus- und wieder einloggen; der Rang wird beim Login geladen. |
+| Admin-Befehle funktionieren nach dem Setzen von Rang 7 nicht | Aus- und wieder einloggen; der Rang wird beim Login geladen. |
 | SnowStorm funktioniert nicht | `tools/snowstorm_maps` muss im Arbeitsverzeichnis des Spielservers liegen. |
 
 Log-Dateien landen im Arbeitsverzeichnis des jeweiligen Prozesses:

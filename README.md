@@ -306,7 +306,7 @@ database login fails (`Could not connect`), set the same `[Database]` values in 
 `Web server is listening on 127.0.0.1:8080`.
 
 Start order: MariaDB, then the game server, then the website. Both processes insert missing default rows into the
-`settings` table. Stop either process with Ctrl+C (SIGTERM); the game server logs `Shutting down server!`.
+`settings` table. Stop either process with Ctrl+C (SIGINT) or SIGTERM; the game server logs `Shutting down server!`.
 
 ### 6. Client files and web-gallery
 
@@ -346,7 +346,7 @@ addresses. The website applies changes within 30 seconds.
 ### 8. Create an administrator account and connect
 
 1. Register at `/register` (or in the client).
-2. Promote the account in the same client as in step 7 and log in again (rank and rights are loaded at login):
+2. Promote the account in the same database client as in step 7 and log in again (rank and rights are loaded at login):
 
    ```sql
    UPDATE users SET rank = 7 WHERE username = 'YourName';
@@ -518,7 +518,7 @@ With Docker:
 for v in 7 8 9 10; do docker compose exec -T mariadb sh -c 'mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < tools/migrations/update.1.$v.sql; done
 ```
 
-`update.1.9.sql` aborts with *Duplicate entry* if the hotel already has duplicate usernames (case-insensitive) or
+`update.1.9.sql` aborts with `Duplicate entry` if the hotel already has duplicate usernames (case-insensitive) or
 duplicate voucher redemptions. The failed statement changes nothing. Find the duplicates with the queries at the top
 of the file, rename the extra accounts or delete the extra `vouchers_history` rows (keep one per voucher and user),
 then run the migrations again.
