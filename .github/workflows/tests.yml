@@ -39,8 +39,14 @@ jobs:
           java-version: 25
           distribution: 'temurin'
           cache: gradle
-      - name: Install MariaDB client
-        run: sudo apt-get update && sudo apt-get install -y mariadb-client
+      # The client of the service container itself: same version as the server, and no dependency on the runner's
+      # apt sources (newer runner images ship without the Ubuntu archive, so 'apt-get install mariadb-client' fails).
+      - name: MariaDB client from the service container
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\nexec docker exec -i -e MYSQL_PWD %s mariadb "$@"\n' '${{ job.services.mariadb.id }}' > "$RUNNER_TEMP/bin/mariadb"
+          chmod +x "$RUNNER_TEMP/bin/mariadb"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # The harness grants kepler@localhost; connections to the service container come from the Docker network instead.
       - name: Create test DB user
         run: |
