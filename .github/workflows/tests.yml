@@ -30,6 +30,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          # server/migrations needs the base commit from the history, otherwise it is skipped
+          fetch-depth: 0
       - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
