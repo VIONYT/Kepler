@@ -2,8 +2,10 @@
 """Races between website and hotel, decided by the unique keys of update.1.9: the same name registered at the same
 moment (web + web, web + game REGISTER, different case) gives exactly one user; a multi-use voucher redeemed by the
 same user on the website and in the hotel purse at the same moment is credited once; a single-use voucher redeemed by
-three users at the same moment (hotel + 2x web) goes to exactly one."""
-import os, sys, threading
+three users at the same moment (hotel + 2x web) goes to exactly one. Habbo Club bought on the website and in the hotel
+at the same moment (user online: the website refuses; user logging in: both count), and hotel purchases relative to
+the database when the cached credits/club are stale (web change the hotel did not see)."""
+import os, sys, threading, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from webclient import *
 
@@ -82,10 +84,33 @@ def hotel_redeem(c, code):
     return 'no answer'
 
 
+def web_club(w, option):
+    t = w.post_form('/habboclub/habboclub_subscribe', {'optionNumber': str(option)}).text
+    return 'ok' if 'Congratulations' in t else ('hotel' if 'leave the hotel' in t else ('credits' if 'enough credits' in t else 'other: %s' % t[:300]))
+
+
+def hotel_club(c, choice):
+    """SUBSCRIBE_CLUB (190); the server answers CREDIT_BALANCE (6) whether it bought or not. Returns the balance."""
+    c.send(190, body('club_habbo', choice))
+    pk = c.wait_for(6, timeout=5)
+    return pk and pk.decode('latin-1').split('.')[0]
+
+
+def wait_offline(uid):
+    for _ in range(50):
+        if n('SELECT is_online FROM users WHERE id=%d' % uid) == 0:
+            return True
+        time.sleep(0.1)
+    return False
+
+
+DAY = 86400
 create_db(DB)
 alice = create_web_user(DB, 'alice', 'secret123', credits=100, created_at='2020-01-01 00:00:00')
 bob = create_web_user(DB, 'bob', 'secret123', credits=100, created_at='2020-01-01 00:00:00')
 carol = create_web_user(DB, 'carol', 'secret123', credits=100, created_at='2020-01-01 00:00:00')
+dave = create_web_user(DB, 'dave', 'secret123', credits=200, created_at='2020-01-01 00:00:00')
+erin = create_web_user(DB, 'erin', 'secret123', credits=100, created_at='2020-01-01 00:00:00')
 vals = []
 for i in range(ROUNDS):
     vals += ["('MULTI%d', 10, 0, 1)" % i, "('SINGLE%d', 7, 1, 1)" % i]
@@ -141,6 +166,65 @@ try:
             check('history credits match the balances', total == 300 + n('SELECT SUM(credits_redeemed) FROM vouchers_history'), total)
             check('one transaction per redeem', n("SELECT COUNT(*) FROM users_transactions WHERE description LIKE 'Voucher %'") == 2 * ROUNDS)
             c.close()
+
+            # ---- Habbo Club: dave online, web and hotel buy at the same moment -> the website refuses, the hotel buys
+            c = V14Client().connect(port=game.port)
+            c.login_sso('t-dave')
+            c.recv_all(1.0)
+            dw = web_login(web, 'dave')
+            t0 = int(time.time())
+            res = parallel(lambda: hotel_club(c, 1), lambda: web_club(dw, 1))
+            exp = n('SELECT club_expiration FROM users WHERE id=%d' % dave)
+            check('HC online: hotel buys, website refuses (in the hotel)', res == ['175', 'hotel'], res)
+            check('HC online: 31 days, 25 credits', t0 + 31 * DAY <= exp <= int(time.time()) + 31 * DAY + 2
+                  and n('SELECT credits FROM users WHERE id=%d' % dave) == 175, q('SELECT credits, club_expiration FROM users WHERE id=%d' % dave))
+            # a web change the hotel did not see (bought during the hotel login, before is_online = 1): no RCON
+            sql(DB, 'UPDATE users SET club_expiration = club_expiration + %d, credits = credits - 60 WHERE id=%d' % (93 * DAY, dave))
+            exp = n('SELECT club_expiration FROM users WHERE id=%d' % dave)
+            bal = hotel_club(c, 1)
+            check('HC stale cache: hotel extends the stored expiry, not its cached one',
+                  n('SELECT club_expiration FROM users WHERE id=%d' % dave) == exp + 31 * DAY, (exp, q('SELECT club_expiration FROM users WHERE id=%d' % dave)))
+            check('HC stale cache: credits taken from the stored balance', bal == '90' and n('SELECT credits FROM users WHERE id=%d' % dave) == 90, bal)
+            check('HC: one club_sofa gift (present) for the first subscription', n('SELECT COUNT(*) FROM items WHERE user_id=%d' % dave) == 1,
+                  q('SELECT id, custom_data FROM items WHERE user_id=%d' % dave))
+            sql(DB, 'UPDATE users SET credits = 10 WHERE id=%d' % dave)  # spent on the website, the hotel still thinks 90
+            exp = n('SELECT club_expiration FROM users WHERE id=%d' % dave)
+            items = n('SELECT COUNT(*) FROM items WHERE user_id=%d' % dave)
+            bal = hotel_club(c, 1)
+            check('HC stale cache, too few stored credits: refused, balance corrected', bal == '10' and n('SELECT credits FROM users WHERE id=%d' % dave) == 10
+                  and n('SELECT club_expiration FROM users WHERE id=%d' % dave) == exp, bal)
+            sql(DB, 'UPDATE users SET credits = 5 WHERE id=%d' % dave)
+            c.send(100, b'x\rx\rx\rCF_20_moneybag\r\r0')
+            pk = c.recv_all(1.0)
+            check('catalogue with stale cached credits: NO_CREDITS, nothing delivered, never negative', find(pk, 68) is not None
+                  and n('SELECT credits FROM users WHERE id=%d' % dave) == 5 and n('SELECT COUNT(*) FROM items WHERE user_id=%d' % dave) == items,
+                  (summary(pk), q('SELECT credits FROM users WHERE id=%d' % dave)))
+            c.close()
+            check('HC: logout does not write back cached club or credits', wait_offline(dave) and n('SELECT credits FROM users WHERE id=%d' % dave) == 5
+                  and n('SELECT club_expiration FROM users WHERE id=%d' % dave) == exp)
+
+            # ---- Habbo Club: erin buys on the website while logging in to the hotel and buying there: both count
+            ew = web_login(web, 'erin')
+            for i in range(ROUNDS):
+                sql(DB, "UPDATE users SET credits = 100, club_expiration = 0, sso_ticket = 't-erin%d' WHERE id=%d" % (i, erin))
+                gc = game_connect(game.port)
+
+                def hotel():
+                    time.sleep(0.04 * i)  # vary who comes first: web before, during or after the login
+                    gc.send(204, string('t-erin%d' % i))
+                    gc.wait_for(3, timeout=5)
+                    return hotel_club(gc, 1)
+                t0 = int(time.time())
+                res = parallel(hotel, lambda: web_club(ew, 1))
+                t1 = int(time.time())
+                gc.close()
+                k = 1 + (res[1] == 'ok')
+                print('    HC login race %d: hotel balance %s, web %s' % (i, res[0], res[1]))
+                exp, cred = n('SELECT club_expiration FROM users WHERE id=%d' % erin), n('SELECT credits FROM users WHERE id=%d' % erin)
+                check('HC login race %d: hotel buys, website buys or refuses cleanly' % i, res[0] is not None and res[1] in ('ok', 'hotel'), res)
+                check('HC login race %d: %d x 31 days and %d x 25 credits' % (i, k, k), cred == 100 - 25 * k
+                      and t0 + 31 * DAY * k <= exp <= t1 + 31 * DAY * k + 2, (res, cred, exp - t0))
+                check('HC login race %d: logged out' % i, wait_offline(erin))
 
             check('no game errors', game.error_log() == '', game.error_log())
             check('no web errors', web.error_log() == '', web.error_log())

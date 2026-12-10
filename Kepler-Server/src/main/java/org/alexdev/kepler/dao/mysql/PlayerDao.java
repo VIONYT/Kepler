@@ -627,28 +627,72 @@ public class PlayerDao {
 
 
     /**
-     * Update details.
+     * Buy Habbo Club days in one statement relative to the database (the website buys club and credits too, the cached
+     * values may be stale): credits are taken only if the user still has enough, the expiry is extended from the stored
+     * value (or from now if it ran out). Credits and club are reloaded into the details afterwards.
      *
-     * @param details the player details to save
+     * @return true, if bought
      */
-    public static void saveSubscription(PlayerDetails details) {
+    public static boolean buyClub(PlayerDetails details, int credits, long seconds) {
+        return updateClub(details, "UPDATE users SET credits = credits - ?, club_expiration = " +
+                "IF(club_expiration > UNIX_TIMESTAMP(), club_expiration, UNIX_TIMESTAMP() + 1) + ? WHERE id = ? AND credits >= ?",
+                credits, seconds, details.getId(), credits);
+    }
+
+    /**
+     * Set the first club subscription to now, only if it was not set yet (the club_sofa gift goes with it, so only
+     * the caller that set it gives one). Credits and club are reloaded into the details afterwards.
+     *
+     * @return true, if this call set it
+     */
+    public static boolean startClubSubscription(PlayerDetails details) {
+        return updateClub(details, "UPDATE users SET club_subscribed = UNIX_TIMESTAMP() WHERE id = ? AND club_subscribed = 0", details.getId());
+    }
+
+    /**
+     * Reset an expired club to 0, only if it is still expired in the database (not extended on the website meanwhile).
+     * Credits and club are reloaded into the details afterwards.
+     */
+    public static void expireClubSubscription(PlayerDetails details) {
+        updateClub(details, "UPDATE users SET club_expiration = 0 WHERE id = ? AND club_expiration > 0 AND club_expiration <= UNIX_TIMESTAMP()", details.getId());
+    }
+
+    private static boolean updateClub(PlayerDetails details, String query, Object... params) {
         Connection sqlConnection = null;
         PreparedStatement preparedStatement = null;
+        PreparedStatement fetchStatement = null;
+        ResultSet row = null;
+        boolean updated = false;
 
         try {
             sqlConnection = Storage.getStorage().getConnection();
-            preparedStatement = Storage.getStorage().prepare("UPDATE users SET club_subscribed = ?, club_expiration = ? WHERE id = ?", sqlConnection);
-            preparedStatement.setLong(1, details.getFirstClubSubscription());
-            preparedStatement.setLong(2, details.getClubExpiration());
-            preparedStatement.setInt(3, details.getId());
-            preparedStatement.execute();
+            preparedStatement = Storage.getStorage().prepare(query, sqlConnection);
 
+            for (int i = 0; i < params.length; i++) {
+                preparedStatement.setObject(i + 1, params[i]);
+            }
+
+            updated = preparedStatement.executeUpdate() == 1;
+
+            fetchStatement = Storage.getStorage().prepare("SELECT credits, club_subscribed, club_expiration FROM users WHERE id = ?", sqlConnection);
+            fetchStatement.setInt(1, details.getId());
+            row = fetchStatement.executeQuery();
+
+            if (row.next()) {
+                details.setCredits(row.getInt("credits"));
+                details.setFirstClubSubscription(row.getLong("club_subscribed"));
+                details.setClubExpiration(row.getLong("club_expiration"));
+            }
         } catch (Exception e) {
             Storage.logError(e);
         } finally {
+            Storage.closeSilently(row);
+            Storage.closeSilently(fetchStatement);
             Storage.closeSilently(preparedStatement);
             Storage.closeSilently(sqlConnection);
         }
+
+        return updated;
     }
 
     /**

@@ -76,9 +76,12 @@ public class GamePokerOptions {
     public void onEntry(Player player) {
         if (this.entryPrice <= 0)
             return;
-        CurrencyDao.decreaseCredits(player.getDetails(), this.entryPrice);
+        boolean paid = CurrencyDao.decreaseCredits(player.getDetails(), this.entryPrice);
         player.send(new CREDIT_BALANCE(player.getDetails()));
-        this.entryPaid += this.entryPrice;
+
+        if (paid) {
+            this.entryPaid += this.entryPrice;
+        }
     }
 
     public void clear() {

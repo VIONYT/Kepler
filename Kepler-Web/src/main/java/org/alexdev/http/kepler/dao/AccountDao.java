@@ -45,9 +45,10 @@ public class AccountDao {
     }
 
     /**
-     * SQL condition on users: the web may only take credits while the user is not in the hotel. The game server checks
-     * its cached balance before a purchase and learns about web changes only later (async RCON refresh_credits), so a
-     * web purchase while online would let the same credits be spent twice.
+     * SQL condition on users: the web may only take credits while the user is not in the hotel. The game server shows
+     * its cached balance and club and learns about web changes only later (async RCON refresh_credits/refresh_club).
+     * Not needed against double spending: the game server takes credits and club days relative to the database too
+     * (CurrencyDao.decreaseCredits, PlayerDao.buyClub), it keeps the hotel's view consistent.
      */
     public static final String NOT_IN_HOTEL = "is_online = 0";
 

@@ -48,6 +48,13 @@ public class BTCKS implements MessageEvent {
             return;
         }
 
+        // the stored balance decides (the cached one may be stale)
+        if (!CurrencyDao.decreaseCredits(player.getDetails(), costCredits)) {
+            player.send(new NO_CREDITS());
+            player.send(new CREDIT_BALANCE(player.getDetails()));
+            return;
+        }
+
         PlayerDetails details = PlayerManager.getInstance().getPlayerData(userId);
         CurrencyDao.increaseTickets(details, ticketsAmount);
 
@@ -63,7 +70,6 @@ public class BTCKS implements MessageEvent {
 
         player.getRoomUser().getTimerManager().resetRoomTimer();
 
-        CurrencyDao.decreaseCredits(player.getDetails(), costCredits);
         player.send(new CREDIT_BALANCE(player.getDetails()));
 
         // Join queue after buying ticket

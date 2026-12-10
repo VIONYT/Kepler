@@ -207,7 +207,7 @@ public class CreditsController {
         int days = choice.getValue();
         var template = webConnection.template("habblet/habboClubSubscribe");
 
-        // not while in the hotel (AccountDao.NOT_IN_HOTEL): the game server caches credits and club_expiration
+        // not while in the hotel (AccountDao.NOT_IN_HOTEL): the game server shows its cached credits and club_expiration
         if (AccountDao.isInHotel(user.getId())) {
             template.set("subscribeMsg", "Please leave the hotel to buy " + GameConfiguration.getInstance().getString("site.name") + " Club here.");
         } else if (AccountDao.buyClub(user.getId(), credits, TimeUnit.DAYS.toSeconds(days))) {

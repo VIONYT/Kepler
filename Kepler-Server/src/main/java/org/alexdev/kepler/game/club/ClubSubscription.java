@@ -1,7 +1,6 @@
 package org.alexdev.kepler.game.club;
 
 import org.alexdev.kepler.dao.mysql.ClubGiftDao;
-import org.alexdev.kepler.dao.mysql.CurrencyDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.item.Item;
 import org.alexdev.kepler.game.item.ItemManager;
@@ -84,18 +83,13 @@ public class ClubSubscription {
             return;
         }
 
-        if (player.getDetails().getCredits() < credits) {
+        // relative to the database: the website may have changed credits or club since the details were cached
+        if (!PlayerDao.buyClub(player.getDetails(), Math.max(credits, 0), TimeUnit.DAYS.toSeconds(days))) {
+            player.send(new CREDIT_BALANCE(player.getDetails()));
             return;
         }
 
-        long now = DateUtil.getCurrentTimeSeconds();
-
-        long daysInSeconds = 24 * 60 * 60;
-        long secondsToAdd = (daysInSeconds * days);
-
-        if (player.getDetails().getFirstClubSubscription() == 0) {
-            player.getDetails().setFirstClubSubscription(now);
-
+        if (PlayerDao.startClubSubscription(player.getDetails())) {
             Item item = ItemManager.getInstance().createGift(player.getDetails(), player.getDetails(), "club_sofa", GameConfiguration.getInstance().getString("club.gift.present.label"), "");
 
             player.getDetails().setClubGiftDue(DateUtil.getCurrentTimeSeconds() + getClubGiftSeconds());
@@ -105,21 +99,9 @@ public class ClubSubscription {
             player.getInventory().getView("new");
         }
 
-        if (player.getDetails().getClubExpiration() - now <= 0) {
-            player.getDetails().setClubExpiration(now + secondsToAdd + 1);
-        } else {
-            player.getDetails().setClubExpiration(player.getDetails().getClubExpiration() + secondsToAdd);
-        }
-
         player.refreshClub();
         player.refreshFuserights();
-
-        PlayerDao.saveSubscription(player.getDetails());
-
-        if (credits > 0) {
-            CurrencyDao.decreaseCredits(player.getDetails(), credits);
-            player.send(new CREDIT_BALANCE(player.getDetails()));
-        }
+        player.send(new CREDIT_BALANCE(player.getDetails()));
     }
 
     public static boolean isGiftDue(Player player) {
@@ -146,10 +128,11 @@ public class ClubSubscription {
         Item item = null;
 
         if (player.getDetails().getFirstClubSubscription() == 0) {
-            player.getDetails().setFirstClubSubscription(DateUtil.getCurrentTimeSeconds());
-            item = ItemManager.getInstance().createGift(player.getDetails(), player.getDetails(), "club_sofa", GameConfiguration.getInstance().getString("club.gift.present.label"), "");
+            if (!PlayerDao.startClubSubscription(player.getDetails())) {
+                return; // started elsewhere meanwhile, that one gave the club_sofa
+            }
 
-            PlayerDao.saveSubscription(player.getDetails());
+            item = ItemManager.getInstance().createGift(player.getDetails(), player.getDetails(), "club_sofa", GameConfiguration.getInstance().getString("club.gift.present.label"), "");
         } else {
             var giftData = ClubGiftDao.getLastGift(player.getDetails().getId());
             String nextSpriteGift;
@@ -234,18 +217,20 @@ public class ClubSubscription {
      * @param player the player to check against
      */
     public static void refreshBadge(Player player) {
-        if (!player.getDetails().hasClubSubscription()) {
-            // If the database still thinks we have Habbo club even after it expired, reset it back to 0.
-            if (player.getDetails().getClubExpiration() > 0) {
-                //player.getDetails().setFirstClubSubscription(0);
-                player.getDetails().setClubExpiration(0);
+        if (!player.getDetails().hasClubSubscription() && player.getDetails().getClubExpiration() > 0) {
+            // If the database still thinks we have Habbo club even after it expired, reset it back to 0 (reloads
+            // the stored value, the website may have extended it meanwhile)
+            PlayerDao.expireClubSubscription(player.getDetails());
+
+            if (!player.getDetails().hasClubSubscription()) {
                 player.getDetails().getBadges().remove("HC1"); // If their HC ran out, remove badge.
                 player.getDetails().getBadges().remove("HC2"); // No gold badge when not subscribed.
-
-                player.refreshFuserights();
-                PlayerDao.saveSubscription(player.getDetails());
             }
-        } else {
+
+            player.refreshFuserights();
+        }
+
+        if (player.getDetails().hasClubSubscription()) {
             if (!player.getDetails().getBadges().contains("HC1")) {
                 player.getDetails().getBadges().add("HC1");
             }

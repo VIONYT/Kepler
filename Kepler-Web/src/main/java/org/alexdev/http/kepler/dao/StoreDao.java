@@ -81,7 +81,7 @@ public class StoreDao {
     /**
      * Buy a product: take the credits and add product.amount items to the inventory in one transaction. The credits
      * are only taken if the user has enough (no negative balance, parallel purchases cannot spend them twice) and is
-     * not in the hotel (the game server checks its cached balance, see {@link AccountDao#NOT_IN_HOTEL}). Free products
+     * not in the hotel (the game server shows its cached balance, see {@link AccountDao#NOT_IN_HOTEL}). Free products
      * can be bought once (no unbounded cms_stickers/users_transactions growth).
      *
      * @return true, if bought

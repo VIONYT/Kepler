@@ -82,6 +82,10 @@ public class GRPC implements MessageEvent {
             }
             //}
 
+            if (!takeCredits(player, price)) {
+                return;
+            }
+
             String presentNote = "";
             String extraData = data[4];
 
@@ -133,6 +137,10 @@ public class GRPC implements MessageEvent {
                 extraData = data[4];
             }
 
+            if (!takeCredits(player, price)) {
+                return;
+            }
+
             List<Item> items = CatalogueManager.getInstance().purchase(player, item, extraData, null, DateUtil.getCurrentTimeSeconds());
             transactionItemIds = items.stream().map(i -> String.valueOf(i.getId())).collect(Collectors.joining(","));
 
@@ -154,10 +162,22 @@ public class GRPC implements MessageEvent {
             }
         }
 
-        CurrencyDao.decreaseCredits(player.getDetails(), price);
         player.send(new CREDIT_BALANCE(player.getDetails()));
 
         // Logged after the credits are taken, and it never throws
         TransactionDao.createTransaction(player.getDetails().getId(), transactionItemIds, String.valueOf(item.getId()), 1, transactionDescription, price, 0, true);
+    }
+
+    /**
+     * Take the credits before anything is delivered; the stored balance decides (the cached one may be stale).
+     */
+    private static boolean takeCredits(Player player, int price) {
+        if (CurrencyDao.decreaseCredits(player.getDetails(), price)) {
+            return true;
+        }
+
+        player.send(new NO_CREDITS());
+        player.send(new CREDIT_BALANCE(player.getDetails()));
+        return false;
     }
 }

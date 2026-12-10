@@ -270,6 +270,11 @@ try:
         uo = o.wait_for(5, timeout=5)
         check('motto edit: online user GET_INFO has the new motto', uo is not None and b'clean' in uo and b'OFFENSIVE' not in uo, uo)
         o.close()
+        for _ in range(50):
+            if q1("SELECT is_online FROM users WHERE id=%d" % online) == '0':
+                break
+            time.sleep(0.1)
+        check('credits given while online survive the logout', q1("SELECT CONCAT(is_online,'|',credits) FROM users WHERE id=%d" % online) == '0|290')
         a.post_form(HK + '/users/edit', {'csrf': token, 'id': online, 'action': 'credits', 'amount': -1000})
         check('taking more credits than the balance is refused', q1("SELECT credits FROM users WHERE id=%d" % online) == '290')
         check('credit gift logged in users_transactions', q1("SELECT CONCAT(credit_cost,'|',description) FROM users_transactions WHERE user_id=%d" % online) == '250|Housekeeping credits')
