@@ -186,6 +186,32 @@ try:
         cb.send(33, body(1, alice, 'shit happens'))
         body_ = ca.wait_for(134, timeout=3)
         check('live: wordfilter_enabled=1 -> console message filtered', body_ is not None and b'bobba happens' in body_, body_)
+        # race: settings saved while a password login (TRY_LOGIN, slow Argon2) is running; refresh_settings arrives
+        # before addPlayer and is dropped, the login must re-read the row afterwards
+        dw = login(web, 'dave')
+        stale = []
+        for i in range(4):
+            q("UPDATE users SET online_status_visible = 1 WHERE id = %d" % dave)
+            cd = V14Client().connect(port=game.port)
+            cd.recv_all(1.0); cd.send(206); cd.recv_all(1.0); cd.send(202); cd.recv_all(1.0)
+            cd.send(4, string('dave') + string('secret123'))
+            dw.post_form('/profile/profileupdate', {'motto': '', 'visibility': 'NOBODY', 'showOnlineStatus': 'false',
+                                                    'wordFilterSetting': 'true', 'allowFriendRequests': 'true', 'followFriendSetting': 'true'})
+            logged_in = cd.wait_for(3, timeout=5) is not None
+            time.sleep(1)
+            cb.recv_all(timeout=0.2)
+            cb.send(262, body(dave))
+            b_ = cb.wait_for(349, timeout=3)
+            code = Reader(b_).int() if b_ else None
+            if not logged_in or code != 1 or val("SELECT online_status_visible FROM users WHERE id=%d" % dave) != '0':
+                stale.append((i, logged_in, code))
+            cd.close()
+            for _ in range(50):
+                if val("SELECT is_online FROM users WHERE id=%d" % dave) == '0':
+                    break
+                time.sleep(0.1)
+        check('race: settings saved during TRY_LOGIN -> hidden for the session (follow 1)', not stale, stale)
+
         r = a.post_form('/habblet/ajax/updatemotto', {'motto': 'x' * 40 + '\x02'})
         check('updatemotto cut to 32 chars', r.status == 200 and r.text == 'x' * 32 and val("SELECT motto FROM users WHERE id=%d" % alice) == 'x' * 32, r)
         body_ = ca.wait_for(5, timeout=5)

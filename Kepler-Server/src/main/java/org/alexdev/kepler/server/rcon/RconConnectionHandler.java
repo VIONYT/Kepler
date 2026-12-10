@@ -174,20 +174,7 @@ public class RconConnectionHandler extends ChannelInboundHandlerAdapter {
                     online = PlayerManager.getInstance().getPlayerById(Integer.parseInt(message.getValues().get("userId")));
 
                     if (online != null) {
-                        PlayerDetails newDetails = PlayerDao.getDetails(online.getDetails().getId());
-
-                        if (newDetails != null) {
-                            boolean wasVisible = online.getDetails().isOnlineStatusVisible();
-
-                            online.getDetails().setAllowStalking(newDetails.doesAllowStalking());
-                            online.getDetails().setAllowFriendRequests(newDetails.isAllowFriendRequests());
-                            online.getDetails().setWordFilterEnabled(newDetails.isWordFilterEnabled());
-                            online.getDetails().setOnlineStatusVisible(newDetails.isOnlineStatusVisible());
-
-                            if (wasVisible != newDetails.isOnlineStatusVisible()) {
-                                online.getMessenger().sendStatusUpdate();
-                            }
-                        }
+                        online.refreshSettings(); // logins in progress re-read the row themselves after addPlayer
                     }
 
                     break;

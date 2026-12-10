@@ -59,7 +59,7 @@ public class Player extends Entity {
     private Set<String> ignoredList;
 
     private Logger log;
-    private Messenger messenger;
+    private volatile Messenger messenger; // read by the RCON thread (refreshSettings)
     private Inventory inventory;
     private BadgeManager badgeManager;
     private UserAchievementManager achievementManager;
@@ -86,6 +86,31 @@ public class Player extends Entity {
     }
 
     /**
+     * Reload the preferences the website can change (RCON refresh_settings) from the database and tell
+     * the friends if the online status visibility changed.
+     */
+    public void refreshSettings() {
+        PlayerDetails newDetails = PlayerDao.getDetails(this.details.getId());
+
+        if (newDetails == null) {
+            return;
+        }
+
+        boolean wasVisible = this.details.isOnlineStatusVisible();
+
+        this.details.setAllowStalking(newDetails.doesAllowStalking());
+        this.details.setAllowFriendRequests(newDetails.isAllowFriendRequests());
+        this.details.setWordFilterEnabled(newDetails.isWordFilterEnabled());
+        this.details.setOnlineStatusVisible(newDetails.isOnlineStatusVisible());
+
+        Messenger messenger = this.messenger; // null during login until the messenger is created
+
+        if (messenger != null && wasVisible != newDetails.isOnlineStatusVisible()) {
+            messenger.sendStatusUpdate();
+        }
+    }
+
+    /**
      * Login handler for player
      */
     public void login() {
@@ -95,6 +120,7 @@ public class Player extends Entity {
 
         PlayerManager.getInstance().disconnectSession(this.details.getId()); // Kill other sessions with same id
         PlayerManager.getInstance().addPlayer(this); // Add new connection
+        this.refreshSettings(); // A refresh_settings sent before addPlayer was dropped, the row may be newer than the login read
         this.achievementManager.loadAchievements(this.details); // Before last_login is overwritten, the login streak needs it
         PlayerDao.saveLastOnline(this.getDetails(), true);
 
