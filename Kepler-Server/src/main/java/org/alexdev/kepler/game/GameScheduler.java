@@ -1,6 +1,7 @@
 package org.alexdev.kepler.game;
 
 import org.alexdev.kepler.dao.mysql.CurrencyDao;
+import org.alexdev.kepler.dao.mysql.LoginAttemptDao;
 import org.alexdev.kepler.game.catalogue.RareManager;
 import org.alexdev.kepler.game.catalogue.collectables.CollectablesManager;
 import org.alexdev.kepler.game.events.EventsManager;
@@ -124,9 +125,10 @@ public class GameScheduler implements Runnable {
                 }
             }
 
-            // Delete expired CFH's every 60 seconds
+            // Delete expired CFH's and failed-login counters every 60 seconds
             if (this.tickRate.get() % 60 == 0) {
                 CallForHelpManager.getInstance().purgeExpiredCfh();
+                LoginAttemptDao.deleteExpired();
             }
 
             // Save chat messages every 60 seconds

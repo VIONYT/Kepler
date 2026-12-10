@@ -5,6 +5,7 @@ import org.alexdev.http.kepler.dao.SiteDao;
 import org.alexdev.http.kepler.game.news.NewsManager;
 import org.alexdev.http.kepler.game.stickers.StickerManager;
 import org.alexdev.http.kepler.util.config.WebSettingsConfigWriter;
+import org.alexdev.kepler.dao.mysql.LoginAttemptDao;
 import org.alexdev.kepler.game.wordfilter.WordfilterManager;
 import org.alexdev.kepler.log.Log;
 import org.alexdev.kepler.util.config.GameConfiguration;
@@ -15,7 +16,8 @@ import java.net.Socket;
 
 /**
  * Runs every 30 seconds: reloads the settings table and news categories, caches hotel status for the templates and
- * publishes news articles whose publish date has passed, reloads the wordfilter (minimail) and the web store catalogue.
+ * publishes news articles whose publish date has passed, reloads the wordfilter (minimail) and the web store catalogue,
+ * deletes expired failed-login counters.
  */
 public class Watchdog implements Runnable {
     public static volatile boolean IS_SERVER_ONLINE;
@@ -36,6 +38,7 @@ public class Watchdog implements Runnable {
             NewsManager.reload();
             StickerManager.reload();
             WordfilterManager.reset(); // pick up words changed in the DB or by the game server's :reload wordfilter
+            LoginAttemptDao.deleteExpired();
         } catch (Exception ex) {
             Log.getErrorLogger().error("Watchdog error: ", ex);
         }

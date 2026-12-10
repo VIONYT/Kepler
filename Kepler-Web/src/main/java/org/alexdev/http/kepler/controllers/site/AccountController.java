@@ -5,6 +5,7 @@ import org.alexdev.http.kepler.dao.CommunityDao;
 import org.alexdev.http.kepler.dao.GroupsDao;
 import org.alexdev.http.kepler.dao.NewsDao;
 import org.alexdev.http.kepler.util.SessionUtil;
+import org.alexdev.kepler.dao.mysql.LoginAttemptDao;
 import org.alexdev.kepler.dao.mysql.MessengerDao;
 import org.alexdev.kepler.dao.mysql.PlayerDao;
 import org.alexdev.kepler.game.player.PlayerDetails;
@@ -14,18 +15,9 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 public class AccountController {
-    private static final int MAX_FAILED_LOGINS = 5; // per account and IP
-    private static final int MAX_FAILED_LOGINS_PER_ACCOUNT = 50; // all IPs together, against distributed guessing
-    private static final long FAILED_LOGIN_WINDOW = TimeUnit.MINUTES.toSeconds(15);
-
-    // "userId|ip" and "userId" -> {attempts, start of the window}; only existing accounts
-    private static final Map<String, long[]> failedLogins = new ConcurrentHashMap<>();
-
     /**
      * Login form (POST username, password). Same message for unknown user and wrong password; at most
      * 5 attempts per account and IP in 15 minutes.
@@ -59,8 +51,9 @@ public class AccountController {
 
     /**
      * Check a username and password (also used by the housekeeping login). At most 5 attempts per account and
-     * client IP (so others cannot lock a known staff name out) and 50 per account in 15 minutes; one message for
-     * unknown user and wrong password.
+     * client IP (so others cannot lock a known staff name out) and 50 per account in 15 minutes, stored in the
+     * database (LoginAttemptDao, shared with the game server's password login); one message for unknown user and
+     * wrong password.
      *
      * @param details filled with the user on success
      * @param ip the client IP (SessionUtil.getIpAddress)
@@ -78,16 +71,8 @@ public class AccountController {
             return "Incorrect username or password";
         }
 
-        long now = DateUtil.getCurrentTimeSeconds();
-
-        String key = userId + "|" + ip;
-
-        if (failedLogins.size() > 10000) {
-            failedLogins.values().removeIf(f -> now - f[1] >= FAILED_LOGIN_WINDOW);
-        }
-
-        // reserve the attempt before the (slow) password check, so parallel requests cannot all pass; | counts both
-        if (countAttempt(key, now) > MAX_FAILED_LOGINS | countAttempt(String.valueOf(userId), now) > MAX_FAILED_LOGINS_PER_ACCOUNT) {
+        // reserve the attempt before the (slow) password check, so parallel requests cannot all pass
+        if (!LoginAttemptDao.reserveAttempt(userId, ip)) {
             return "Too many failed attempts, please try again later";
         }
 
@@ -95,12 +80,8 @@ public class AccountController {
             return "Incorrect username or password";
         }
 
-        failedLogins.remove(key);
+        LoginAttemptDao.clearAttempts(userId, ip);
         return null;
-    }
-
-    private static long countAttempt(String key, long now) {
-        return failedLogins.compute(key, (k, f) -> f == null || now - f[1] >= FAILED_LOGIN_WINDOW ? new long[] { 1, now } : new long[] { f[0] + 1, f[1] })[0];
     }
 
     private static void loginFailed(WebConnection webConnection, String username, String message) {
