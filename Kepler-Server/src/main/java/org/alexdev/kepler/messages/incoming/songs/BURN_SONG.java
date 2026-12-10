@@ -38,10 +38,6 @@ public class BURN_SONG implements MessageEvent {
             return;
         }
 
-        if (player.getDetails().getCredits() <= 0) {
-            return;
-        }
-
         int songId = reader.readInt();
 
         Song song = SongMachineDao.getSong(songId);

@@ -73,15 +73,22 @@ public class GamePokerOptions {
         this.announceRewards = this.getBoolean("poker.announce.rewards", false);
     }
 
-    public void onEntry(Player player) {
+    /**
+     * Take the entry price; the stored balance decides (the cached one may be stale).
+     *
+     * @return false if the player cannot pay and must not be dealt in
+     */
+    public boolean onEntry(Player player) {
         if (this.entryPrice <= 0)
-            return;
+            return true;
         boolean paid = CurrencyDao.decreaseCredits(player.getDetails(), this.entryPrice);
         player.send(new CREDIT_BALANCE(player.getDetails()));
 
         if (paid) {
             this.entryPaid += this.entryPrice;
         }
+
+        return paid;
     }
 
     public void clear() {

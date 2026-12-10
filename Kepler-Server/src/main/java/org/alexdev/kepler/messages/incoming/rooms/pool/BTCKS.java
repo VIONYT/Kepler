@@ -36,11 +36,6 @@ public class BTCKS implements MessageEvent {
             ticketsAmount = 20;
         }
 
-        if (costCredits > player.getDetails().getCredits()) {
-            player.send(new NO_CREDITS());
-            return;
-        }
-
         int userId = PlayerDao.getId(ticketsFor);
 
         if (userId == -1) {

@@ -4,7 +4,8 @@ moment (web + web, web + game REGISTER, different case) gives exactly one user; 
 same user on the website and in the hotel purse at the same moment is credited once; a single-use voucher redeemed by
 three users at the same moment (hotel + 2x web) goes to exactly one. Habbo Club bought on the website and in the hotel
 at the same moment (user online: the website refuses; user logging in: both count), and hotel purchases relative to
-the database when the cached credits/club are stale (web change the hotel did not see)."""
+the database when the cached credits/club are stale (web change the hotel did not see), in both directions (catalogue,
+tickets, poker entry: a player who cannot pay the entry is not dealt in)."""
 import os, sys, threading, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from webclient import *
@@ -115,6 +116,7 @@ vals = []
 for i in range(ROUNDS):
     vals += ["('MULTI%d', 10, 0, 1)" % i, "('SINGLE%d', 7, 1, 1)" % i]
 sql(DB, 'INSERT INTO vouchers (voucher_code, credits, is_single_use, allow_new_users) VALUES ' + ', '.join(vals))
+sql(DB, "INSERT INTO settings (setting, value) VALUES ('poker.entry.price', '10')")
 
 try:
     with Server(DB) as game:
@@ -199,8 +201,39 @@ try:
             check('catalogue with stale cached credits: NO_CREDITS, nothing delivered, never negative', find(pk, 68) is not None
                   and n('SELECT credits FROM users WHERE id=%d' % dave) == 5 and n('SELECT COUNT(*) FROM items WHERE user_id=%d' % dave) == items,
                   (summary(pk), q('SELECT credits FROM users WHERE id=%d' % dave)))
+            # cached balance lower than the stored one (credits given while the hotel did not listen): the DB decides
+            sql(DB, 'UPDATE users SET credits = 30 WHERE id=%d' % dave)
+            c.send(100, b'x\rx\rx\rCF_20_moneybag\r\r0')
+            bal = c.wait_for(6, timeout=5)
+            pk = c.recv_all(1.0)
+            check('catalogue with cached credits below the price but enough stored: bought, balance from the DB', bal is not None
+                  and bal.startswith(b'10.') and find(pk, 68) is None and n('SELECT credits FROM users WHERE id=%d' % dave) == 10
+                  and n('SELECT COUNT(*) FROM items WHERE user_id=%d' % dave) == items + 1, (bal, summary(pk)))
+            # poker (entry price 10, settings above): sit down at a table in the poker hall
+            c.enter_public_room(65)
+            c.send(75, b64(8) + b64(4))
+            board = c.wait_for(145, timeout=10)
+            gid = board.decode('latin-1').split('\t')[0] if board else ''
+            check('poker: table opens', gid != '', board)
+            c.recv_all(1.0)
+            sql(DB, 'UPDATE users SET credits = 5 WHERE id=%d' % dave)  # hotel still thinks 10
+            c.send(117, '%s STARTOVER' % gid)
+            pk = c.recv_all(1.5)
+            check('poker: too few stored credits for the entry: NO_CREDITS, no cards, nothing taken', find(pk, 68) is not None
+                  and not any(h == 144 and b'YOURCARDS' in bd for h, bd in pk) and n('SELECT credits FROM users WHERE id=%d' % dave) == 5,
+                  (summary(pk), q('SELECT credits FROM users WHERE id=%d' % dave)))
+            sql(DB, 'UPDATE users SET credits = 8 WHERE id=%d' % dave)  # hotel thinks 5, tickets cost 6
+            c.send(105, vl64(2) + string('dave'))
+            pk = c.recv_all(1.5)
+            check('tickets with cached credits below the price but enough stored: bought', find(pk, 124) is not None and find(pk, 68) is None
+                  and n('SELECT credits FROM users WHERE id=%d' % dave) == 2, (summary(pk), q('SELECT credits FROM users WHERE id=%d' % dave)))
+            sql(DB, 'UPDATE users SET credits = 30 WHERE id=%d' % dave)  # hotel thinks 2
+            c.send(117, '%s STARTOVER' % gid)
+            pk = c.recv_all(1.5)
+            check('poker: entry paid from the stored balance, cards dealt', any(h == 144 and b'YOURCARDS' in bd for h, bd in pk)
+                  and find(pk, 68) is None and n('SELECT credits FROM users WHERE id=%d' % dave) == 20, (summary(pk), q('SELECT credits FROM users WHERE id=%d' % dave)))
             c.close()
-            check('HC: logout does not write back cached club or credits', wait_offline(dave) and n('SELECT credits FROM users WHERE id=%d' % dave) == 5
+            check('HC: logout does not write back cached club or credits', wait_offline(dave) and n('SELECT credits FROM users WHERE id=%d' % dave) == 20
                   and n('SELECT club_expiration FROM users WHERE id=%d' % dave) == exp)
 
             # ---- Habbo Club: erin buys on the website while logging in to the hotel and buying there: both count

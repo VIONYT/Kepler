@@ -64,11 +64,6 @@ public class GRPC implements MessageEvent {
             }
         }
 
-        if (price > player.getDetails().getCredits()) {
-            player.send(new NO_CREDITS());
-            return;
-        }
-
         String transactionItemIds;
         String transactionDescription = item.getName() + " purchase";
 
