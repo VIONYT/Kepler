@@ -344,13 +344,23 @@ Das ergibt `../hotel/Kepler-Server` (Startskript `bin/Kepler-Server`, Bibliothek
 `../hotel/Kepler-Web` (`bin/Kepler-Web`, `lib/`, Templates in `tools/www-tpl`, statische Dateien in `tools/www`). Der
 Server liest die SnowStorm-Maps aus `tools/snowstorm_maps` relativ zu seinem Arbeitsverzeichnis, daher die Kopie.
 
-**Release-Zips.** Auf der [Releases-Seite](https://github.com/VIONYT/Kepler/releases) gibt es fertig gebaute Zips
-(siehe [CI](#continuous-integration-und-releases)): `Kepler-<tag>.zip` (Spielserver mit `run.sh`/`run.bat`,
-`tools/kepler.sql`, `tools/migrations` und `tools/snowstorm_maps`), `Kepler-Web-<tag>.zip` (Website mit
-`run-web.sh`/`run-web.bat`) und `SHA256SUMS.txt`. Entpackt ersetzen sie diesen Schritt; in den folgenden Schritten dann
-`Kepler/` mit `sh run.sh` statt `../hotel/Kepler-Server` mit `bin/Kepler-Server` und `Kepler-Web/` mit
-`sh run-web.sh` statt `../hotel/Kepler-Web` mit `bin/Kepler-Web` verwenden. Der Entwicklungs-Build `latest` von 2022
-dort ist der alte Code ohne Kepler-Web; nicht verwenden.
+**Release-Zips.** Statt selbst zu bauen, kann man die fertigen Zips von der
+[Releases-Seite](https://github.com/VIONYT/Kepler/releases) laden (siehe [CI](#continuous-integration-und-releases)):
+`Kepler-<tag>.zip` (Ordner `Kepler-Server` mit `run.sh`/`run.bat`, `tools/kepler.sql`, `tools/migrations` und
+`tools/snowstorm_maps`), `Kepler-Web-<tag>.zip` (Ordner `Kepler-Web` mit `run-web.sh`/`run-web.bat`) und
+`SHA256SUMS.txt`. Im Ordner mit den Downloads:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+mkdir -p ../hotel
+unzip -q Kepler-v1.33.zip -d ../hotel
+unzip -q Kepler-Web-v1.33.zip -d ../hotel
+```
+
+Die Ordner `../hotel/Kepler-Server` und `../hotel/Kepler-Web` funktionieren dann wie in den folgenden Schritten, nur
+mit `sh run.sh` und `sh run-web.sh` (Windows: `run.bat` und `run-web.bat`) statt `bin/Kepler-Server` und
+`bin/Kepler-Web` starten. Der Entwicklungs-Build `latest` von 2022 dort ist der alte Code ohne Kepler-Web; nicht
+verwenden.
 
 ### 4. Spielserver konfigurieren und starten
 
@@ -733,10 +743,11 @@ Prüfungen, die einen echten v14-Client oder die web-gallery brauchen, stehen in
   `master`, bei Pull Requests und manuell.
 - [`ci.yml`](.github/workflows/ci.yml) baut ein vollwertiges Release, von Hand gestartet (Actions → Release → Run
   workflow, oder `gh workflow run ci.yml -f tag=v1.34`). Es prüft Tag und `SERVER_VERSION`, führt die
-  Integrationstests auf genau diesem Commit aus, packt die Zips mit [`package-release.sh`](tools/scripts/package-release.sh)
-  und veröffentlicht sie mit Prüfsummen und Release-Notes als neuestes Release (Latest). Ein noch nicht vorhandener Tag
-  wird auf dem aktuellen `master`-Commit angelegt (Workflow auf `master` starten); ein vorhandener Tag muss auf
-  `master` liegen. Ein früheres Release desselben Tags wird ersetzt (Titel und Notes werden neu erzeugt).
+  Integrationstests auf genau diesem Commit aus, packt die Zips mit
+  [`package-release.sh`](tools/scripts/package-release.sh) und veröffentlicht sie mit Prüfsummen und Release-Notes als
+  neuestes Release (Latest; nur als normales Release, wenn schon eine höhere Version draußen ist). Ein noch nicht
+  vorhandener Tag wird auf dem aktuellen `master`-Commit angelegt (Workflow auf `master` starten); ein vorhandener Tag
+  muss auf `master` liegen. Ein früheres Release desselben Tags wird ersetzt (Titel und Notes werden neu erzeugt).
 - [`pre-release.yml`](.github/workflows/pre-release.yml) läuft, wenn ein Versions-Tag `vX.Y` oder `vX.Y.Z` gepusht
   wird, und veröffentlicht dieselben Zips ohne Tests als Pre-Release. Hat der Tag schon ein Release (von Hand oder von
   `ci.yml`), behält es Titel, Notes und Status und bekommt nur die neuen Zips. Von Hand mit einem bestehenden Tag

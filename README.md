@@ -334,13 +334,22 @@ This gives you `../hotel/Kepler-Server` (start script `bin/Kepler-Server`, libra
 `../hotel/Kepler-Web` (`bin/Kepler-Web`, `lib/`, templates in `tools/www-tpl`, static files in `tools/www`). The server
 reads the SnowStorm maps from `tools/snowstorm_maps` relative to its working directory, hence the copy.
 
-**Release zips.** The [releases page](https://github.com/VIONYT/Kepler/releases) has ready-built zips (see
-[CI](#continuous-integration-and-releases)): `Kepler-<tag>.zip` (game server with `run.sh`/`run.bat`,
-`tools/kepler.sql`, `tools/migrations` and `tools/snowstorm_maps`), `Kepler-Web-<tag>.zip` (website with
-`run-web.sh`/`run-web.bat`) and `SHA256SUMS.txt`. Unpacked, they replace this step; in the following steps use `Kepler/`
-with `sh run.sh` instead of `../hotel/Kepler-Server` with `bin/Kepler-Server`, and `Kepler-Web/` with `sh run-web.sh`
-instead of `../hotel/Kepler-Web` with `bin/Kepler-Web`. The 2022 development build `latest` there is the old code
-without Kepler-Web; do not use it.
+**Release zips.** Instead of building, you can download the ready-built zips from the
+[releases page](https://github.com/VIONYT/Kepler/releases) (see [CI](#continuous-integration-and-releases)):
+`Kepler-<tag>.zip` (folder `Kepler-Server` with `run.sh`/`run.bat`, `tools/kepler.sql`, `tools/migrations` and
+`tools/snowstorm_maps`), `Kepler-Web-<tag>.zip` (folder `Kepler-Web` with `run-web.sh`/`run-web.bat`) and
+`SHA256SUMS.txt`. In the folder with the downloads:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+mkdir -p ../hotel
+unzip -q Kepler-v1.33.zip -d ../hotel
+unzip -q Kepler-Web-v1.33.zip -d ../hotel
+```
+
+The folders `../hotel/Kepler-Server` and `../hotel/Kepler-Web` then work as in the following steps, but start with
+`sh run.sh` and `sh run-web.sh` (Windows: `run.bat` and `run-web.bat`) instead of `bin/Kepler-Server` and
+`bin/Kepler-Web`. The 2022 development build `latest` there is the old code without Kepler-Web; do not use it.
 
 ### 4. Configure and start the game server
 
@@ -710,11 +719,11 @@ Checks that need a real v14 client or the web-gallery are listed in
 - [`tests.yml`](.github/workflows/tests.yml) runs the integration tests against MariaDB 11.4 on pushes to `master`,
   pull requests and manual dispatch.
 - [`ci.yml`](.github/workflows/ci.yml) builds a full release, started by hand (Actions → Release → Run workflow, or
-  `gh workflow run ci.yml -f tag=v1.34`). It checks the tag and `SERVER_VERSION`, runs the integration tests on exactly
-  that commit, packs the zips with [`package-release.sh`](tools/scripts/package-release.sh) and publishes them with
-  checksums and release notes as the latest release. A tag that does not exist yet is created on the current `master`
-  commit (run the workflow on `master`); an existing tag must be on `master`. An earlier release of the same tag is
-  replaced (title and notes are generated again).
+  `gh workflow run ci.yml -f tag=v1.34`). It checks the tag and `SERVER_VERSION`, runs the integration tests on
+  exactly that commit, packs the zips with [`package-release.sh`](tools/scripts/package-release.sh) and publishes them
+  with checksums and release notes as the latest release (as an ordinary release if a higher version is already out).
+  A tag that does not exist yet is created on the current `master` commit (run the workflow on `master`); an existing
+  tag must be on `master`. An earlier release of the same tag is replaced (title and notes are generated again).
 - [`pre-release.yml`](.github/workflows/pre-release.yml) runs when a version tag `vX.Y` or `vX.Y.Z` is pushed and
   publishes the same zips without tests as a pre-release. If the tag already has a release (made by hand or by
   `ci.yml`), it keeps its title, notes and status and only gets the new zips. Run by hand with an existing tag

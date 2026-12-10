@@ -111,7 +111,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # "Latest" only if no full release has a higher version (rebuilding an older tag must not take it over)
+          CURRENT=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          if [[ -z "$CURRENT" || "$(printf '%s\n%s\n' "$CURRENT" "$TAG" | sort -V | tail -n1)" == "$TAG" ]]; then
+            LATEST=--latest
+          else
+            LATEST=--latest=false
+          fi
           # Replaces an earlier (pre-)release of this tag; the tag itself stays
           gh release delete "$TAG" -y || true
           gh release create "$TAG" release/Kepler-"$TAG".zip release/Kepler-Web-"$TAG".zip release/SHA256SUMS.txt \
-            --target "$SHA" --title "Kepler $TAG" --notes-file release/notes.md --generate-notes --latest
+            --target "$SHA" --title "Kepler $TAG" --notes-file release/notes.md --generate-notes "$LATEST"
