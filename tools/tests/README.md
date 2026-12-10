@@ -35,7 +35,7 @@ alles). Ein Szenario gibt jede Prüfung als `OK`/`FAIL` aus, endet mit einer Zus
 `.github/workflows/tests.yml` führt die Suite bei Pull Requests, Pushes auf `master` und manuell (`workflow_dispatch`) aus:
 MariaDB 11.4 als Service-Container, Admin per `KEPLER_TEST_MYSQL_*` über TCP. Weil die Verbindungen dort nicht von
 `localhost` kommen, legt der Job vorher `kepler@'%'` mit Rechten auf `kepler\_t\_%` an. Ohne Playwright endet der
-Browser-Test mit SKIP.
+Browser-Test mit SKIP. Die Szenarien laufen dort mit `-j 3`.
 
 ## Sicherheit
 

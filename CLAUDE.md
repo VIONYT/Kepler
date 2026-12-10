@@ -25,7 +25,7 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 ./gradlew build            # kompilieren
 ./gradlew distZip          # Distributionen beider Module (Kepler-Server/… bzw. Kepler-Web/build/distributions/*.zip)
 ./gradlew fatJar           # Fat-JAR mit allen Libs (Kepler-Server-all.jar)
-./gradlew run              # lokal starten (braucht laufende MariaDB)
+./gradlew :Kepler-Server:run  # Spielserver lokal starten (braucht laufende MariaDB, Arbeitsverzeichnis Kepler-Server/; nicht ./gradlew run: startet Server und Web nacheinander)
 ./gradlew :Kepler-Web:run      # Web/CMS lokal starten (Arbeitsverzeichnis = Repo-Root, http://localhost:8080)
 ./gradlew :Kepler-Web:distZip  # Kepler-Web/build/distributions/Kepler-Web.zip (inkl. tools/www-tpl und tools/www)
 docker compose up -d --build                     # Prod-ähnlich (kepler, kepler-web auf BIND_PORT/8080, mariadb)
