@@ -36,3 +36,4 @@ __pycache__/
 /backups/
 /install-credentials.txt
 /.env.new
+/.env.new.tmp

@@ -123,13 +123,16 @@ Grenzen steht in den Entwicklernotizen in [CLAUDE.md](CLAUDE.md).
 ## Installation mit einem Befehl
 
 `install.sh` richtet auf einem Linux-Server mit Docker ein komplettes Hotel ein: Spielserver, Website, MariaDB, die
-v14-Client-Dateien und einen Administrator-Account. Debian und Ubuntu sind zuerst getestet; andere Distributionen
-funktionieren, wo Docker läuft. Windows wird nicht unterstützt: dort WSL2 oder den
+v14-Client-Dateien und einen Administrator-Account. Ziel sind Debian und Ubuntu; andere Distributionen sollten
+funktionieren, wenn Docker dort läuft und sie apt, dnf, yum, zypper oder pacman nutzen. Windows wird nicht unterstützt: dort WSL2 oder den
 [Schnellstart mit Docker](#schnellstart-mit-docker) verwenden.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/master/install.sh | sudo bash
 ```
+
+Die URL funktioniert, sobald dieser Installer auf `master` liegt. Für einen anderen Branch das Skript aus diesem Branch
+nehmen und ihn weitergeben: `curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/<branch>/install.sh | sudo bash -s -- --branch <branch>`.
 
 Ohne Rückfragen, zum Beispiel auf einem Server mit Domain:
 
@@ -143,12 +146,12 @@ Was es macht:
 
 1. Prüft das System (Linux, Arbeitsspeicher, Speicherplatz, freie Ports) und fragt die Einstellungen ab;
    Standardwerte stehen in Klammern.
-2. Installiert fehlende Werkzeuge (`git`, `curl`, `openssl`) und nach Rückfrage Docker Engine mit Compose-Plugin über
-   das offizielle Skript von Docker ([get.docker.com](https://get.docker.com)).
+2. Installiert fehlende Werkzeuge (`git`, `curl`, `openssl`) und nach Rückfrage (mit `--yes` ohne Rückfrage) Docker
+   Engine mit Compose-Plugin über das offizielle Skript von Docker ([get.docker.com](https://get.docker.com)).
 3. Klont den Code nach `/opt/kepler` oder aktualisiert einen bestehenden Checkout (`git pull --ff-only`).
 4. Legt `.env` aus `.env.example` an (`chmod 600`), mit zufälligen Datenbank-Passwörtern und den URLs für den Host.
 5. Lädt die Client-Dateien nach `client/` (Site-Ordner der Website, `SITE_FILES_DIR` in `.env`) und stellt die
-   `http://localhost/`-URLs in `gamedata/external_variables.txt` auf die Website um.
+   `http://localhost/`-URLs in `gamedata/external_variables.txt` und `external_texts.txt` auf die Website um.
 6. Führt `docker compose up -d --build` aus und wartet, bis alle drei Dienste gesund sind.
 7. Registriert den Administrator über die Website wie einen Spieler und gibt ihm Rang 7. Das Captcha ist für diese
    Registrierung abgeschaltet und wird direkt danach wieder eingeschaltet.
@@ -157,30 +160,32 @@ Was es macht:
 
 | Option | Standard | Bedeutung |
 |---|---|---|
-| `--yes` | | Nichts fragen; Optionen, Standardwerte und erzeugte Passwörter nehmen. |
+| `--yes` | | Nichts fragen: installiert Docker, falls es fehlt, und lädt die Client-Dateien, außer mit `--no-client`; nimmt Optionen, Standardwerte und erzeugte Passwörter. |
 | `--dir DIR` | `/opt/kepler` bzw. der Klon, in dem das Skript liegt | Installationsverzeichnis. |
 | `--repo REPO`, `--branch BRANCH` | `VIONYT/Kepler`, `master` | Zu klonender Code: GitHub `owner/name` oder eine Git-URL. |
-| `--host HOST` | erste IPv4-Adresse des Rechners außer Loopback | Hostname oder IP, über die Spieler Website und Spiel erreichen. Hinter NAT oder für ein öffentliches Hotel den öffentlichen Namen angeben. |
+| `--host HOST` | IPv4-Adresse des Rechners an der Standardroute | Hostname oder IP, über die Spieler Website und Spiel erreichen. Hinter NAT, auf einem Cloud-Server oder für ein öffentliches Hotel die öffentliche IP bzw. den öffentlichen Namen angeben; der Installer warnt bei privaten Adressen. |
 | `--web-port PORT` | `8080` | Port der Website. |
 | `--hotel-name NAME` | `Habbo` | Name des Hotels (`SITE_NAME`). |
-| `--admin-user NAME` | `admin` | Administrator-Account. Gibt es ihn schon, bleibt er unverändert und bekommt nur Rang 7. |
-| `--admin-password PW` | erzeugt | 6–32 Zeichen mit Buchstabe und Zahl. Optionen sind in der Prozessliste sichtbar; besser die Abfrage oder das erzeugte Passwort nutzen. |
+| `--admin-user NAME` | `admin` | Administrator-Account. Gibt es ihn schon, behält er sein Passwort; Rang 7 bekommt er nur, wenn der Name mit dieser Option oder in der Abfrage angegeben wurde. |
+| `--admin-password PW` | erzeugt | 6–32 Zeichen mit Buchstabe und Zahl oder Sonderzeichen, nicht gleich dem Namen. Nur beim Anlegen des Accounts verwendet. Optionen sind in der Prozessliste sichtbar; besser die Abfrage oder das erzeugte Passwort nutzen. |
 | `--admin-email EMAIL` | `admin@example.com` | E-Mail des Administrators. |
-| `--no-client` | | Client-Dateien nicht herunterladen; sie selbst in den Site-Ordner legen. |
+| `--no-client` | | Client-Dateien nicht herunterladen; sie selbst nach `tools/www` legen (`SITE_FILES_DIR`). |
 | `--client-repo URL` | `https://github.com/Quackster/Kepler-www` | Quelle der Client-Dateien. |
 
 Host, Port und Hotelname gelten nur für eine neue Installation; später in `.env` (und die URLs in
-`client/gamedata/external_variables.txt`) ändern und `docker compose up -d` ausführen.
+`client/gamedata/external_variables.txt` und `external_texts.txt`) ändern und `docker compose up -d` ausführen.
 
 > [!IMPORTANT]
 > Die Client-Dateien (etwa 1,3 GB) sind originale Habbo-Client-Dateien aus dem Fremd-Repository
 > [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/), nicht Teil von Kepler. Der Installer weist vor dem
-> Herunterladen darauf hin; `--no-client` überspringt sie.
+> Herunterladen darauf hin; `--no-client` überspringt sie. Sie sind urheberrechtlich geschützt (Sulake) und fallen
+> nicht unter Keplers Lizenz; für ihre Nutzung ist der Betreiber verantwortlich.
 
-**Erneut ausführen** behält die Daten, `.env`, die Passwörter und die Client-Dateien. Es aktualisiert den Code, sichert
-die Datenbank nach `backups/`, spielt die Migrationen ein (siehe
-[Bestehende Installation aktualisieren](#bestehende-installation-aktualisieren)), baut das Image neu und startet das
-Hotel neu. Um die Client-Dateien neu zu laden, vorher `client/` löschen.
+**Erneut ausführen** behält die Daten, `.env`, die Passwörter und die Client-Dateien. Es aktualisiert den Code (hat
+sich dabei der Installer geändert, macht die neue Version weiter), baut das neue Image (schlägt das fehl, bleibt das
+laufende Hotel unberührt), sichert die Datenbank nach `backups/`, spielt die Migrationen ein (siehe
+[Bestehende Installation aktualisieren](#bestehende-installation-aktualisieren)) und startet das Hotel neu. Das
+Administrator-Passwort fragt es nicht noch einmal ab. Um die Client-Dateien neu zu laden, vorher `client/` löschen.
 
 **Sicherheitshinweise**
 
@@ -220,7 +225,8 @@ beide zusammen mit MariaDB.
    bereits auf diese Pfade (`http://localhost:8080/dcr/...`, `http://localhost:8080/gamedata/...`). Ohne web-gallery
    funktionieren die Seiten, sind aber ungestylt. Ein anderer Ordner lässt sich mit `SITE_FILES_DIR` in `.env`
    einbinden. `gamedata/external_variables.txt` lässt Möbel-Downloads, Bilder und Figurdaten von `http://localhost/`
-   (Port 80) laden; das durch den eigenen `STATIC_CONTENT_PATH` ersetzen.
+   (Port 80) laden, `external_texts.txt` enthält ebenfalls eine solche URL; das durch den eigenen
+   `STATIC_CONTENT_PATH` ersetzen.
 
 4. **Bauen und starten.**
 
@@ -398,8 +404,9 @@ Tabelle `settings` an und lassen sich mit Strg+C (SIGINT) oder SIGTERM beenden; 
 Diese Dateien sind nicht Teil des Repositorys und werden vom Betreiber bereitgestellt. Die einfachste Quelle ist
 [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/): Die Ordner `dcr/`, `gamedata/`, `web-gallery/`,
 `c_images/` und `public/` lassen sich direkt in den statischen Ordner der Website kopieren
-(`../hotel/Kepler-Web/tools/www` bei manueller Installation, `tools/www` im Repository für Docker) und passen zu den
-Standard-URLs des Loaders.
+(`../hotel/Kepler-Web/tools/www` bei manueller Installation; für Docker der Ordner in `SITE_FILES_DIR`, standardmäßig
+`tools/www` im Repository und `client/` nach dem Installer mit einem Befehl) und passen zu den Standard-URLs des
+Loaders.
 
 - **v14-Client**: `habbo.dcr` und die übrigen DCR-Dateien, `external_variables.txt` und `external_texts.txt`. Aus dem
   statischen Ordner der Website ausliefern (zum Beispiel `tools/www/dcr/14.1_b8/` und `tools/www/gamedata/`) oder von
@@ -739,7 +746,7 @@ Prüfungen, die einen echten v14-Client oder die web-gallery brauchen, stehen in
 | Client lädt, kann sich aber nicht verbinden | `loader.game.ip`/`loader.mus.ip` und die Ports müssen vom Rechner des Spielers erreichbar sein, der Server muss an eine erreichbare Adresse binden (`server.bind`, `mus.bind`) und die Firewall muss die Ports zulassen. |
 | Prüfen, was der Loader verwendet | Quelltext von `/client` ansehen: `sw2` = Game, `sw4` = MUS, `sw6` = SSO-Ticket. |
 | Client lädt überhaupt nicht | Die URLs `loader.dcr` und `loader.external.*` direkt im Browser öffnen. |
-| Seiten sind ungestylt | Die web-gallery fehlt unter `static.content.path` (`tools/www`). |
+| Seiten sind ungestylt | Die web-gallery fehlt unter `static.content.path` (`tools/www`; Docker: der Ordner in `SITE_FILES_DIR`, `client/` nach dem Installer mit einem Befehl). |
 | Captcha-Bild fehlt | Keine Schriftarten installiert; `fontconfig` und ein Schriftpaket (zum Beispiel DejaVu) installieren oder `registration.captcha` auf `false` setzen. |
 | Website zeigt das Hotel als offline | Kepler-Web prüft `rcon.ip:rcon.port`; das kontrollieren oder `hotel.check.online` auf `false` setzen. |
 | Änderungen an Einstellungen werden ignoriert | Siehe [Tabelle settings](#tabelle-settings) und bei Docker [Umgebungsvariablen](#umgebungsvariablen). |

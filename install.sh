@@ -30,11 +30,15 @@ CLIENT=1
 CLIENT_REPO="https://github.com/Quackster/Kepler-www"
 YES=0
 
+# At top level this is empty when the script is piped into bash (inside a function it would read "main")
+SCRIPT_FILE=${BASH_SOURCE[0]:-}
+ARGS=()
 STEP=0
 OWNER=root
 EXISTING_DB=0
 ADMIN_CREATED=0
 REG_RESTORE=""
+REG_TMP=""
 
 usage() {
     cat <<'EOF'
@@ -45,19 +49,22 @@ Usage:
   sudo ./install.sh [OPTIONS]          (inside a clone: installs into that clone)
 
 Options:
-  --yes                 Do not ask anything; use the options, defaults and generated passwords
+  --yes                 Do not ask anything; use the options, defaults and generated passwords. This also
+                        installs Docker (get.docker.com) if it is missing and downloads the client files
   --dir DIR             Install directory (default: /opt/kepler, or the clone the script is in)
   --repo REPO           Code to install: GitHub owner/name or a git URL (default: VIONYT/Kepler)
   --branch BRANCH       Branch of --repo (default: master)
   --host HOST           Public host name or IP players use for the website and the game
-                        (default: this machine's first non-loopback IPv4 address)
+                        (default: this machine's IPv4 address on the default route; on a cloud server
+                        or behind NAT that is a private address, so give the public IP or domain)
   --web-port PORT       Website port (default: 8080)
   --hotel-name NAME     Name of the hotel (default: Habbo)
   --admin-user NAME     Administrator account (default: admin)
-  --admin-password PW   Its password, 6-32 characters with a letter and a number (default: generated).
+  --admin-password PW   Its password, 6-32 characters with a letter and a number or special character,
+                        not the name (default: generated). Only used when the account is created.
                         Note: command line options are visible to other users of this machine
   --admin-email EMAIL   Its email address (default: admin@example.com)
-  --no-client           Do not download the client files (put them into the site directory yourself)
+  --no-client           Do not download the client files (put them into tools/www yourself)
   --client-repo URL     Git repository with the client files (default: https://github.com/Quackster/Kepler-www)
   --help                Show this help
 
@@ -140,7 +147,7 @@ env_get() {
 # Set KEY=VALUE in an env file, appended if the key is missing
 env_set() {
     if grep -q "^$1=" "$3"; then
-        K="$1" V="$2" awk 'index($0, ENVIRON["K"] "=") == 1 { print ENVIRON["K"] "=" ENVIRON["V"]; next } { print }' "$3" >"$3.tmp"
+        (umask 077 && K="$1" V="$2" awk 'index($0, ENVIRON["K"] "=") == 1 { print ENVIRON["K"] "=" ENVIRON["V"]; next } { print }' "$3" >"$3.tmp")
         cat "$3.tmp" >"$3" && rm -f "$3.tmp"
     else
         printf '%s=%s\n' "$1" "$2" >>"$3"
@@ -181,7 +188,20 @@ detect_host() {
     printf '%s' "${ip:-127.0.0.1}"
 }
 
-sql_quote() { printf "'%s'" "${1//\'/\'\'}"; }
+# Text for the replacement of a sed s#...#...# command
+sed_escape() { printf '%s' "$1" | sed 's/[&#\\]/\\&/g'; }
+
+# SQL string literal; a backslash is an escape character in MariaDB's default sql_mode
+sql_quote() {
+    local v=${1//\\/\\\\}
+    printf "'%s'" "${v//\'/\'\'}"
+}
+
+# Loopback, private (RFC 1918) or CGNAT address: players outside this network cannot reach it
+private_host() {
+    [[ $1 == localhost || $1 =~ ^(127|10)\. || $1 =~ ^192\.168\. || $1 =~ ^172\.(1[6-9]|2[0-9]|3[01])\. ||
+        $1 =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\. ]]
+}
 
 # SQL from stdin as the hotel's database user (credentials stay inside the container)
 db() {
@@ -260,7 +280,12 @@ collect_settings() {
         MUS_PORT=$(env_get MUS_PORT "$DIR/.env")
         if [ "$(env_get SITE_FILES_DIR "$DIR/.env")" != ./client ]; then CLIENT=0; fi
     else
-        ask HOST "Public host name or IP of the hotel" "$(detect_host)"
+        local detected
+        detected=$(detect_host)
+        if [ -z "$HOST" ] && [ "$YES" = 0 ] && private_host "$detected"; then
+            info "$detected is a private address. For players outside this network, enter the public IP or domain."
+        fi
+        ask HOST "Public host name or IP of the hotel" "$detected"
         ask WEB_PORT "Website port" 8080
         ask HOTEL_NAME "Hotel name" Habbo
     fi
@@ -269,8 +294,13 @@ collect_settings() {
     ask ADMIN_USER "Administrator name" admin
     ADMIN_USER_GIVEN=0
     if [ -n "$admin_given" ] || [ "$ADMIN_USER" != admin ]; then ADMIN_USER_GIVEN=1; fi
-    ask ADMIN_PASSWORD "Administrator password (empty = generate one)" "" secret
-    ask ADMIN_EMAIL "Administrator email" admin@example.com
+    if [ -f "$DIR/.env" ]; then
+        # update: the administrator usually exists and keeps its password; a missing one gets a generated password
+        ADMIN_EMAIL=${ADMIN_EMAIL:-admin@example.com}
+    else
+        ask ADMIN_PASSWORD "Administrator password (empty = generate one)" "" secret
+        ask ADMIN_EMAIL "Administrator email" admin@example.com
+    fi
 
     if [ "$CLIENT" = 1 ] && [ ! -d "$DIR/client" ] && [ "$YES" = 0 ]; then
         info "The client files (~1.3 GB) are original Habbo client assets from the third-party repository"
@@ -286,8 +316,8 @@ collect_settings() {
         die "Invalid website port '$WEB_PORT'."
     fi
     case "$WEB_PORT" in 12309 | "$GAME_PORT" | "$MUS_PORT") die "Port $WEB_PORT is used by the game server; choose another --web-port." ;; esac
-    if [[ $HOTEL_NAME == *"'"* || $HOTEL_NAME == *$'\n'* || ${#HOTEL_NAME} -gt 50 ]]; then
-        die "Invalid hotel name: at most 50 characters, no single quote."
+    if [[ $HOTEL_NAME == *"'"* || $HOTEL_NAME == *\\* || $HOTEL_NAME == *$'\n'* || ${#HOTEL_NAME} -gt 50 ]]; then
+        die "Invalid hotel name: at most 50 characters, no single quote or backslash."
     fi
     local name_re='^[A-Za-z0-9=?!@:.,$+-]{1,16}$'
     if ! [[ $ADMIN_USER =~ $name_re ]] || [[ ${ADMIN_USER^^} == MOD-* ]]; then
@@ -301,6 +331,14 @@ collect_settings() {
     fi
     if ! [[ $ADMIN_EMAIL =~ ^[^@[:space:]]+@[^@[:space:]]+\.[A-Za-z]{2,}$ ]] || [ ${#ADMIN_EMAIL} -gt 48 ]; then
         die "Invalid administrator email '$ADMIN_EMAIL'."
+    fi
+    # the website only accepts real top-level domains
+    case "${ADMIN_EMAIL,,}" in
+        *.test | *.local | *.lan | *.localhost | *.invalid | *.example | *.internal | *.home | *.corp | *.localdomain)
+            die "Invalid administrator email '$ADMIN_EMAIL': the website needs a real top-level domain (not .${ADMIN_EMAIL##*.})." ;;
+    esac
+    if [ -n "$HOST" ] && private_host "$HOST"; then
+        warn "$HOST is a private address: only players in this network can reach the hotel. For a public hotel, give the public IP or domain with --host."
     fi
 
     info "Directory:      $DIR"
@@ -336,7 +374,8 @@ check_resources() {
     local port
     for port in "$WEB_PORT" "$GAME_PORT" "$MUS_PORT"; do
         if port_in_use "$port" && ! kepler_running; then
-            die "Port $port is already in use. Find the program with: ss -ltnp 'sport = :$port'"
+            die "Port $port is already in use. Find the program with: ss -ltnp 'sport = :$port'
+       $(if [ "$port" = "$WEB_PORT" ]; then echo "Stop it or choose another website port with --web-port."; else echo "Stop it; the installer cannot move the game ports $GAME_PORT and $MUS_PORT."; fi)"
         fi
     done
     ok "Disk space and ports"
@@ -364,7 +403,7 @@ install_docker() {
         confirm "Install Docker Engine now?" || die "Docker is required. Install it (https://docs.docker.com/engine/install/) and run again."
         local script
         script=$(mktemp)
-        curl -fsSL https://get.docker.com -o "$script" || die "Could not download https://get.docker.com"
+        curl -fsSL https://get.docker.com -o "$script" || { rm -f "$script"; die "Could not download https://get.docker.com"; }
         sh "$script" || { rm -f "$script"; die "The Docker installation failed (supported: Debian, Ubuntu, Fedora, CentOS/RHEL, ...). See https://docs.docker.com/engine/install/"; }
         rm -f "$script"
     fi
@@ -400,27 +439,60 @@ repo_url() {
     esac
 }
 
+# An existing checkout is updated before anything else; if that changed the code, the updated installer takes over,
+# so its migrations and fixes apply in this run
+update_code() {
+    if [ ! -f "$DIR/compose.yml" ] || [ ! -d "$DIR/.git" ] || ! command -v git >/dev/null 2>&1; then return 0; fi
+    OWNER=$(stat -c %U "$DIR")
+    if [ "$OWNER" = UNKNOWN ]; then OWNER=root; fi
+    step "Updating the code in $DIR"
+    if ! as_owner git -C "$DIR" rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+        info "No upstream branch to update from; using the code as it is."
+        return 0
+    fi
+    local before
+    before=$(as_owner git -C "$DIR" rev-parse HEAD)
+    if ! as_owner git -C "$DIR" pull --ff-only -q; then
+        warn "Could not update the code (see the git message above); using the code as it is."
+        return 0
+    fi
+    if [ "$(as_owner git -C "$DIR" rev-parse HEAD)" = "$before" ]; then
+        ok "Already up to date"
+        return 0
+    fi
+    ok "Code updated to $(as_owner git -C "$DIR" log -1 --format='%h %s')"
+    if [ -z "${KEPLER_INSTALLER_REEXEC:-}" ] && [ -f "$DIR/install.sh" ]; then
+        info "Restarting with the updated installer"
+        export KEPLER_INSTALLER_REEXEC=1
+        exec bash "$DIR/install.sh" "${ARGS[@]}" --dir "$DIR"
+    fi
+}
+
+# MariaDB only takes the passwords from .env when it creates the volume, so a new .env would not match an old volume
+check_database_volume() {
+    if [ -f "$DIR/.env" ] || ! docker volume inspect kepler-mariadb >/dev/null 2>&1; then return 0; fi
+    local other
+    other=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' kepler-mariadb 2>/dev/null) || other=""
+    if [ -n "$other" ] && [ "$other" != "$DIR" ]; then
+        die "Kepler is already installed in $other (container kepler-mariadb). The container and volume names are fixed,
+       so there can be only one hotel per machine. Update that one with: sudo bash $other/install.sh"
+    fi
+    die "The database volume kepler-mariadb already exists, but $DIR/.env does not, and a new .env would not match it.
+       Restore the old .env, or delete the database (ALL hotel data) with 'docker volume rm kepler-mariadb' and run again."
+}
+
 get_code() {
     step "Kepler code"
     if [ -f "$DIR/compose.yml" ] && [ -d "$DIR/.git" ]; then
         OWNER=$(stat -c %U "$DIR")
         if [ "$OWNER" = UNKNOWN ]; then OWNER=root; fi
-        info "Existing checkout: $DIR (owner: $OWNER)"
-        if as_owner git -C "$DIR" rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
-            if as_owner git -C "$DIR" pull --ff-only -q; then
-                ok "Code updated to $(as_owner git -C "$DIR" log -1 --format='%h %s')"
-            else
-                warn "Could not update the code (see the git message above); using the code as it is."
-            fi
-        else
-            info "No upstream branch to update from; using the code as it is."
-        fi
+        ok "Existing checkout: $DIR (owner: $OWNER), $(as_owner git -C "$DIR" log -1 --format='%h %s')"
     elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
         die "$DIR exists and is not a Kepler checkout. Choose another directory with --dir."
     else
         info "Cloning $(repo_url) (branch $BRANCH) into $DIR"
         mkdir -p "$(dirname "$DIR")"
-        git clone -q --branch "$BRANCH" "$(repo_url)" "$DIR" || die "Could not clone $(repo_url) (branch $BRANCH)."
+        git clone -q --branch "$BRANCH" -- "$(repo_url)" "$DIR" || die "Could not clone $(repo_url) (branch $BRANCH)."
         ok "Cloned $(git -C "$DIR" log -1 --format='%h %s')"
     fi
     if ! grep -q SITE_FILES_DIR "$DIR/compose.yml"; then
@@ -438,12 +510,6 @@ write_env() {
         fi
         return
     fi
-    if docker volume inspect kepler-mariadb >/dev/null 2>&1; then
-        die "The database volume kepler-mariadb already exists, but $DIR/.env does not. MariaDB only takes the passwords
-       from .env when it creates the volume, so a new .env would not match it. Restore the old .env, or delete the
-       database (ALL hotel data) with 'docker volume rm kepler-mariadb' and run again."
-    fi
-
     local site="http://$HOST:$WEB_PORT" env_new=.env.new
     rm -f "$env_new"
     (umask 077 && cp .env.example "$env_new")
@@ -485,7 +551,7 @@ get_client() {
         info "Downloading the client files from $CLIENT_REPO (~1.3 GB, this takes a while)."
         info "Notice: these are original Habbo client assets from a third-party repository, not part of Kepler."
         rm -rf client.tmp
-        as_owner git clone -q --depth 1 --single-branch "$CLIENT_REPO" client.tmp ||
+        as_owner git clone -q --depth 1 --single-branch -- "$CLIENT_REPO" client.tmp ||
             { rm -rf client.tmp; die "Could not download the client files from $CLIENT_REPO. Run again to retry, or use --no-client."; }
         rm -rf client.tmp/.git # 0.5 GB of history the hotel does not need; the website would also serve it
         local file
@@ -493,9 +559,9 @@ get_client() {
             [ -e "client.tmp/$file" ] || { rm -rf client.tmp; die "$CLIENT_REPO has no $file; is it the right repository?"; }
         done
         # The client files point at http://localhost/ (port 80); use the website instead
-        static=$(env_get STATIC_CONTENT_PATH .env)
+        static=$(sed_escape "$(env_get STATIC_CONTENT_PATH .env)")
         as_owner sed -i -e "s#http://localhost/#$static/#g" \
-            -e "s#^link\.format\.userpage=.*#link.format.userpage=$(env_get SITE_PATH .env)/home/%ID%/id/#" \
+            -e "s#^link\.format\.userpage=.*#link.format.userpage=$(sed_escape "$(env_get SITE_PATH .env)")/home/%ID%/id/#" \
             client.tmp/gamedata/external_variables.txt
         as_owner sed -i "s#http://localhost/#$static/#g" client.tmp/gamedata/external_texts.txt
         mv client.tmp client
@@ -507,13 +573,18 @@ get_client() {
 
 wait_healthy() {
     local timeout=$1 deadline status container all
+    local -A restarts=()
     shift
     deadline=$((SECONDS + timeout))
+    # RestartCount counts the container's whole life; only restarts during this wait count
+    for container in "$@"; do
+        restarts[$container]=$(docker inspect -f '{{.RestartCount}}' "$container" 2>/dev/null || echo 0)
+    done
     while :; do
         all=1
         for container in "$@"; do
             status=$(docker inspect -f '{{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$container" 2>/dev/null || echo "0 missing")
-            if [ "${status%% *}" -ge 3 ]; then show_failure "$container" "keeps restarting"; fi
+            if [ $((${status%% *} - ${restarts[$container]})) -ge 3 ]; then show_failure "$container" "keeps restarting"; fi
             status=${status#* }
             case "$status" in
                 healthy) ;;
@@ -576,6 +647,7 @@ restore_registration() {
         printf '%s\n' "$REG_RESTORE" | db || warn "Could not restore the registration settings; check registration.captcha in the housekeeping."
         REG_RESTORE=""
     fi
+    if [ -n "$REG_TMP" ]; then rm -rf "$REG_TMP"; REG_TMP=""; fi
 }
 
 create_admin() {
@@ -585,6 +657,11 @@ create_admin() {
     quoted_user=$(sql_quote "$ADMIN_USER")
     count=$(db_query "SELECT COUNT(*) FROM users WHERE username = $quoted_user;")
     if [ "$count" != 0 ]; then
+        if [ "$EXISTING_DB" = 0 ]; then
+            die "Someone registered $ADMIN_USER on the new hotel before the installer could; it got no rights.
+       Delete that account (or choose another --admin-user) and run again."
+        fi
+        if [ -n "$ADMIN_PASSWORD" ]; then warn "The given administrator password was not used: $ADMIN_USER keeps its password."; fi
         if [ "$ADMIN_USER_GIVEN" = 1 ]; then
             db_query "UPDATE users SET \`rank\` = 7 WHERE username = $quoted_user;"
             ok "$ADMIN_USER already exists; made sure it has rank 7 (password unchanged)"
@@ -605,6 +682,8 @@ create_admin() {
 UPDATE settings SET value = $(sql_quote "${disabled:-false}") WHERE setting = 'registration.disabled';"
     trap restore_registration EXIT
     db_query "UPDATE settings SET value = 'false' WHERE setting IN ('registration.captcha', 'registration.disabled');"
+    info "Until the administrator is registered (about a minute), the captcha (registration and forums) is off$(
+        if [ "${disabled:-false}" = true ]; then printf ' and the disabled registration is open'; fi)."
 
     local url="http://127.0.0.1:$WEB_PORT" page="" _
     info "Waiting for the website to reload its settings (up to a minute)"
@@ -616,31 +695,28 @@ UPDATE settings SET value = $(sql_quote "${disabled:-false}") WHERE setting = 'r
     done
     [ -n "$page" ] || die "The registration form at $url/register did not become available without captcha."
 
-    local tmp response
-    tmp=$(mktemp -d)
-    printf '%s' "$ADMIN_PASSWORD" >"$tmp/password"
-    response=$(curl -sS --max-time 30 -o "$tmp/page" -w '%{http_code}' \
+    local response errors
+    REG_TMP=$(mktemp -d)
+    printf '%s' "$ADMIN_PASSWORD" >"$REG_TMP/password"
+    response=$(curl -sS --max-time 30 -o "$REG_TMP/page" -w '%{http_code} %{redirect_url}' \
         --data-urlencode "bean.avatarName=$ADMIN_USER" \
-        --data-urlencode "password@$tmp/password" \
-        --data-urlencode "retypedPassword@$tmp/password" \
+        --data-urlencode "password@$REG_TMP/password" \
+        --data-urlencode "retypedPassword@$REG_TMP/password" \
         --data-urlencode "bean.email=$ADMIN_EMAIL" \
         --data-urlencode "bean.retypedEmail=$ADMIN_EMAIL" \
         --data-urlencode "bean.gender=M" \
         --data-urlencode "bean.day=1" --data-urlencode "bean.month=1" --data-urlencode "bean.year=1990" \
         --data-urlencode "bean.termsOfServiceSelection=true" \
         "$url/register") || response=error
+    # only a redirect to /me means that this request created the account (a form with errors comes back as 200)
+    if [[ $response != "302 "*/me ]]; then
+        errors=$(sed -n 's/.*rounded-red">\([^<]*\)<.*/\1/p' "$REG_TMP/page" 2>/dev/null | sort -u | tr '\n' ' ')
+        die "Registering $ADMIN_USER failed (HTTP ${response%% *}). ${errors:-Check: cd $DIR && docker compose logs kepler-web}
+       Run the installer again with other values (for example --admin-user or --admin-email)."
+    fi
+    db_query "UPDATE users SET \`rank\` = 7 WHERE username = $quoted_user;"
     restore_registration
     trap - EXIT
-
-    count=$(db_query "SELECT COUNT(*) FROM users WHERE username = $quoted_user;")
-    if [ "$count" = 0 ]; then
-        local errors
-        errors=$(sed -n 's/.*rounded-red">\([^<]*\)<.*/\1/p' "$tmp/page" 2>/dev/null | sort -u | tr '\n' ' ')
-        rm -rf "$tmp"
-        die "Registering $ADMIN_USER failed (HTTP $response). ${errors:-Check: cd $DIR && docker compose logs kepler-web}"
-    fi
-    rm -rf "$tmp"
-    db_query "UPDATE users SET \`rank\` = 7 WHERE username = $quoted_user;"
     ADMIN_CREATED=1
     ok "Created $ADMIN_USER with rank 7 (administrator)"
 }
@@ -650,7 +726,12 @@ firewall_hint() {
     info "Players must reach these TCP ports on $(env_get LOADER_GAME_IP "$DIR/.env"):"
     info "  $WEB_PORT (website), $GAME_PORT (game), $MUS_PORT (MUS/camera). Never open the RCON port (12309)."
     info "The installer does not change the firewall. Docker publishes the ports itself (also past ufw);"
-    info "a cloud firewall or security group must allow them. Public hotel: see 'Deploying publicly' in the README."
+    info "a cloud firewall or security group must allow them."
+    warn "The website is plain http://: passwords (also for the housekeeping) travel unencrypted. For a public hotel,
+       put an HTTPS reverse proxy in front of it (README: 'Deploying publicly')."
+    if private_host "$(env_get LOADER_GAME_IP "$DIR/.env")"; then
+        warn "$(env_get LOADER_GAME_IP "$DIR/.env") is a private address: players outside this network cannot connect."
+    fi
 }
 
 summary() {
@@ -678,7 +759,7 @@ Commands (run in $DIR):
 EOF
     )
     if [ "$ADMIN_CREATED" = 1 ]; then
-        (umask 077 && printf '%s\n' "$text" >"$credentials")
+        (umask 077 && printf '%s\n\n' "$text" >>"$credentials") # appended: an earlier administrator's password stays
         chmod 600 "$credentials"
         chown "$OWNER" "$credentials"
     fi
@@ -688,26 +769,27 @@ EOF
         printf '%sThe password is shown only now and stored in %s (chmod 600). Change it or delete the file.%s\n' \
             "$BOLD$YELLOW" "$DIR/$credentials" "$RESET"
     elif [ -f "$credentials" ]; then
-        info "The administrator password from the first installation is in $DIR/$credentials."
+        info "Administrator passwords from earlier runs are in $DIR/$credentials."
     fi
 }
 
 main() {
     umask 022
     setup_colors
+    ARGS=("$@")
     parse_args "$@"
 
     if [ "$(id -u)" -ne 0 ]; then
-        if [ -f "${BASH_SOURCE[0]:-}" ] && command -v sudo >/dev/null 2>&1; then
+        if [ -n "$SCRIPT_FILE" ] && [ -f "$SCRIPT_FILE" ] && command -v sudo >/dev/null 2>&1; then
             info "Root rights are needed (Docker, packages); restarting with sudo"
-            exec sudo bash "${BASH_SOURCE[0]}" "$@"
+            exec sudo bash "$SCRIPT_FILE" "$@"
         fi
-        die "Run the installer as root, e.g.: curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/master/install.sh | sudo bash"
+        die "Run the installer as root, e.g.: curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/master/install.sh | sudo bash -s -- [your options]"
     fi
 
     if [ -z "$DIR" ]; then
         local script_dir=""
-        if [ -f "${BASH_SOURCE[0]:-}" ]; then script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); fi
+        if [ -n "$SCRIPT_FILE" ] && [ -f "$SCRIPT_FILE" ]; then script_dir=$(cd "$(dirname "$SCRIPT_FILE")" && pwd); fi
         if [ -n "$script_dir" ] && [ -f "$script_dir/compose.yml" ] && [ -d "$script_dir/Kepler-Web" ]; then
             DIR=$script_dir
         else
@@ -717,11 +799,13 @@ main() {
     DIR=$(readlink -m "$DIR")
 
     printf '%sKepler one-click installer%s\n' "$BOLD" "$RESET"
+    update_code
     check_system
     collect_settings
     check_resources
     install_tools
     install_docker
+    check_database_volume
     get_code
     write_env
     get_client

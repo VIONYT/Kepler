@@ -18,3 +18,4 @@ client.tmp/
 backups/
 install-credentials.txt
 .env.new
+.env.new.tmp

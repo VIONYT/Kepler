@@ -120,12 +120,16 @@ German maintainer notes in [CLAUDE.md](CLAUDE.md).
 ## One-click installation
 
 `install.sh` sets up a complete hotel on a Linux server with Docker: game server, website, MariaDB, the v14 client
-files and an administrator account. Debian and Ubuntu are tested first; other distributions work where Docker runs.
+files and an administrator account. It targets Debian and Ubuntu; other distributions should work if Docker runs there
+and they use apt, dnf, yum, zypper or pacman.
 Windows is not supported: use WSL2 or the [Docker quick start](#quick-start-with-docker).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/master/install.sh | sudo bash
 ```
+
+The URL works once this installer is on `master`. To install another branch, take the script from that branch and
+pass it on: `curl -fsSL https://raw.githubusercontent.com/VIONYT/Kepler/<branch>/install.sh | sudo bash -s -- --branch <branch>`.
 
 Without questions, for example on a server with a domain:
 
@@ -138,12 +142,12 @@ Inside a clone, `sudo ./install.sh` installs into that clone instead of `/opt/ke
 What it does:
 
 1. Checks the system (Linux, memory, disk space, free ports) and asks for the settings; defaults are in brackets.
-2. Installs missing tools (`git`, `curl`, `openssl`) and, after asking, Docker Engine with the Compose plugin through
-   Docker's official script ([get.docker.com](https://get.docker.com)).
+2. Installs missing tools (`git`, `curl`, `openssl`) and, after asking (with `--yes` without asking), Docker Engine
+   with the Compose plugin through Docker's official script ([get.docker.com](https://get.docker.com)).
 3. Clones the code into `/opt/kepler`, or updates an existing checkout (`git pull --ff-only`).
 4. Creates `.env` from `.env.example` (`chmod 600`) with random database passwords and the URLs for the host.
 5. Downloads the client files into `client/` (the website's site folder, `SITE_FILES_DIR` in `.env`) and points the
-   `http://localhost/` URLs in `gamedata/external_variables.txt` at the website.
+   `http://localhost/` URLs in `gamedata/external_variables.txt` and `external_texts.txt` at the website.
 6. Runs `docker compose up -d --build` and waits until all three services are healthy.
 7. Registers the administrator through the website, like a player, and gives it rank 7. The captcha is switched off
    for this registration and switched on again right after.
@@ -152,29 +156,32 @@ What it does:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--yes` | | Ask nothing; take options, defaults and generated passwords. |
+| `--yes` | | Ask nothing: installs Docker if missing and downloads the client files unless `--no-client`; takes options, defaults and generated passwords. |
 | `--dir DIR` | `/opt/kepler`, or the clone the script is in | Install directory. |
 | `--repo REPO`, `--branch BRANCH` | `VIONYT/Kepler`, `master` | Code to clone: GitHub `owner/name` or a git URL. |
-| `--host HOST` | first non-loopback IPv4 address of the machine | Host name or IP that players use for the website and the game. Behind NAT or for a public hotel, give the public name. |
+| `--host HOST` | the machine's IPv4 address on the default route | Host name or IP that players use for the website and the game. Behind NAT, on a cloud server or for a public hotel, give the public IP or name; the installer warns about private addresses. |
 | `--web-port PORT` | `8080` | Website port. |
 | `--hotel-name NAME` | `Habbo` | Hotel name (`SITE_NAME`). |
-| `--admin-user NAME` | `admin` | Administrator account. If it exists, it is kept and only given rank 7. |
-| `--admin-password PW` | generated | 6-32 characters with a letter and a number. Options are visible in the process list; prefer the prompt or the generated password. |
+| `--admin-user NAME` | `admin` | Administrator account. If it already exists, its password is kept; it is given rank 7 only if the name was set with this option or at the prompt. |
+| `--admin-password PW` | generated | 6-32 characters with a letter and a number or special character, not the name. Only used when the account is created. Options are visible in the process list; prefer the prompt or the generated password. |
 | `--admin-email EMAIL` | `admin@example.com` | Email of the administrator. |
-| `--no-client` | | Do not download the client files; put them into the site folder yourself. |
+| `--no-client` | | Do not download the client files; put them into `tools/www` yourself (`SITE_FILES_DIR`). |
 | `--client-repo URL` | `https://github.com/Quackster/Kepler-www` | Source of the client files. |
 
 Host, port and hotel name only apply to a new installation; later change them in `.env` (and the URLs in
-`client/gamedata/external_variables.txt`) and run `docker compose up -d`.
+`client/gamedata/external_variables.txt` and `external_texts.txt`) and run `docker compose up -d`.
 
 > [!IMPORTANT]
 > The client files (about 1.3 GB) are original Habbo client assets from the third-party repository
 > [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/), not part of Kepler. The installer tells you before
-> it downloads them; `--no-client` skips them.
+> it downloads them; `--no-client` skips them. They are copyrighted by their owner (Sulake) and are not covered by
+> Kepler's licence; you are responsible for having the right to use them.
 
-**Running it again** keeps the data, `.env`, the passwords and the client files. It updates the code, backs up the
-database to `backups/`, applies the migrations (see [Upgrading](#upgrading-an-existing-installation)), rebuilds the
-image and restarts the hotel. Delete `client/` before to download the client files again.
+**Running it again** keeps the data, `.env`, the passwords and the client files. It updates the code (if that changed
+the installer, the new version continues), builds the new image (if that fails, the running hotel is not touched),
+backs up the database to `backups/`, applies the migrations (see [Upgrading](#upgrading-an-existing-installation)) and
+restarts the hotel. It does not ask for the administrator password again. To download the client files again, delete
+`client/` first.
 
 **Security notes**
 
@@ -213,8 +220,8 @@ them together with MariaDB.
    (mounted read-only into `kepler-web`). The `LOADER_*` defaults in `.env` already point at these paths
    (`http://localhost:8080/dcr/...`, `http://localhost:8080/gamedata/...`). Without the web-gallery the pages work but
    are unstyled. Another folder can be used with `SITE_FILES_DIR` in `.env`. `gamedata/external_variables.txt` points
-   the furniture downloads, images and figure data at `http://localhost/` (port 80); replace that with your
-   `STATIC_CONTENT_PATH`.
+   the furniture downloads, images and figure data at `http://localhost/` (port 80), `external_texts.txt` has one such
+   URL as well; replace that with your `STATIC_CONTENT_PATH`.
 
 4. **Build and start.**
 
@@ -385,7 +392,8 @@ Start order: MariaDB, then the game server, then the website. Both processes ins
 These files are not part of the repository and are supplied by the operator. The simplest source is
 [Quackster/Kepler-www](https://github.com/Quackster/Kepler-www/): its folders `dcr/`, `gamedata/`, `web-gallery/`,
 `c_images/` and `public/` can be copied straight into the website's static folder (`../hotel/Kepler-Web/tools/www`
-for a manual install, `tools/www` in the repository for Docker) and match the default loader URLs.
+for a manual install; for Docker the folder in `SITE_FILES_DIR`, by default `tools/www` in the repository and
+`client/` after the one-click installer) and match the default loader URLs.
 
 - **v14 client**: `habbo.dcr` and the other DCR files, `external_variables.txt` and `external_texts.txt`. Serve them
   from the website's static folder (for example `tools/www/dcr/14.1_b8/` and `tools/www/gamedata/`) or from any other
@@ -716,7 +724,7 @@ Checks that need a real v14 client or the web-gallery are listed in
 | Client loads but cannot connect | `loader.game.ip`/`loader.mus.ip` and ports must be reachable from the player's machine, the server must bind to a reachable address (`server.bind`, `mus.bind`) and the firewall must allow the ports. |
 | Check what the loader uses | View the source of `/client`: `sw2` = game, `sw4` = MUS, `sw6` = SSO ticket. |
 | Client does not load at all | Open the `loader.dcr` and `loader.external.*` URLs directly in the browser. |
-| Pages are unstyled | The web-gallery is missing under `static.content.path` (`tools/www`). |
+| Pages are unstyled | The web-gallery is missing under `static.content.path` (`tools/www`; Docker: the folder in `SITE_FILES_DIR`, `client/` after the one-click installer). |
 | Captcha image missing | No fonts installed; install `fontconfig` and a font package (for example DejaVu), or set `registration.captcha` to `false`. |
 | Website shows the hotel as offline | Kepler-Web probes `rcon.ip:rcon.port`; check it, or set `hotel.check.online` to `false`. |
 | Setting changes are ignored | See [Settings table](#settings-table) and, for Docker, [Environment variables](#environment-variables). |
