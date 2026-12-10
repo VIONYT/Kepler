@@ -2,8 +2,16 @@ name: Create Pre-Release
 
 on:
   push:
+    # Version tags continue the upstream numbering (v1.31, v1.32, v1.22.1, ...): vX.Y or vX.Y.Z
     tags:
+      - "v[0-9]+.[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+"
+  # Rebuilds the zips of an existing tag (runs this file from the selected branch, builds the tag's code)
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing version tag, e.g. v1.33"
+        required: true
 
 jobs:
   pre-release:
@@ -13,7 +21,28 @@ jobs:
     runs-on: "ubuntu-latest"
 
     steps:
+      - id: get-tag
+        name: Get tag version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version tag (vX.Y or vX.Y.Z)"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.get-tag.outputs.tag }}
+
+      - name: Check the server version
+        run: |
+          if ! grep -qF 'SERVER_VERSION = "${{ steps.get-tag.outputs.tag }}";' Kepler-Server/src/main/java/org/alexdev/kepler/Kepler.java; then
+            echo "::error::SERVER_VERSION in Kepler.java does not match the tag ${{ steps.get-tag.outputs.tag }}; set it, commit and tag that commit"
+            exit 1
+          fi
+
       - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
@@ -50,10 +79,6 @@ jobs:
           sudo mv ./release/Kepler-Web ./Kepler-Web
           sudo cp tools/scripts/run-web.bat ./Kepler-Web/
           sudo cp tools/scripts/run-web.sh ./Kepler-Web/
-
-      - id: get-tag
-        name: Get tag version
-        run: echo "tag=${GITHUB_REF##*/}" >> $GITHUB_OUTPUT
 
       - name: Compress release files
         uses: montudor/action-zip@v1

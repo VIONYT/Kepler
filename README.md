@@ -334,10 +334,10 @@ This gives you `../hotel/Kepler-Server` (start script `bin/Kepler-Server`, libra
 `../hotel/Kepler-Web` (`bin/Kepler-Web`, `lib/`, templates in `tools/www-tpl`, static files in `tools/www`). The server
 reads the SnowStorm maps from `tools/snowstorm_maps` relative to its working directory, hence the copy.
 
-**Release zips.** Pushing a tag `vX.Y.Z` publishes `Kepler-<tag>.zip` and `Kepler-Web-<tag>.zip` on the
-[releases page](https://github.com/VIONYT/Kepler/releases) (see [CI](#continuous-integration-and-releases)). The only
-release there today is an outdated 2022 development build (`latest`) of the old code without Kepler-Web; do not use
-it. Release zips contain neither `tools/kepler.sql` nor `tools/snowstorm_maps`.
+**Release zips.** Pushing a version tag (`vX.Y` or `vX.Y.Z`) publishes `Kepler-<tag>.zip` and `Kepler-Web-<tag>.zip`
+on the [releases page](https://github.com/VIONYT/Kepler/releases) (see [CI](#continuous-integration-and-releases)). The
+2022 development build `latest` there is the old code without Kepler-Web; do not use it. Release zips contain neither
+`tools/kepler.sql` nor `tools/snowstorm_maps`.
 
 ### 4. Configure and start the game server
 
@@ -706,13 +706,20 @@ Checks that need a real v14 client or the web-gallery are listed in
 
 - [`tests.yml`](.github/workflows/tests.yml) runs the integration tests against MariaDB 11.4 on pushes to `master`,
   pull requests and manual dispatch.
-- [`pre-release.yml`](.github/workflows/pre-release.yml) runs when a tag `vX.Y.Z` is pushed and publishes
-  `Kepler-<tag>.zip` and `Kepler-Web-<tag>.zip` as a pre-release:
+- [`pre-release.yml`](.github/workflows/pre-release.yml) runs when a version tag `vX.Y` or `vX.Y.Z` is pushed and
+  publishes `Kepler-<tag>.zip` and `Kepler-Web-<tag>.zip` as a pre-release. Version numbers continue the upstream tags
+  (`v1.31`, `v1.32`, ...); the current version is `v1.33`. They are not the numbers of the files in `tools/migrations`.
+  Before tagging, set `SERVER_VERSION` in
+  [`Kepler.java`](Kepler-Server/src/main/java/org/alexdev/kepler/Kepler.java) to the tag and commit it; otherwise the
+  workflow stops without a release:
 
   ```bash
-  git tag v1.0.0
-  git push origin v1.0.0
+  git tag v1.34
+  git push origin v1.34
   ```
+
+  To build the zips of an existing tag again, run the workflow by hand (Actions → Create Pre-Release → Run workflow, or
+  `gh workflow run pre-release.yml -f tag=v1.33`). It replaces the release of that tag.
 
 ## Troubleshooting
 
