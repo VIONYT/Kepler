@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    env:
+      KEPLER_TEST_MYSQL_USER: root
+      KEPLER_TEST_MYSQL_PASSWORD: root
+      KEPLER_TEST_MYSQL_HOST: 127.0.0.1
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: 'temurin'
+          cache: gradle
+      - name: Install MariaDB client
+        run: sudo apt-get update && sudo apt-get install -y mariadb-client
+      # The harness grants kepler@localhost; connections to the service container come from the Docker network instead.
+      - name: Create test DB user
+        run: |
+          MYSQL_PWD=root mariadb -h127.0.0.1 -uroot -e "CREATE USER IF NOT EXISTS 'kepler'@'%' IDENTIFIED BY 'verysecret'; GRANT ALL ON \`kepler\_t\_%\`.* TO 'kepler'@'%';"
+      - name: Run integration tests
+        run: python3 tools/tests/run_all.py -j 3

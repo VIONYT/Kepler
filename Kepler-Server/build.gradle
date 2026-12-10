@@ -43,9 +43,6 @@ dependencies {
     // https://mvnrepository.com/artifact/org.apache.commons/commons-lang3
     implementation 'org.apache.commons:commons-lang3:3.22.0'
 
-    // https://mvnrepository.com/artifact/commons-validator/commons-validator
-    implementation 'commons-validator:commons-validator:1.11.0'
-
     // https://mvnrepository.com/artifact/com.google.code.gson/gson
     implementation 'com.google.code.gson:gson:2.15.0'
 

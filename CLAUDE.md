@@ -14,9 +14,9 @@ Kepler ist ein Habbo-Hotel-Emulator (Server) für den **v14-Client (2007)**. Das
 | Konfiguration | Apache commons-configuration2, `server.ini` (auto-generiert), Env-Variablen überschreiben |
 | Passwörter | Spring Security Crypto 7.2 (`Argon2PasswordEncoder`) + BouncyCastle 1.87 |
 | Web (CMS) | `Kepler-Web`: duckHTTPD (`com.github.Quackster:duckHTTPD:master-47407f7f8a-1` via jitpack, ohne Metadaten → keine transitiven Abhängigkeiten) + Pebble 3.2.4 (Auto-Escaping an), Sessions als Dateien in `tmp/`, Port `8080` |
-| Sonstiges | commons-lang3, `chesslib` 1.3.7 (via **jitpack.io**, für Schach); Gson und commons-validator sind deklariert, aber ungenutzt |
+| Sonstiges | commons-lang3, Gson (Spiel-Historie als JSON), `chesslib` 1.3.7 (via **jitpack.io**, für Schach); commons-validator nur in `Kepler-Web` (E-Mail-Prüfung) |
 | Deployment | Docker (Alpine, Multi-Stage, ein Image mit Game-Server in `/kepler` und Kepler-Web in `/kepler/web`, Schriftarten für das Captcha), `compose.yml` (Kepler + Kepler-Web + MariaDB), `dev.compose.yml` (+ phpMyAdmin auf 8081, `compose watch`) |
-| CI | GitHub Actions `.github/workflows/pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release mit `Kepler-<tag>.zip` und `Kepler-Web-<tag>.zip` |
+| CI | GitHub Actions: `tests.yml` (Push auf `master`, Pull Requests, manuell) baut und führt `tools/tests/run_all.py` gegen einen MariaDB-11.4-Service aus (Browser-Test ohne Playwright = SKIP); `pre-release.yml`: bei Tag `vX.Y.Z` → `gradlew distZip` → Pre-Release mit `Kepler-<tag>.zip` und `Kepler-Web-<tag>.zip` |
 | Tests | Keine Unit-Tests (`src/test` fehlt); Integrationstests in `tools/tests/` (Python 3 stdlib: v14-Client, HTTP-Client, je Szenario eigene DB `kepler_t_*`; optional Browser-Test mit Playwright/Chromium für Node, sonst SKIP), siehe `tools/tests/README.md`; Checkliste für echten Client + web-gallery: `tools/tests/MANUELLER_TEST.md` |
 
 ## Befehle

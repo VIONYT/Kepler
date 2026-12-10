@@ -30,6 +30,13 @@ Ausgabe jedes Szenarios liegt in `/tmp/kepler-tests-logs.*`; bei Fehlern werden 
 alles). Ein Szenario gibt jede Prüfung als `OK`/`FAIL` aus, endet mit einer Zusammenfassung und Exit-Code ≠ 0 bei Fehlern
 (77 = übersprungen). Seriell dauert die Suite etwa 20 Minuten (Wartezeiten auf Scheduler, Watchdog und Spiele).
 
+## CI
+
+`.github/workflows/tests.yml` führt die Suite bei Pull Requests, Pushes auf `master` und manuell (`workflow_dispatch`) aus:
+MariaDB 11.4 als Service-Container, Admin per `KEPLER_TEST_MYSQL_*` über TCP. Weil die Verbindungen dort nicht von
+`localhost` kommen, legt der Job vorher `kepler@'%'` mit Rechten auf `kepler\_t\_%` an. Ohne Playwright endet der
+Browser-Test mit SKIP.
+
 ## Sicherheit
 
 - Test-DBs heißen immer `kepler_t_<szenario>`; andere Namen (vor allem `kepler`) lehnt der Harness ab.
