@@ -9,6 +9,7 @@ import org.alexdev.kepler.dao.mysql.SettingsDao;
 import org.alexdev.kepler.server.rcon.messages.RconHeader;
 import org.alexdev.kepler.util.config.GameConfiguration;
 
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -33,8 +34,12 @@ public class HousekeepingConfigController {
 
             for (var setting : settings.entrySet()) {
                 String value = SessionUtil.getRawPost(webConnection, setting.getKey());
+                // Value the form was rendered with: a key the admin did not edit is skipped, so a stale page never
+                // reverts what someone else (HK, :setconfig, the game itself) changed since then
+                List<String> original = postAll(webConnection, "orig:" + setting.getKey());
 
-                if (postAll(webConnection, setting.getKey()).isEmpty() || value.equals(setting.getValue()) || value.length() > 65535) {
+                if (postAll(webConnection, setting.getKey()).isEmpty() || value.equals(setting.getValue()) || value.length() > 65535
+                        || (!original.isEmpty() && value.equals(original.get(0)))) {
                     continue;
                 }
 

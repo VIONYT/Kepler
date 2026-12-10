@@ -380,6 +380,39 @@ try:
         for t in threads:
             t.join()
         check('logins during concurrent reloads all work', tries > 0 and ok == tries, (ok, tries))
+        # reloads run one after another: a reload that read the DB earlier never swaps in its older snapshot last
+        stop = time.time() + 60
+        threads = [threading.Thread(target=hammer) for _ in range(3)]
+        for t in threads:
+            t.start()
+        for i in range(10):
+            sql(DB, "UPDATE settings SET value='HK welcome v%d %%username%%' WHERE setting='welcome.message.content'" % i)
+            rcon(game.rcon_port, 'reload_settings')
+        stop = 0
+        for t in threads:
+            t.join()
+        time.sleep(1)
+        create_user(DB, 'victim', 'tVic6')
+        c = V14Client().connect(port=game.port)
+        got = welcome(c.login_sso('tVic6'))
+        check('concurrent reloads: game server ends with the last DB value', got and b'HK welcome v9 victim' in got[0], got)
+        c.close()
+        # a stale HK form (whole form posted) only writes the edited key, not values someone changed since rendering
+        page = a.get(HK + '/configurations').text
+        form = {html.unescape(k): html.unescape(v) for k, v in re.findall(r'<input type="(?:text|hidden)" name="([^"]+)"[^>]*value="([^"]*)"', page)}
+        check('configurations form carries the rendered values', form.get('orig:site.name') == 'Kepl<er>', form.get('orig:site.name'))
+        sql(DB, "UPDATE settings SET value='HK welcome newer %username%' WHERE setting='welcome.message.content'")
+        form['site.name'] = 'Stale form'
+        a.post_form(HK + '/configurations', form)
+        check('stale form: edited key saved', q1("SELECT value FROM settings WHERE setting='site.name'") == 'Stale form')
+        check('stale form: key changed since rendering keeps its new value',
+              q1("SELECT value FROM settings WHERE setting='welcome.message.content'") == 'HK welcome newer %username%')
+        time.sleep(1)
+        create_user(DB, 'victim', 'tVic7')
+        c = V14Client().connect(port=game.port)
+        got = welcome(c.login_sso('tVic7'))
+        check('stale form: game server keeps the newer value', got and b'HK welcome newer victim' in got[0], got)
+        c.close()
         sql(DB, "UPDATE settings SET value='false' WHERE setting='welcome.message.enabled'")
         n_settings = q1("SELECT COUNT(*) FROM settings")
         a.post_form(HK + '/configurations', {'csrf': token, 'new.key': 'x'})

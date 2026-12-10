@@ -9,7 +9,7 @@
         {% for config in configs %}
         <tr>
           <td>{{ config.key }}</td>
-          <td><input type="text" name="{{ config.key }}" class="form-control" value="{{ config.value }}"></td>
+          <td><input type="text" name="{{ config.key }}" class="form-control" value="{{ config.value }}"><input type="hidden" name="orig:{{ config.key }}" value="{{ config.value }}"></td>
         </tr>
         {% endfor %}
       </tbody>
