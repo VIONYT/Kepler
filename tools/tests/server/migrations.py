@@ -4,7 +4,8 @@ tools/migrations/update.*.sql added since then and update.1.5.sql (upstream pet 
 applied twice (idempotent), must give the same tables, columns, keys and rows as a fresh import of tools/kepler.sql.
 update.1.9 (unique keys) must fail on existing duplicates without deleting anything; update.1.10 starts
 users.last_login at last_online. tools/kepler.sql must have every change folded into its table definitions (no appended
-ALTER TABLE or "-- ==== update." sections). Skipped (exit 77) without git history, except the kepler.sql check."""
+ALTER TABLE, UPDATE, INSERT IGNORE or "-- ==== update." sections after the dump). Skipped (exit 77) without git history,
+except the kepler.sql check."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
 from v14client import *
@@ -15,6 +16,10 @@ stray = [l for l in schema.splitlines() if 'ALTER TABLE' in l.upper()
          and not re.fullmatch(r'/\*!40000 ALTER TABLE `\w+` (DIS|EN)ABLE KEYS \*/;', l)]
 check('kepler.sql has no ALTER TABLE besides DISABLE/ENABLE KEYS', not stray, stray[:5])
 check('kepler.sql has no appended "-- ==== update." sections', '-- ==== update.' not in schema)
+check('kepler.sql has no UPDATE or INSERT IGNORE statements',
+      not re.search(r'^\s*(UPDATE\s|INSERT\s+IGNORE)', schema, re.M | re.I))
+check('kepler.sql ends with the dump footer (nothing appended)',
+      schema.rstrip().endswith('/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;'))
 
 BASE = 'e572db7'
 git = lambda *a: subprocess.run(['git', '-C', REPO] + list(a), capture_output=True)
